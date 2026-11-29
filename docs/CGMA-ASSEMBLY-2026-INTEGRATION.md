@@ -1,0 +1,3 @@
+# CGMA #10460 통합 제안 (운영 배포 금지, 승인 대기)
+V4의 단일 원장, 공개본/초안 분리, 의견 및 버전, 참석 및 지급 기록을 기존 Supabase RPC / 중앙 통합인증으로 이식. 가상 계정/SQLite 없음. 실제 경로 programs/assembly/2026/. 기존 current_site_workspaces('cgma')의 active/정확한 tenant, canonical login_identities person_id, tenant_admin + 기존 private.has_tenant_admin_access를 사용. pre_registered 및 platform-only 계정은 임원으로 승격하지 않음. 별도 확인된 임원 승인 정책은 보수적인 제안이며 운영 적용 전 소유자 검토 필요.
+미완료: DB 실제 마이그레이션/SQL 회귀/권한자 정관 확인, 실제 임원 role 매핑, 신청자 식별 이름(현재 내부 canonical ID), 공지·일정·회계·회의자료·회의록 공통 모듈, 공통 헤더/푸터, 탭 로그인 복귀, 전자 의결은 비활성, 실서비스 테스트. 실제 공개/상품권 지급/회원정보 수정 없음. 배포 전 위 미완료 항목을 해결하고 승인된 staging에서 역할별 IDOR 및 동시성·중복 지급·재공개·철회·세션 테스트 필요. 중앙 이슈 #10460, UI PR #228에 연계. SQL은 운영 적용하지 않음.
