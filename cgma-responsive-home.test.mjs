@@ -32,7 +32,9 @@ test('verified association social destinations open safely',()=>{
  assert.match(html,/https:\/\/www\.youtube\.com\/@cgma4989\/live/);
  assert.match(html,/class="cgma-social-tile social-links" href="#live"/);
  assert.doesNotMatch(html,/lit\.link\/cgma/);
- assert.match(html,/class="cgma-social-home" data-home-only/);
+ assert.match(html,/class="cgma-social-home" id="cgma-social-home"/);
+ assert.match(read("cgma-home-nav.js"),/live:\[\x27live\x27,\x27cgma-social-home\x27\]/);
+ assert.match(read("cgma-home-nav.js"),/about:\[\x27about\x27,\x27cgma-story\x27\]/);
  assert.doesNotMatch(html,/instagram\.com\/cgma4989|facebook\.com\/cgma4989/);
  assert.match(html,/target="_blank" rel="noopener noreferrer"/);
 });
