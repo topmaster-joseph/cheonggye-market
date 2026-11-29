@@ -87,5 +87,55 @@ do $$ declare r jsonb; begin
  if r->>'role'<>'guest' or r?'draft' then raise exception 'cross tenant escalation';end if;
  begin perform public.cgma_assembly_2026_write('draft','{}');raise exception 'UNEXPECTED_SUCCESS';exception when others then if sqlerrm<>'officer_required' then raise;end if;end;
 end $$;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+do $$ declare r jsonb; begin
+ r:=public.cgma_assembly_2026_read();
+ r:=public.cgma_assembly_2026_write('preparation',jsonb_build_object('revision',r->'revision','key','bylaws','done',true,'owner','테스트 담당','due','2026-12-03'));
+ if r->'preparation'->'bylaws'->'done' is distinct from 'true'::jsonb then raise exception 'preparation update failed';end if;
+ r:=public.cgma_assembly_2026_write('document_save',jsonb_build_object('revision',r->'revision','kind','materials','text','테스트 자료 초안'));
+ begin perform public.cgma_assembly_2026_write('document_approve',jsonb_build_object('revision',r->'revision','kind','materials','confirm',true,'documentRevision',r->'documents'->'materials'->'draftRevision'));raise exception 'UNEXPECTED_SUCCESS';exception when others then if sqlerrm<>'separate_approval_required' then raise;end if;end;
+end $$;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',false);
+do $$ declare r jsonb; begin
+ r:=public.cgma_assembly_2026_read();
+ if r?'preparation' or r?'documents' or r->'materials' is distinct from 'null'::jsonb then raise exception 'draft preparation or document leak';end if;
+ begin perform public.cgma_assembly_2026_write('document_save','{}');raise exception 'UNEXPECTED_SUCCESS';exception when others then if sqlerrm<>'officer_required' then raise;end if;end;
+end $$;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
+do $$ declare r jsonb; begin
+ r:=public.cgma_assembly_2026_read();
+ r:=public.cgma_assembly_2026_write('document_approve',jsonb_build_object('revision',r->'revision','kind','materials','confirm',true,'documentRevision',r->'documents'->'materials'->'draftRevision'));
+ if r->'documents'->'materials'->'approved'->>'text' is distinct from '테스트 자료 초안' then raise exception 'approved summary missing';end if;
+ r:=public.cgma_assembly_2026_write('document_save',jsonb_build_object('revision',r->'revision','kind','minutes','text','테스트 회의록 초안'));
+end $$;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+do $$ declare r jsonb; begin
+ r:=public.cgma_assembly_2026_read();
+ if (now() at time zone 'Asia/Seoul') < timestamp '2026-12-17 16:00:00' then
+ begin perform public.cgma_assembly_2026_write('document_approve',jsonb_build_object('revision',r->'revision','kind','minutes','confirm',true,'documentRevision',r->'documents'->'minutes'->'draftRevision'));raise exception 'UNEXPECTED_SUCCESS';exception when others then if sqlerrm<>'event_not_finished' then raise;end if;end;
+ end if;
+ r:=public.cgma_assembly_2026_write('document_save',jsonb_build_object('revision',r->'revision','kind','materials','text','새로운 비공개 초안'));
+end $$;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',false);
+do $$ declare r jsonb; begin
+ r:=public.cgma_assembly_2026_read();
+ if r->'materials'->>'text' is distinct from '테스트 자료 초안' or r?'documents' or r->'minutes' is distinct from 'null'::jsonb then raise exception 'approved version or minutes isolation failure';end if;
+end $$;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000004',false);
+do $$ declare r jsonb; begin
+ r:=public.cgma_assembly_2026_read();
+ if r->'materials' is distinct from 'null'::jsonb or r?'documents' then raise exception 'guest document leak';end if;
+end $$;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+do $$ declare r jsonb; begin
+ r:=public.cgma_assembly_2026_read();
+ r:=public.cgma_assembly_2026_write('draft',(r->'draft')||jsonb_build_object('revision',r->'revision','date','2026-12-18'));
+end $$;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
+do $$ declare r jsonb; begin
+ r:=public.cgma_assembly_2026_read();
+ r:=public.cgma_assembly_2026_write('publish',jsonb_build_object('revision',r->'revision','confirm',true));
+ if r->'documents'->'materials'?'approved' or r->'published'->>'date' is distinct from '2026-12-18' then raise exception 'old material approval survived plan change';end if;
+end $$;
 reset role;
 \echo CGMA_ASSEMBLY_DISPOSABLE_DB_TEST_PASS
