@@ -124,7 +124,7 @@ begin
    if p_action='withdraw' then
     if s.published is null then raise exception 'not_published';end if;
     s.published:=null;
-    s.documents:=jsonb_strip_nulls(jsonb_build_object('materials',s.documents->'materials'-'approved','minutes',s.documents->'minutes'-'approved'));
+    s.documents:=jsonb_strip_nulls(jsonb_build_object('materials',(s.documents->'materials')-'approved'::text,'minutes',(s.documents->'minutes')-'approved'::text));
    else
     d:=s.draft;
     if d->>'date' not in ('2026-12-17','2026-12-18') or d->'venueConfirmed' is distinct from 'true'::jsonb or d->>'gift' not in ('청계패스','온누리상품권') then raise exception 'plan_not_final';end if;
@@ -140,7 +140,7 @@ begin
       if o->>'source'='member' then o:=o||jsonb_build_object('publicStatus','반영 완료','publicReply',o->'reply','publicReflectedRevision',s.revision+1);end if;
       s.opinions:=jsonb_set(s.opinions,array[idx::text],o,false);
     end loop;
-    s.documents:=jsonb_strip_nulls(jsonb_build_object('materials',s.documents->'materials'-'approved','minutes',s.documents->'minutes'-'approved'));
+    s.documents:=jsonb_strip_nulls(jsonb_build_object('materials',(s.documents->'materials')-'approved'::text,'minutes',(s.documents->'minutes')-'approved'::text));
     s.published:=newpub||jsonb_build_object('revision',s.revision+1);
    end if;
   elsif p_action in ('approve_guest','checkin','gift_record') then
