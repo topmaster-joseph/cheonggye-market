@@ -1,6 +1,7 @@
 // CGMA-PROGRAMS-001 contract: one '행사·참여' menu, registry-driven hub, user-page management that is
 // fail-closed, no privileged keys in the browser, and the AI 교육 신청 page wired to the single source.
 import test from 'node:test';
+import './tests/cgma-program-presentation.test.cjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const read=p=>readFileSync(new URL('./'+p,import.meta.url),'utf8');
@@ -15,12 +16,15 @@ test('top menu carries one stable 행사·참여 entry instead of one link per e
   assert.doesNotMatch(nav,/festival\/2026\/apply\/|festival\/2026\/coupon\/|ai-education\//);
 });
 
-test('home strip is registry-driven with a static read-only fallback; festival notice self-expires',()=>{
+test('home strip is registry-driven with fail-closed unavailable state; festival notice self-expires',()=>{
   assert.match(home,/id="cgmaProgramsStrip" data-home-only/);
-  assert.match(home,/data-programs-grid>\s*<article class="cgp-card">[\s\S]*programs\/ai-marketing-2026\//);
+  assert.match(home,/data-programs-grid>\s*<p class="cgp-empty">행사 목록을 확인 중입니다/);
+  assert.doesNotMatch(home.match(/id="cgmaProgramsStrip"[\s\S]*?<\/section>/)[0],/모집 중|참여 신청|참가 신청/);
+  assert.match(js,/p.phase!==\x27past\x27/);
   assert.match(home,/class="cgma-festival-alert" data-home-only data-expires="2026-10-28"/);
   assert.match(js,/function expireStatic\(\)/);
-  assert.match(js,/static fallback kept/);
+  assert.match(js,/행사 목록을 불러오지 못했습니다/);
+  assert.match(js,/el.dataset.state!==\x27error\x27/);
   assert.ok(home.indexOf('site-path.js')<home.indexOf('cgma-programs.js'),'route helper loads first');
 });
 
@@ -47,10 +51,14 @@ test('rendered registry text is escaped and links are limited to site paths or h
   assert.match(sql,/apply_url ~ '\^\(\/\[\^\\s<>"\]\*\|https:\/\/\[\^\\s<>"\]\+\)\$'/);
 });
 
-test('hub groups now / soon / past and keeps static links when the list cannot load',()=>{
+test('hub groups now / soon / past as accessible tabs without stale enrollment links',()=>{
   for(const g of ['now','soon','past'])assert.match(hub,new RegExp(`data-group="${g}"`));
   assert.match(hub,/data-programs-error hidden/);
-  assert.match(hub,/href="ai-marketing-2026\/"/);
+  assert.match(hub,/role="tablist"/);
+  assert.match(hub,/id="panel-past" role="tabpanel"[^>]*hidden/);
+  assert.doesNotMatch(hub,/간편 신청 \(11월 10일 마감\)|참여부스 신청/);
+  assert.match(js,/selectPhase\(/);
+  assert.match(js,/ArrowRight/);
   assert.match(hub,/data-admin-bar hidden/);
 });
 
