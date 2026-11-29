@@ -2,9 +2,9 @@ const homeGroups={
   'market-map':['market-map','registered-market'],
   resources:['resources'],
   news:['news'],
-  about:['about'],
+  about:['about','cgma-story'],
   schedule:['schedule'],
-  live:['live'],
+  live:['live','cgma-social-home'],
   member:['login','member-notice','join','join-form']
 };
 const homeRoot={
