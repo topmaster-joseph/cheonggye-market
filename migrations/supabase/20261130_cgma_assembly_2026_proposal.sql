@@ -9,6 +9,8 @@ create table if not exists public.cgma_assembly_2026 (
   opinions jsonb not null default '[]',
   attendance jsonb not null default '{}'
 );
+alter table public.cgma_assembly_2026 add column if not exists preparation jsonb not null default '{"bylaws":{"done":false,"owner":"","due":""},"dateVenue":{"done":false,"owner":"","due":""},"budget":{"done":false,"owner":"","due":""},"reports":{"done":false,"owner":"","due":""},"notice":{"done":false,"owner":"","due":""},"finalCheck":{"done":false,"owner":"","due":""}}'::jsonb;
+alter table public.cgma_assembly_2026 add column if not exists documents jsonb not null default '{}'::jsonb;
 alter table public.cgma_assembly_2026 enable row level security;
 revoke all on public.cgma_assembly_2026 from public, anon, authenticated;
 insert into public.cgma_assembly_2026(id,draft) values(1,'{"title":"2026년 12월 제3회 청계면상인회 정기총회","year":2026,"edition":3,"date":"","venue":"비비큐 무안청계점","venueConfirmed":false,"gift":"","count":40,"budget":{"banner":40000,"materials":50000,"refreshments":80000,"misc":30000},"start":"15:00","end":"16:00","audience":"정회원 및 상권 관계자","agenda":["참석자 등록 및 출석 확인","성원보고·개회·회장 인사","2026 사업·감사·회계 결산 심의","조직·임원 안건(해당 시)","2027 사업계획·예산 심의·의결","기타 안건·회원 의견수렴","폐회·촬영·상품권 지급"]}'::jsonb) on conflict(id) do nothing;
@@ -40,10 +42,10 @@ declare c jsonb:=public.cgma_assembly_2026_context(); s public.cgma_assembly_202
 begin
  select * into strict s from public.cgma_assembly_2026 where id=1;
  if c->>'role'='officer' then
- return jsonb_build_object('role','officer','revision',s.revision,'draft',s.draft,'published',s.published,'opinions',s.opinions,'attendance',s.attendance,'ownAttendance',s.attendance->(c->>'person')); end if;
+ return jsonb_build_object('role','officer','revision',s.revision,'draft',s.draft,'published',s.published,'opinions',s.opinions,'attendance',s.attendance,'ownAttendance',s.attendance->(c->>'person'),'preparation',s.preparation,'documents',s.documents); end if;
  select coalesce(jsonb_agg(jsonb_build_object('id',o->'id','topic',o->'topic','text',o->'text','status',coalesce(o->'publicStatus','"접수"'::jsonb),'reply',coalesce(o->'publicReply','""'::jsonb),'reflectedRevision',o->'publicReflectedRevision')),'[]'::jsonb)
  into mine from jsonb_array_elements(s.opinions) o where o->>'author'=c->>'person' and o->>'source'='member';
- return jsonb_build_object('role',c->>'role','published',s.published,'opinions',mine,'attendance',s.attendance->(c->>'person'));
+ return jsonb_build_object('role',c->>'role','published',s.published,'opinions',mine,'attendance',s.attendance->(c->>'person'),'materials',case when c->>'role'='member' and s.published is not null then s.documents->'materials'->'approved' else null end,'minutes',case when c->>'role'='member' and s.published is not null then s.documents->'minutes'->'approved' else null end);
 end $$;
 revoke all on function public.cgma_assembly_2026_read() from public,anon,authenticated;
 grant execute on function public.cgma_assembly_2026_read() to anon,authenticated;
@@ -51,7 +53,7 @@ grant execute on function public.cgma_assembly_2026_read() to anon,authenticated
 create or replace function public.cgma_assembly_2026_write(p_action text,p jsonb)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare c jsonb:=public.cgma_assembly_2026_context(); role_name text:=c->>'role'; who text:=c->>'person';
- s public.cgma_assembly_2026%rowtype; d jsonb; rec jsonb; o jsonb; n integer; idx integer; target text; amount integer; item text; newpub jsonb; prev jsonb; linked jsonb;
+ s public.cgma_assembly_2026%rowtype; d jsonb; rec jsonb; o jsonb; n integer; idx integer; target text; amount integer; item text; newpub jsonb; prev jsonb; linked jsonb; doc jsonb; doc_key text; due_value text;
 begin
  if role_name not in ('officer','member','guest') or who is null then raise exception 'login_or_identity_required'; end if;
  if p is null or jsonb_typeof(p)<>'object' or octet_length(p::text)>16000 then raise exception 'invalid_payload'; end if;
@@ -82,6 +84,30 @@ begin
    end loop;
    s.draft:=s.draft||jsonb_build_object('date',p->>'date','venue',btrim(p->>'venue'),'venueConfirmed',coalesce(p->'venueConfirmed'='true'::jsonb,false),'gift',p->>'gift','count',n,'budget',p->'budget');
    s.draft_editor:=who::uuid;
+  elsif p_action='preparation' then
+   item:=p->>'key';due_value:=coalesce(p->>'due','');
+   if coalesce(item,'') not in ('bylaws','dateVenue','budget','reports','notice','finalCheck') or jsonb_typeof(p->'done') is distinct from 'boolean' or char_length(coalesce(p->>'owner',''))>80 then raise exception 'invalid_preparation';end if;
+   if due_value<>'' then
+    if due_value !~ '^2026-[0-9]{2}-[0-9]{2}$' then raise exception 'invalid_due';end if;
+    perform due_value::date;
+   end if;
+   s.preparation:=jsonb_set(s.preparation,array[item],jsonb_build_object('done',p->'done','owner',btrim(coalesce(p->>'owner','')),'due',due_value),true);
+  elsif p_action in ('document_save','document_approve') then
+   doc_key:=p->>'kind';
+   if coalesce(doc_key,'') not in ('materials','minutes') then raise exception 'invalid_document';end if;
+   doc:=coalesce(s.documents->doc_key,'{}'::jsonb);
+   if p_action='document_save' then
+    if char_length(btrim(coalesce(p->>'text',''))) not between 1 and 6000 then raise exception 'invalid_document';end if;
+    doc:=doc||jsonb_build_object('draft',btrim(p->>'text'),'editor',who,'draftRevision',s.revision+1);
+   else
+    if s.published is null then raise exception 'plan_not_published';end if;
+    if p->'confirm' is distinct from 'true'::jsonb or doc->>'editor' is null or doc->>'editor'=who then raise exception 'separate_approval_required';end if;
+    if p->'documentRevision' is distinct from doc->'draftRevision' then raise exception 'stale_document';end if;
+    if doc_key='minutes' and (now() at time zone 'Asia/Seoul') < ((s.published->>'date')||' '||(s.published->>'end'))::timestamp then raise exception 'event_not_finished';end if;
+    if doc->'approved'->'sourceRevision'=doc->'draftRevision' then raise exception 'unchanged_document';end if;
+    doc:=doc||jsonb_build_object('approved',jsonb_build_object('text',doc->>'draft','sourceRevision',doc->'draftRevision','approvedRevision',s.revision+1,'planRevision',s.published->'revision'));
+   end if;
+   s.documents:=jsonb_set(s.documents,array[doc_key],doc,true);
   elsif p_action='review' then
    select (ordinality-1)::integer,value into idx,o from jsonb_array_elements(s.opinions) with ordinality where value->'id'=p->'id';
    if idx is null or coalesce(p->>'status','') not in ('검토 중','반영 예정','미반영') or char_length(coalesce(p->>'reply',''))>1000 or o->>'status'='반영 완료' then raise exception 'invalid_review';end if;
@@ -98,10 +124,11 @@ begin
    if p_action='withdraw' then
     if s.published is null then raise exception 'not_published';end if;
     s.published:=null;
+    s.documents:=jsonb_strip_nulls(jsonb_build_object('materials',s.documents->'materials'-'approved','minutes',s.documents->'minutes'-'approved'));
    else
     d:=s.draft;
     if d->>'date' not in ('2026-12-17','2026-12-18') or d->'venueConfirmed' is distinct from 'true'::jsonb or d->>'gift' not in ('청계패스','온누리상품권') then raise exception 'plan_not_final';end if;
-    newpub:=d-'budget'-'count'-'venueConfirmed';
+    newpub:=jsonb_build_object('title',d->'title','year',d->'year','edition',d->'edition','date',d->'date','venue',d->'venue','gift',d->'gift','start',d->'start','end',d->'end','audience',d->'audience','agenda',d->'agenda');
     prev:=s.published-'revision';if prev=newpub then raise exception 'unchanged_publication';end if;
     linked:=coalesce(p->'reflectIds','[]'::jsonb);
     if jsonb_typeof(linked)<>'array' or jsonb_array_length(linked)>1000 then raise exception 'invalid_reflections';end if;
@@ -113,6 +140,7 @@ begin
       if o->>'source'='member' then o:=o||jsonb_build_object('publicStatus','반영 완료','publicReply',o->'reply','publicReflectedRevision',s.revision+1);end if;
       s.opinions:=jsonb_set(s.opinions,array[idx::text],o,false);
     end loop;
+    s.documents:=jsonb_strip_nulls(jsonb_build_object('materials',s.documents->'materials'-'approved','minutes',s.documents->'minutes'-'approved'));
     s.published:=newpub||jsonb_build_object('revision',s.revision+1);
    end if;
   elsif p_action in ('approve_guest','checkin','gift_record') then
@@ -133,7 +161,7 @@ begin
   else raise exception 'unknown_action';
   end if;
  end if;
- update public.cgma_assembly_2026 set revision=s.revision+1,draft=s.draft,draft_editor=s.draft_editor,published=s.published,opinions=s.opinions,attendance=s.attendance where id=1;
+ update public.cgma_assembly_2026 set revision=s.revision+1,draft=s.draft,draft_editor=s.draft_editor,published=s.published,opinions=s.opinions,attendance=s.attendance,preparation=s.preparation,documents=s.documents where id=1;
  -- No opinion text or attendee PII in audit changes.
  insert into public.cgma_admin_audit(actor,actor_kind,subject,subject_id,action,changes)
  select auth.uid(),'site_admin','cgma_assembly_2026','1',p_action,jsonb_build_object('revision',s.revision+1) where role_name='officer';
