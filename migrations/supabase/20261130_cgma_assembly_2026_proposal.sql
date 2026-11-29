@@ -13,7 +13,7 @@ alter table public.cgma_assembly_2026 add column if not exists preparation jsonb
 alter table public.cgma_assembly_2026 add column if not exists documents jsonb not null default '{}'::jsonb;
 alter table public.cgma_assembly_2026 enable row level security;
 revoke all on public.cgma_assembly_2026 from public, anon, authenticated;
-insert into public.cgma_assembly_2026(id,draft) values(1,'{"title":"2026년 12월 제3회 청계면상인회 정기총회","year":2026,"edition":3,"date":"","venue":"비비큐 무안청계점","venueConfirmed":false,"gift":"","count":40,"budget":{"banner":40000,"materials":50000,"refreshments":80000,"misc":30000},"start":"15:00","end":"16:00","audience":"정회원 및 상권 관계자","agenda":["참석자 등록 및 출석 확인","성원보고·개회·회장 인사","2026 사업·감사·회계 결산 심의","조직·임원 안건(해당 시)","2027 사업계획·예산 심의·의결","기타 안건·회원 의견수렴","폐회·촬영·상품권 지급"]}'::jsonb) on conflict(id) do nothing;
+insert into public.cgma_assembly_2026(id,draft) values(1,'{"title":"2026년 12월 제3회 청계면상인회 정기총회","year":2026,"edition":3,"date":"","venue":"비비큐 무안청계점","venueConfirmed":false,"gift":"","count":50,"budget":{"banner":40000,"materials":50000,"refreshments":80000,"misc":30000},"start":"15:00","end":"16:00","audience":"정회원 및 상권 관계자","agenda":["참석자 등록 및 출석 확인","성원보고·개회·회장 인사","2026 사업·감사·회계 결산 심의","조직·임원 안건(해당 시)","2027 사업계획·예산 심의·의결","기타 안건·회원 의견수렴","폐회·촬영·상품권 지급"]}'::jsonb) on conflict(id) do nothing;
 
 -- Central verified identity only; no email matching or client-supplied role.
 create or replace function public.cgma_assembly_2026_context()
@@ -74,7 +74,7 @@ begin
   if role_name<>'officer' then raise exception 'officer_required';end if;
   if p->'revision' is distinct from to_jsonb(s.revision) then raise exception 'stale_revision';end if;
   if p_action='draft' then
-   if coalesce(p->>'date','?') not in ('','2026-12-17','2026-12-18') or coalesce(p->>'gift','?') not in ('','청계패스','온누리상품권') or char_length(btrim(coalesce(p->>'venue',''))) not between 1 and 100 then raise exception 'invalid_plan';end if;
+   if coalesce(p->>'date','?') not in ('','2026-12-15','2026-12-16','2026-12-17') or coalesce(p->>'gift','?') not in ('','청계패스','온누리상품권') or char_length(btrim(coalesce(p->>'venue',''))) not between 1 and 100 then raise exception 'invalid_plan';end if;
    if jsonb_typeof(p->'count') is distinct from 'number' or coalesce(p->>'count','') !~ '^[0-9]{1,3}$' then raise exception 'invalid_count';end if;
    n:=(p->>'count')::integer; if n not between 1 and 500 then raise exception 'invalid_count';end if;
    if jsonb_typeof(p->'budget') is distinct from 'object' or (select count(*) from jsonb_object_keys(p->'budget'))<>4 then raise exception 'invalid_budget';end if;
@@ -127,7 +127,7 @@ begin
     s.documents:=jsonb_strip_nulls(jsonb_build_object('materials',(s.documents->'materials')-'approved'::text,'minutes',(s.documents->'minutes')-'approved'::text));
    else
     d:=s.draft;
-    if d->>'date' not in ('2026-12-17','2026-12-18') or d->'venueConfirmed' is distinct from 'true'::jsonb or d->>'gift' not in ('청계패스','온누리상품권') then raise exception 'plan_not_final';end if;
+    if d->>'date' not in ('2026-12-15','2026-12-16','2026-12-17') or d->'venueConfirmed' is distinct from 'true'::jsonb or d->>'gift' not in ('청계패스','온누리상품권') then raise exception 'plan_not_final';end if;
     newpub:=jsonb_build_object('title',d->'title','year',d->'year','edition',d->'edition','date',d->'date','venue',d->'venue','gift',d->'gift','start',d->'start','end',d->'end','audience',d->'audience','agenda',d->'agenda');
     prev:=s.published-'revision';if prev=newpub then raise exception 'unchanged_publication';end if;
     linked:=coalesce(p->'reflectIds','[]'::jsonb);
