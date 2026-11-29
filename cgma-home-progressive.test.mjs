@@ -14,7 +14,7 @@ test('homepage exposes compact progressive services',()=>{
   assert.ok(services);
   assert.equal(services.includes('<p'),false);
   assert.equal(index.includes('quick-start'),false);
-  assert.ok(index.includes('cgma-home-nav.js?v=20261015-progressive-nav-v2'));
+  assert.ok(index.includes('cgma-home-nav.js?v=20261129-compact-v2'));
 });
 
 test('language picker is icon-free and pill-shaped',()=>{
