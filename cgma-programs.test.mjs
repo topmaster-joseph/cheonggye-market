@@ -1,6 +1,7 @@
 // CGMA-PROGRAMS-001 contract: one '행사·참여' menu, registry-driven hub, user-page management that is
 // fail-closed, no privileged keys in the browser, and the AI 교육 신청 page wired to the single source.
 import test from 'node:test';
+import './cgma-assembly-2026-contract.test.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const read=p=>readFileSync(new URL('./'+p,import.meta.url),'utf8');
