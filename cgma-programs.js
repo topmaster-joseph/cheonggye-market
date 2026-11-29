@@ -175,13 +175,12 @@ function expireStatic(){
 /* ---------- 홈: 지금 참여할 수 있는 활동 ---------- */
 async function homeStrip(el){
   let list;
-  try{list=await rpc('cgma_programs_public');}catch(e){console.warn('[cgma-programs] public list unavailable; static fallback kept',e?.code||e);return}
+  try{list=await rpc('cgma_programs_public');}catch(e){console.warn('[cgma-programs] public list unavailable',e?.code||e);const grid=el.querySelector('[data-programs-grid]');if(grid)grid.innerHTML='<p class="cgp-empty">행사 목록을 불러오지 못했습니다. 전체 행사 보기에서 다시 확인해 주세요.</p>';list=[];el.dataset.state='error';}
   if(!Array.isArray(list))return;
   const now=list.filter(p=>p.is_public!==false).map(p=>presentation(p,todayKst())).filter(p=>p.phase!=='past').sort((a,b)=>(a.phase==='soon')-(b.phase==='soon')||(Number(a.sort_order||0)-Number(b.sort_order||0))).slice(0,5);
   const grid=el.querySelector('[data-programs-grid]');
   if(!grid)return;
-  grid.innerHTML=now.length?now.map(p=>compactRow(p)).join(''):'<p class="cgp-empty">현재 진행·예정된 활동이 없습니다. 지난 활동과 결과는 전체 보기에서 확인하세요.</p>';
-  el.dataset.state='live';
+  if(el.dataset.state!=='error'){grid.innerHTML=now.length?now.map(p=>compactRow(p)).join(''):'<p class="cgp-empty">현재 진행·예정된 활동이 없습니다. 지난 활동과 결과는 전체 보기에서 확인하세요.</p>';el.dataset.state='live';}
   if(await isAdmin()){
     const head=el.querySelector('.cgp-head');
     if(head&&!head.querySelector('.cgp-admin-link')){
