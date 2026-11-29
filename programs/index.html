@@ -5,7 +5,7 @@
 <meta property="og:title" content="청계면상인회 행사·참여">
 <meta property="og:description" content="지금 모집 중인 교육·행사와 예정·지난 활동을 한곳에서 확인하세요.">
 <meta property="og:image" content="https://cgma.or.kr/cgma-og-1200x630.jpg">
-<link rel="stylesheet" href="../cgma-programs.css?v=20261022-programs-v1">
+<link rel="stylesheet" href="../cgma-programs.css?v=20261129-compact-v2">
 <style>
 :root{font-family:system-ui,-apple-system,"Pretendard","Noto Sans KR",sans-serif;color:#152936;background:#f5f7f5}
 *{box-sizing:border-box}body{margin:0}
@@ -30,21 +30,17 @@ section.group>h2{font-size:21px;margin:0 0 12px;color:#0f3c53;letter-spacing:-.0
   <h1>행사·참여</h1>
   <p class="lead">청계면상인회가 준비한 교육·행사·축제·모집을 한곳에 모았습니다. 모집 중인 활동은 이 화면에서 바로 신청할 수 있습니다.</p>
   <div class="cgp-adminbar" data-admin-bar hidden></div>
-  <p class="err" data-programs-error hidden>행사 목록을 불러오지 못했습니다. 아래 주요 안내 링크를 이용하시거나 잠시 후 새로고침해 주세요.</p>
-  <section class="group" aria-labelledby="g-now"><h2 id="g-now">지금 모집 중</h2>
+  <p class="err" data-programs-error hidden>행사 목록을 불러오지 못했습니다. 잠시 후 새로고침해 주세요. 확인되지 않은 모집 정보는 표시하지 않습니다.</p>
+  <div class="cgp-phase-tabs" role="tablist" aria-label="행사 상태"><button type="button" id="phase-now" role="tab" aria-controls="panel-now" aria-selected="true" data-phase-tab="now">진행·모집 <span></span></button><button type="button" id="phase-soon" role="tab" aria-controls="panel-soon" aria-selected="false" tabindex="-1" data-phase-tab="soon">예정 <span></span></button><button type="button" id="phase-past" role="tab" aria-controls="panel-past" aria-selected="false" tabindex="-1" data-phase-tab="past">지난 행사 <span></span></button></div>
+  <section class="group" id="panel-now" role="tabpanel" aria-labelledby="phase-now"><h2 id="g-now">진행·모집 중</h2>
     <div class="cgp-grid" data-group="now">
-      <ul class="static-list">
-        <li><a href="mnu-accelerator-2026/">목포대 11월 액셀러레이터반 · MNU 특공대 1기 간편 신청 (11월 10일 마감)</a></li>
-        <li><a href="ai-marketing-2026/">상인 AI 마케팅 교육 8회 과정 참가 신청</a></li>
-        <li><a href="../festival/2026/apply/">2026 누구나 두:드림 축제 참여부스 신청</a></li>
-        <li><a href="../festival/2026/coupon/">축제 5천원 쿠폰 사용 상가 신청</a></li>
-      </ul>
+      <p class="cgp-empty">행사 목록을 확인 중입니다.</p>
     </div>
   </section>
-  <section class="group" aria-labelledby="g-soon"><h2 id="g-soon">예정된 활동</h2><div class="cgp-grid" data-group="soon"></div></section>
-  <section class="group" aria-labelledby="g-past"><h2 id="g-past">지난 활동</h2><div class="cgp-grid" data-group="past"><ul class="static-list"><li><a href="../ai-education/">상인 AI 교육 수요조사</a></li></ul></div></section>
+  <section class="group" id="panel-soon" role="tabpanel" aria-labelledby="phase-soon" hidden><h2 id="g-soon">예정된 활동</h2><div class="cgp-grid" data-group="soon"></div></section>
+  <section class="group" id="panel-past" role="tabpanel" aria-labelledby="phase-past" hidden><h2 id="g-past">지난 활동</h2><div class="cgp-grid" data-group="past"><ul class="static-list"><li><a href="../ai-education/">상인 AI 교육 수요조사</a></li></ul></div></section>
 </main>
 <script src="../site-path.js?v=20260902-root-path"></script>
-<script src="../cgma-programs.js?v=20261024-manage-split-v1"></script>
+<script src="../cgma-programs.js?v=20261129-compact-v2"></script>
 <script src="../cgma-assembly-entry.js?v=20261130-v1" defer></script>
 </body></html>
