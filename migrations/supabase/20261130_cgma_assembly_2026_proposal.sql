@@ -35,12 +35,12 @@ end $$;
 revoke all on function public.cgma_assembly_2026_context() from public,anon,authenticated;
 
 create or replace function public.cgma_assembly_2026_read()
-returns jsonb language plpgsql volatile security definer set search_path='' as $
+returns jsonb language plpgsql volatile security definer set search_path='' as $$
 declare c jsonb:=public.cgma_assembly_2026_context(); s public.cgma_assembly_2026%rowtype; mine jsonb;
 begin
  select * into strict s from public.cgma_assembly_2026 where id=1;
  if c->>'role'='officer' then
- return jsonb_build_object('role','officer','revision',s.revision,'draft',s.draft,'published',s.published,'opinions',s.opinions,'attendance',s.attendance); end if;
+ return jsonb_build_object('role','officer','revision',s.revision,'draft',s.draft,'published',s.published,'opinions',s.opinions,'attendance',s.attendance,'ownAttendance',s.attendance->(c->>'person')); end if;
  select coalesce(jsonb_agg(jsonb_build_object('id',o->'id','topic',o->'topic','text',o->'text','status',coalesce(o->'publicStatus','"접수"'::jsonb),'reply',coalesce(o->'publicReply','""'::jsonb),'reflectedRevision',o->'publicReflectedRevision')),'[]'::jsonb)
  into mine from jsonb_array_elements(s.opinions) o where o->>'author'=c->>'person' and o->>'source'='member';
  return jsonb_build_object('role',c->>'role','published',s.published,'opinions',mine,'attendance',s.attendance->(c->>'person'));
@@ -57,11 +57,11 @@ begin
  if p is null or jsonb_typeof(p)<>'object' or octet_length(p::text)>16000 then raise exception 'invalid_payload'; end if;
  select * into strict s from public.cgma_assembly_2026 where id=1 for update;
  if p_action='rsvp' then
-  if role_name not in ('member','guest') or s.published is null or p->>'choice' not in ('참석','불참') or p->>'choice' is null then raise exception 'rsvp_unavailable';end if;
+  if role_name not in ('officer','member','guest') or s.published is null or p->>'choice' not in ('참석','불참') or p->>'choice' is null then raise exception 'rsvp_unavailable';end if;
   if p->'publishedRevision' is distinct from s.published->'revision' then raise exception 'stale_revision';end if;
   rec:=coalesce(s.attendance->who,'{}'::jsonb);
   if rec->>'present'='true' or rec->>'paid'='true' then raise exception 'attendance_locked';end if;
-  rec:=jsonb_build_object('choice',p->>'choice','role',role_name,'approved',role_name='member','present',false,'paid',false,'revision',s.published->'revision');
+  rec:=jsonb_build_object('choice',p->>'choice','role',role_name,'approved',role_name in ('officer','member'),'present',false,'paid',false,'revision',s.published->'revision');
   s.attendance:=jsonb_set(s.attendance,array[who],rec,true);
  elsif p_action='submit' then
   if role_name='guest' or (role_name='member' and s.published is null) then raise exception 'opinion_unavailable';end if;
@@ -95,7 +95,9 @@ begin
    -- Deliberate conservative gate: distinct verified tenant officer must approve saved draft.
    if s.draft_editor is null or s.draft_editor=who::uuid or p->'confirm' is distinct from 'true'::jsonb then raise exception 'separate_approval_required';end if;
    if exists(select 1 from jsonb_each(s.attendance) r where r.value->>'present'='true' or r.value->>'paid'='true') then raise exception 'attendance_locked';end if;
-   if p_action='withdraw' then s.published:=null;
+   if p_action='withdraw' then
+    if s.published is null then raise exception 'not_published';end if;
+    s.published:=null;
    else
     d:=s.draft;
     if d->>'date' not in ('2026-12-17','2026-12-18') or d->'venueConfirmed' is distinct from 'true'::jsonb or d->>'gift' not in ('청계패스','온누리상품권') then raise exception 'plan_not_final';end if;
