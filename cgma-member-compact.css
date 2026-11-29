@@ -1,0 +1,16 @@
+/* Display-only member tabs; existing verified membership and auth checks remain authoritative. */
+.member-user-page{word-break:keep-all;overflow-wrap:anywhere}
+.member-user-page .wrap{margin-top:0;padding-top:8px}
+.member-user-page .compact-hero{padding:10px 0 8px;gap:5px;min-height:0}
+.member-user-page .compact-hero h1{font-size:clamp(21px,4vw,30px);line-height:1.35;margin:4px 0}
+.member-user-page .compact-hero .lead{font-size:13px;line-height:1.5;margin:4px 0}
+.member-user-page .compact-hero span,.member-user-page .member-shortcuts{display:none}
+.member-user-page .progress-shell{margin:6px 0;padding:9px}
+.member-user-page .account-strip{margin:6px 0;padding:10px}
+.member-compact-tabs{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}
+.member-compact-tabs button{flex:1 1 110px;min-width:0;min-height:44px;padding:7px 9px;border:1px solid #dce5df;border-radius:9px;background:#fff;color:#214639;font:inherit;font-size:13px;font-weight:750;word-break:keep-all}
+.member-compact-tabs button[aria-selected="true"]{background:#164e3a;color:#fff}
+.member-user-page [data-member-tab-inactive="true"],.member-compact-tabs[hidden]{display:none!important}
+.member-user-page .compact-card{margin-top:8px;padding:14px}
+.member-user-page .compact-card h2{font-size:18px;word-break:keep-all;overflow-wrap:anywhere}
+.member-user-page .account-strip strong{overflow-wrap:anywhere}
