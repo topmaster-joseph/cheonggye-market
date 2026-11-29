@@ -20,6 +20,7 @@ declare person uuid; role_name text; w jsonb;
 begin
  if auth.uid() is null then return jsonb_build_object('role','anonymous'); end if;
  select li.person_id into person from public.login_identities li
+ join public.people pe on pe.id=li.person_id and pe.status='active'
  where li.auth_user_id=auth.uid() and li.status='active';
  if person is null then return jsonb_build_object('role','unverified'); end if;
  select value into w from jsonb_array_elements(public.current_site_workspaces('cgma'))
@@ -34,7 +35,7 @@ end $$;
 revoke all on function public.cgma_assembly_2026_context() from public,anon,authenticated;
 
 create or replace function public.cgma_assembly_2026_read()
-returns jsonb language plpgsql stable security definer set search_path='' as $$
+returns jsonb language plpgsql volatile security definer set search_path='' as $
 declare c jsonb:=public.cgma_assembly_2026_context(); s public.cgma_assembly_2026%rowtype; mine jsonb;
 begin
  select * into strict s from public.cgma_assembly_2026 where id=1;
@@ -119,6 +120,7 @@ begin
     if rec->>'role'<>'guest' or rec->>'approved'='true' then raise exception 'invalid_approval';end if;
     rec:=rec||'{"approved":true}'::jsonb;
    elsif p_action='checkin' then
+    if (now() at time zone 'Asia/Seoul')::date < (s.published->>'date')::date then raise exception 'event_not_started';end if;
     if rec->>'approved'<>'true' or rec->>'present'='true' then raise exception 'invalid_checkin';end if;
     rec:=rec||'{"present":true}'::jsonb;
    else
