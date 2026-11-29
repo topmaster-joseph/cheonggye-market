@@ -34,6 +34,19 @@
     footer.classList.add('ekodi-common-footer');
     footer.innerHTML = footerMarkup;
   });
+  // EKODI footer visit statistics (owner directive 2026-11-08, audit 2026-11-29):
+  // every public CGMA page shows the shared anonymous visit summary. Private
+  // member/client/admin pages are excluded; scripts are never added twice.
+  (function mountEkodiFooterVisitSummary() {
+    if (!document.querySelector('[data-ekodi-footer]')) return;
+    if (/\/(?:admin|member|member-admin|client|my)(?:[/.]|$)/i.test(location.pathname)) return;
+    const html = document.documentElement;
+    if (!html.dataset.ekodiShellSurface && !html.dataset.ekodiUserSurface) html.dataset.ekodiShellSurface = 'public';
+    if (window.__EKODI_USER_UI_FOOTER_BOOTED || document.querySelector('script[src*="/shell/user-ui-footer.js"]')) return;
+    const add = (src) => { const script = document.createElement('script'); script.src = src; script.defer = true; script.dataset.cgmaFooterVisits = 'shared'; document.head.appendChild(script); };
+    add('https://ekodi.kr/shell/native-visit-beacon.js');
+    add('https://ekodi.kr/shell/user-ui-footer.js');
+  })();
   const style = document.createElement('style');
   style.textContent = `
     .ekodi-common-footer{background:#0d2f28!important;color:#fff!important;padding:44px max(24px,7vw) 24px!important;display:grid!important;grid-template-columns:1.05fr 1.45fr .8fr!important;gap:32px!important;align-items:start!important}
@@ -42,6 +55,7 @@
     .ekodi-footer-context strong{font-size:14px}.ekodi-common-footer p{margin:6px 0!important;color:#a9bcb6!important;font-size:12px!important}.ekodi-common-footer a{color:inherit!important}
     .ekodi-footer-ekodi{text-align:right}.ekodi-footer-ekodi span{font-weight:900;letter-spacing:.16em;color:#d7f04a}.ekodi-footer-copy{grid-column:1/-1;border-top:1px solid #315149;padding-top:16px;margin-top:8px!important}
     @media(max-width:760px){.ekodi-common-footer{grid-template-columns:1fr!important;gap:22px!important}.ekodi-footer-ekodi{text-align:left}.ekodi-footer-copy{grid-column:1!important}}
+    .ekodi-common-footer .ekodi-footer-traffic{grid-column:1/-1}
     .language-picker{display:inline-flex;align-items:center;gap:5px;border:1px solid rgba(20,63,53,.28);border-radius:999px;padding:5px 8px;background:rgba(255,255,255,.35)}
     .language-picker select{max-width:94px;border:0;background:transparent;color:#143f35;font:inherit;font-size:.78rem;font-weight:700;outline:0;cursor:pointer}`;
   document.head.appendChild(style);
