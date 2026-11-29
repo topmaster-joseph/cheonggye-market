@@ -14,3 +14,5 @@
 .member-user-page .compact-card{margin-top:8px;padding:14px}
 .member-user-page .compact-card h2{font-size:18px;word-break:keep-all;overflow-wrap:anywhere}
 .member-user-page .account-strip strong{overflow-wrap:anywhere}
+
+.member-user-page:has(>[data-ekodi-user-header-spacer]),.member-user-page:has(>[data-ekodi-mobile-header-spacer]){padding-top:0!important}
