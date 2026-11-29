@@ -139,7 +139,7 @@ async function loadClaims(){
   if(d.profile){$('displayName').value=d.profile.display_name||'';$('phone').value=d.profile.phone||'';}
   show('claimsCard',true);
   const label={pending:'점포 연결 대기',approved:'점포 연결 완료',rejected:'반려',withdrawn:'철회'};
-  $('claims').innerHTML=claims.length?claims.map(c=>`<div class="claim"><div class="row claim-head"><b>${esc(c.store?.name||'점포')}</b><span class="badge ${esc(c.status)}">${label[c.status]||esc(c.status)}</span></div><p class="subtle">${esc(c.store?.slug||'')} · ${new Date(c.requested_at).toLocaleDateString('ko-KR')}</p>${c.admin_note?`<p class="subtle">확인 메모: ${esc(c.admin_note)}</p>`:''}${c.status==='approved'?`<button class="ghost connect" data-store="${esc(c.store_id)}">이 가게 AI 혜택 보기</button>`:''}${c.status==='pending'?`<button class="secondary withdraw" data-id="${esc(c.id)}">신청 철회</button>`:''}</div>`).join(''):'<div class="status">정회원 승인이 완료되었습니다. 아래에서 내 가게를 선택해 연결해 주세요.</div>';
+  $('claims').innerHTML=claims.length?claims.map(c=>`<div class="claim"><div class="row claim-head"><b>${esc(c.store?.name||'점포')}</b><span class="badge ${esc(c.status)}">${label[c.status]||esc(c.status)}</span></div><p class="subtle">${esc(c.store?.slug||'')} · ${new Date(c.requested_at).toLocaleDateString('ko-KR')}</p>${c.admin_note?`<p class="subtle">확인 메모: ${esc(c.admin_note)}</p>`:''}${c.status==='approved'?`<button class="ghost connect" data-store="${esc(c.store_id)}">이 가게 AI 혜택 보기</button>`:''}${c.status==='pending'?`<button class="secondary withdraw" data-id="${esc(c.id)}">신청 철회</button>`:''}</div>`).join(''):'<div class="status">정회원 승인이 완료되었습니다. 위 「내 가게 연결」에서 가게를 선택해 신청해 주세요.</div>';
   $('claims').querySelectorAll('.connect').forEach(b=>b.onclick=()=>{
     const claim=claims.find(c=>String(c.store_id)===String(b.dataset.store));
     setMarketingStore(b.dataset.store,claim?.store?.name||'승인된 내 점포');
@@ -153,8 +153,17 @@ async function loadClaims(){
   setStage(4);
 }
 
-async function authorizedUI(){show('accessCard',false);show('storeCard',true);setStage(4);try{await Promise.all([loadStores(),loadClaims()])}catch{status('claimStatus','회원 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.','error')}}
-function unregisteredUI(s,access={}){show('storeCard',false);show('claimsCard',false);show('serviceCard',false);show('accessCard',true);$('accessEmail').textContent=s.user.email||'Google 로그인 계정';const pending=access.status==='pending';$('accessCopy').textContent=pending?'정회원 신청이 접수되어 임원 검수 중입니다.':'무료 로그인은 완료되었습니다. 정회원 심사에 필요한 정보만 추가로 입력해 주세요.';if(pending){status('accessRequestStatus','정회원 신청이 이미 접수되어 검수 중입니다. 승인되면 같은 Google 계정으로 바로 이용할 수 있습니다.');$('requestAccess').disabled=true;setStage(3)}else{setStage(2)}}
+// Every visible label follows the account's real membership state, so an approved member is never shown as a free member.
+const MEMBER_STATE={
+  signedOut:{top:'무료회원 · 정회원 신청',kicker:'MEMBER ACCOUNT',title:'먼저 가볍게,<br>필요할 때 정회원으로.',lead:null,account:'FREE MEMBER · GOOGLE VERIFIED'},
+  free:{top:'무료회원 · 정회원 신청',kicker:'FREE MEMBER',title:'무료회원으로 로그인했습니다.',lead:'상인회 정회원이 되려면 아래에서 심사에 필요한 정보만 입력해 신청해 주세요.',account:'FREE MEMBER · GOOGLE VERIFIED'},
+  pending:{top:'무료회원 · 정회원 심사 중',kicker:'FREE MEMBER · 심사 중',title:'정회원 신청을<br>검토하고 있습니다.',lead:'임원 검수가 끝나면 같은 Google 계정으로 내 가게를 연결할 수 있습니다.',account:'FREE MEMBER · 정회원 심사 중'},
+  member:{top:'정회원 · 내 가게',kicker:'REGULAR MEMBER',title:'정회원 승인 완료,<br>이제 내 가게를 연결하세요.',lead:'승인된 점포에는 내 가게 관리와 Marketing AI Basic이 정회원 혜택으로 제공됩니다.',account:'정회원 · GOOGLE VERIFIED'}
+};
+const DEFAULT_LEAD=$('memberHeroLead')?.textContent||'';
+function applyMemberState(key){const s=MEMBER_STATE[key]||MEMBER_STATE.signedOut;const set=(id,v,html)=>{const n=$(id);if(n)html?n.innerHTML=v:n.textContent=v};set('memberTopStatus',s.top);set('memberHeroKicker',s.kicker);set('memberHeroTitle',s.title,true);set('memberHeroLead',s.lead||DEFAULT_LEAD);set('accountKicker',s.account);document.body.dataset.memberState=key}
+async function authorizedUI(){applyMemberState('member');show('accessCard',false);show('storeCard',true);setStage(4);try{await Promise.all([loadStores(),loadClaims()])}catch{status('claimStatus','회원 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.','error')}}
+function unregisteredUI(s,access={}){show('storeCard',false);show('claimsCard',false);show('serviceCard',false);show('accessCard',true);$('accessEmail').textContent=s.user.email||'Google 로그인 계정';const pending=access.status==='pending';applyMemberState(pending?'pending':'free');$('accessCopy').textContent=pending?'정회원 신청이 접수되어 임원 검수 중입니다.':'무료 로그인은 완료되었습니다. 정회원 심사에 필요한 정보만 추가로 입력해 주세요.';if(pending){status('accessRequestStatus','정회원 신청이 이미 접수되어 검수 중입니다. 승인되면 같은 Google 계정으로 바로 이용할 수 있습니다.');$('requestAccess').disabled=true;setStage(3)}else{setStage(2)}}
 
 async function signedInUI(s){
   show('loginCard',false);show('accountCard',true);$('accountEmail').textContent=s.user.email||s.user.user_metadata?.full_name||'Google 계정';
@@ -167,7 +176,7 @@ async function signedInUI(s){
     else unregisteredUI(s,access);
   }catch{show('accessCard',true);show('storeCard',false);status('accessRequestStatus','정회원 권한 확인에 실패했습니다. 잠시 후 다시 시도해 주세요.','error');setStage(2)}
 }
-async function signedOutUI(){show('memberAdminEntry',false);show('loginCard',true);show('accountCard',false);show('accessCard',false);show('storeCard',false);show('claimsCard',false);show('serviceCard',false);setStage(1);}
+async function signedOutUI(){applyMemberState('signedOut');show('memberAdminEntry',false);show('loginCard',true);show('accountCard',false);show('accessCard',false);show('storeCard',false);show('claimsCard',false);show('serviceCard',false);setStage(1);}
 
 $('googleLogin').onclick=openAuthHub;
 $('requestAccess').onclick=requestSiteAccess;

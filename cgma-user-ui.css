@@ -26,3 +26,7 @@ body.cgma-user-page main > section[hidden]{display:none!important}
 /* The live directory may expose three or four counters; never overflow the hero. */
 .cgma-hero .hero-stats{grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr))}
 @media(max-width:720px){.cgma-hero .hero-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.cgma-hero .hero-stats div:nth-child(2n){border-right:0}.cgma-hero .hero-stats div:nth-child(n+3){border-top:1px solid var(--ek-border)}}
+
+/* 2026-11-30: the member header flows with the page (sticky) instead of a fixed bar over a guessed 58px offset, so enlarged system fonts never leave a gap or overlap above the hero. */
+.member-user-page{padding-top:0}.member-user-page .top{position:sticky}.member-user-page .compact-hero{padding-top:16px}
+.member-user-page .cgma-manage-button{background:#fff;color:#17493c;border:1px solid #17493c;min-height:35px;padding:6px 12px;font-size:13px}.member-user-page .cgma-manage-button::before{content:'관리자 · ';font-weight:600}
