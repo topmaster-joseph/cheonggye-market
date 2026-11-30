@@ -5,13 +5,14 @@ const {readFileSync}=require('node:fs');
 const {resolve,sep}=require('node:path');
 const assert=require('node:assert/strict');
 const root=process.cwd();
-const sql=readFileSync(resolve(root,'migrations/supabase/20261130_cgma_assembly_2026_proposal.sql'),'utf8');
-const draft=JSON.parse(sql.match(/values\(1,'(\{[^\n]+\})'::jsonb\)/i)[1]);
-const published={title:draft.title,date:'2026-12-16',start:draft.start,end:draft.end,venue:draft.venue,audience:draft.audience,gift:'온누리상품권',agenda:draft.agenda,revision:3};
+const conf=readFileSync(resolve(root,'migrations/supabase/20261130b_cgma_assembly_2026_confirmed.sql'),'utf8');
+const draft=JSON.parse(conf.match(/draft=draft\|\|'(\{[\s\S]+?\})'::jsonb/)[1]);
+const published={...draft,giftAmount:10000,approvedBy:'chair',revision:3};
 const fixtures={
- officer:{role:'officer',revision:10,draft,published,survey:{open:true,own:'2026-12-16',counts:{'2026-12-16':1,'2026-12-17':0}},opinions:[],preparation:{bylaws:{done:true,owner:'테스트 담당',due:'2026-12-03'}},documents:{},attendance:{current:{choice:'참석',approved:true,present:false,paid:false,revision:3},obsolete:{choice:'참석',approved:true,present:false,paid:false,revision:2}}},
- member:{role:'member',published,survey:{open:true,own:'2026-12-17'},opinions:[],attendance:{choice:'참석',revision:2}},
- anonymous:{role:'anonymous',published:null,opinions:[]}
+ chair:{role:'officer',chair:true,revision:10,draft,published,attendance:{'00000000-0000-4000-8000-000000000009':{choice:'참석',role:'guest',approved:false,present:false,paid:false,revision:3},'00000000-0000-4000-8000-000000000008':{choice:'참석',role:'member',approved:true,present:true,paid:false,revision:3}},ownAttendance:null},
+ officer:{role:'officer',chair:false,revision:10,draft,published:null,attendance:{},ownAttendance:null},
+ member:{role:'member',published,attendance:{choice:'참석',approved:true,revision:3}},
+ anonymous:{role:'anonymous',published:null}
 };
 function fixtureBootstrap(data,role){window.CGMA_PROGRAMS={esc:v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),whenAuthReady:async()=>{},currentUser:async()=>role==='anonymous'?null:{id:'fixture'},rpc:async fn=>{if(fn!=='cgma_assembly_2026_read')throw Error('writes disabled in fixture');return data;},route:v=>v,loginUrl:()=>'/test-login'};}
 const server=createServer((req,res)=>{
@@ -30,7 +31,7 @@ const server=createServer((req,res)=>{
  try{
  browser=await chromium.launch({headless:true,args:['--no-sandbox']});
  for(const width of [320,360,390,768,1280]){
-  for(const role of ['officer','member','anonymous']){
+  for(const role of ['chair','officer','member','anonymous']){
    const page=await browser.newPage({viewport:{width,height:800}});
    const errors=[];page.on('pageerror',e=>errors.push(e.message));
    await page.route('**/*',async route=>{
@@ -46,28 +47,32 @@ const server=createServer((req,res)=>{
    await page.locator('#tabs button').first().waitFor();
    const fit=async label=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+' '+role+' '+label+' horizontal overflow');
    await fit('initial');
-   if(role!=='anonymous'){await page.getByRole('button',{name:'개최일 설문',exact:true}).click();assert.equal(await page.locator('input[type=radio][name=date]').count(),2);assert.equal(await page.locator('input[type=radio][name=date]:checked').count(),1);assert.equal(await page.getByText('임원 전용 집계').count(),role==='officer'?1:0);await fit('survey');await page.getByRole('button',{name:role==='officer'?'기본계획':'총회안내',exact:true}).click();}
-   if(role==='officer'){
-    assert.equal(await page.locator('input[name=count]').inputValue(),'50');
-    const opts=await page.locator('select[name=date] option').evaluateAll(x=>x.map(o=>o.value));assert.deepEqual(opts,['','2026-12-16','2026-12-17']);
-    await page.getByRole('button',{name:'준비관리',exact:true}).click();
-    assert.equal(await page.locator('details.prep-item').count(),6);
-    assert.equal(await page.locator('details[open]').count(),0);
-    await page.locator('details.prep-item summary').first().click();
-    assert.equal(await page.locator('details[open]').count(),1);await fit('preparation');
-    await page.getByRole('button',{name:'참석관리',exact:true}).click();
-    assert.equal(await page.locator('[data-action=checkin]').count(),1);
-    assert.ok(await page.getByText('이전 공개본 신청 기록').isVisible());
-    await fit('attendance');
-    await page.getByRole('button',{name:'예산관리',exact:true}).click();assert.ok(await page.getByText('총 예산 700,000원').isVisible());
-    await page.reload();assert.ok(await page.getByText('총 예산 700,000원').isVisible());
-   }else if(role==='member'){
-    assert.equal(await page.getByRole('button',{name:'준비관리',exact:true}).count(),0);
-    await page.getByRole('button',{name:'참석신청',exact:true}).click();assert.ok(await page.getByText('총회 안내가 변경되었습니다. 새 일정에 다시 신청해 주세요.').isVisible());await fit('rsvp');
-   }else{
-    assert.equal(await page.getByRole('button',{name:'참석신청',exact:true}).count(),0);
-    assert.ok(await page.getByText('확정된 계획이 아직 공개되지 않았습니다.').isVisible());
+   const tabs=await page.locator('#tabs button').allTextContents();
+   const expected=['기본계획','회의안건','예산안','참가신청',...(role==='chair'||role==='officer'?['참석관리','공개관리']:[])];
+   assert.deepEqual(tabs,expected,width+' '+role+' tabs');
+   assert.equal(await page.getByText('개최일 설문').count(),0);assert.equal(await page.getByText('회의자료').count(),0);
+   const open=async name=>{await page.getByRole('button',{name,exact:true}).click();await fit(name);};
+   if(role==='anonymous'){
+    assert.ok(await page.getByText('회장 승인 후 공개합니다').first().isVisible());
     assert.equal(await page.getByText('비비큐 무안청계점').count(),0);
+    await open('예산안');assert.equal(await page.locator('table.budget').count(),0);
+   }else{
+    assert.ok(await page.getByText('2026년 12월 17일(목) 오후 3시~4시').isVisible());
+    await open('회의안건');assert.equal(await page.locator('ol.agenda > li').count(),7);
+    await open('예산안');assert.equal(await page.locator('table.budget tbody tr').count(),5);
+    assert.ok(await page.locator('table.budget tfoot').getByText('700,000원').isVisible());
+    assert.ok(await page.getByText('수량').count()>0);
+    await open('참가신청');
+    if(role==='member'){assert.ok(await page.getByText('참석 신청 완료').isVisible());assert.equal(await page.locator('input[type=radio][name=choice]').count(),2);}
+    if(role==='officer'){assert.ok(await page.getByText('회장 승인 후 공개합니다').isVisible());}
+    if(role==='chair'||role==='officer'){
+     await open('기본계획');await page.locator('details.edit summary').click();assert.equal(await page.locator('input[name=venue]').inputValue(),'비비큐 무안청계점');assert.equal(await page.locator('input[name=date],select[name=date]').count(),0);await fit('plan edit');
+     await open('예산안');await page.locator('details.edit summary').click();assert.match(await page.locator('textarea[name=lines]').inputValue(),/참석 상품권 \| .+ \| 50 \| 10000/);
+     await open('공개관리');
+     assert.equal(await page.locator('#publish').count(),role==='chair'?1:0,role+' publish button');
+     if(role==='officer')assert.ok(await page.getByText('회장 계정으로 로그인하면').isVisible());
+    }
+    if(role==='chair'){await open('참석관리');assert.equal(await page.locator('[data-action=approve_guest]').count(),1);assert.equal(await page.locator('[data-action=gift_record]').count(),2);}
    }
    assert.deepEqual(errors,[]);await page.close();console.log('PASS',width,role);
   }
