@@ -1,0 +1,34 @@
+name: CGMA Assembly Isolated Database CI
+on:
+  pull_request:
+    paths:
+      - 'migrations/supabase/20261130_cgma_assembly_2026_proposal.sql'
+      - 'tests/cgma-assembly-disposable-db.sql'
+      - 'programs/assembly/2026/**'
+      - '.github/workflows/cgma-assembly-isolated-db.yml'
+permissions:
+  contents: read
+jobs:
+  isolated-db:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: fixture_only_password
+          POSTGRES_DB: cgma_assembly_fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Run migration twice and role/lifecycle tests on disposable PostgreSQL only
+        env:
+          PGPASSWORD: fixture_only_password
+        run: |
+          psql -h 127.0.0.1 -p 5432 -U postgres -d cgma_assembly_fixture -v ON_ERROR_STOP=1 -f tests/cgma-assembly-disposable-db.sql

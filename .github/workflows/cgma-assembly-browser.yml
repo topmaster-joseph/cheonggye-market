@@ -1,0 +1,25 @@
+name: CGMA Assembly Browser Fixture CI
+on:
+  pull_request:
+    paths:
+      - 'programs/assembly/2026/**'
+      - 'tests/cgma-assembly-browser.cjs'
+      - 'migrations/supabase/20261130_cgma_assembly_2026_proposal.sql'
+      - '.github/workflows/cgma-assembly-browser.yml'
+permissions:
+  contents: read
+jobs:
+  isolated-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Install isolated headless Chromium fixture tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/cgma-browser" --ignore-scripts --no-audit --no-fund --package-lock=false playwright@1.56.1
+          "$RUNNER_TEMP/cgma-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Test synthetic roles and responsive layout without production access
+        run: NODE_PATH="$RUNNER_TEMP/cgma-browser/node_modules" node tests/cgma-assembly-browser.cjs

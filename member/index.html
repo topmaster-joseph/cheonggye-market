@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="/member-auth.css?v=20260813" />
   <link rel="stylesheet" href="/cgma-user-ui.css?v=20261130-member-state-v1" />
   <link rel="stylesheet" href="/cgma-inline-management.css?v=20261130-member-state-v1" />
+  <link rel="stylesheet" href="../cgma-member-compact.css?v=20261129-v1">
 </head>
 <body class="member-user-page">
   <header class="top"><a class="brand" href="/">← 청계면상인회</a><span class="subtle" id="memberTopStatus">무료회원 · 정회원 신청</span></header>
@@ -49,6 +50,7 @@
       <div class="account-actions"><a id="memberAdminEntry" class="btn secondary small-btn hide" href="../admin">상인회 관리</a><button id="logout" class="secondary small-btn">로그아웃</button></div>
     </section>
 
+    <nav id="memberCompactTabs" class="member-compact-tabs" aria-label="회원 메뉴" hidden></nav>
     <section class="card compact-card hide" id="accessCard">
       <div class="step"><b>2</b><div><h2>정회원 신청</h2><p class="subtle" id="accessCopy">무료 로그인은 완료되었습니다. 정회원 심사에 필요한 정보만 추가로 입력해 주세요.</p></div></div>
       <div class="status"><b id="accessEmail">Google 계정 확인 중</b><br>Google 이메일은 자동으로 연결되므로 다시 입력할 필요가 없습니다.</div>
@@ -112,5 +114,6 @@
   <script type="module" src="/member.js?v=20261130-member-state-v1"></script>
 <script src="../site-shell.js?v=20261129-footer-visits"></script>
 <script src="../cgma-inline-management.js?v=20261022-member-inline-v1"></script>
+  <script src="../cgma-member-compact.js?v=20261129-v1" defer></script>
 </body>
 </html>

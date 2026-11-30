@@ -127,10 +127,31 @@ function safeHref(v){
   if(s.startsWith('/'))return route(s);
   return '';
 }
+function presentation(p,today){
+  const iso=v=>typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v)?v:"";
+  const href=String(p.apply_url||"");
+  const festival=/(?:^|\/)festival\/2026\/(?:apply|coupon)(?:\/|$|[?#])/.test(href);
+  const mnu=/(?:^|\/)programs\/mnu-accelerator-2026(?:\/|$|[?#])/.test(href);
+  const start=iso(p.starts_on),end=iso(p.ends_on)||(festival?"2026-10-28":"");
+  let status=p.status;
+  if(status==="종료"||(end&&end<today))return {...p,displayStatus:"종료",phase:"past"};
+  if(mnu&&today>"2026-11-10"&&status==="모집중")status="마감";
+  if(start&&start>today)return {...p,displayStatus:status==="모집중"?"모집 중":status==="마감"?"접수 마감":"예정",phase:"soon"};
+  if(status==="마감"&&start&&end&&start<=today&&today<=end)return {...p,displayStatus:"진행 중",phase:"now"};
+  if(status==="모집중")return {...p,displayStatus:"모집 중",phase:"now"};
+  if(status==="준비")return {...p,displayStatus:"예정",phase:"soon"};
+  return {...p,displayStatus:"마감",phase:"past"};
+}
+const todayKst=()=>new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
+function compactRow(p,{admin=false}={}){
+  const href=safeHref(p.apply_url);
+  const active=p.phase!=='past';
+  return `<article class="cgp-list-row${p.is_public===false?' cgp-hidden':''}" data-phase="${esc(p.phase)}"><div class="cgp-list-title"><span class="cgp-state">${esc(p.displayStatus)}${p.is_public===false?' · 비공개':''}</span><h3>${href?`<a href="${esc(href)}">${esc(p.title)}</a>`:esc(p.title)}</h3>${active&&p.period_label?`<p>${esc(p.period_label)}</p>`:''}</div>${admin?`<button type="button" class="cgp-edit" data-edit="${esc(p.id)}">수정</button>`:active&&href?`<a class="cgp-list-link" href="${esc(href)}">${p.displayStatus==='모집 중'?'신청':'안내'}</a>`:''}</article>`;
+}
 function card(p,{admin=false}={}){
   const href=safeHref(p.apply_url);
   const img=safeHref(p.image_url);
-  const st=STATUS_LABEL[p.status]||p.status;
+  const st=p.displayStatus||STATUS_LABEL[p.status]||p.status;
   return `<article class="cgp-card${p.is_public===false?' cgp-hidden':''}" data-status="${esc(p.status)}">
     ${img?`<div class="cgp-thumb"><img src="${esc(img)}" alt="" loading="lazy" decoding="async"></div>`:''}
     <div class="cgp-body">
@@ -139,7 +160,7 @@ function card(p,{admin=false}={}){
       ${p.period_label?`<p class="cgp-when">${esc(p.period_label)}</p>`:''}
       ${p.summary?`<p class="cgp-sum">${esc(p.summary)}</p>`:''}
       <div class="cgp-actions">
-        ${href?`<a class="cgp-go" href="${esc(href)}"${/^https:/i.test(href)?' target="_blank" rel="noopener"':''}>${esc(p.apply_label||'자세히 보기')} →</a>`:''}
+        ${href?`<a class="cgp-go" href="${esc(href)}"${/^https:/i.test(href)?' target="_blank" rel="noopener"':''}>${esc(p.displayStatus==='모집 중'?(p.apply_label||'신청하기'):'안내 보기')} →</a>`:''}
         ${admin&&p.manage_url?`<a class="cgp-manage" href="${esc(safeHref(p.manage_url))}">신청현황 관리</a>`:''}
         ${admin?`<button type="button" class="cgp-edit" data-edit="${esc(p.id)}">수정</button>`:''}
       </div>
@@ -153,14 +174,27 @@ function expireStatic(){
 
 /* ---------- 홈: 지금 참여할 수 있는 활동 ---------- */
 async function homeStrip(el){
-  let list;
-  try{list=await rpc('cgma_programs_public');}catch(e){console.warn('[cgma-programs] public list unavailable; static fallback kept',e?.code||e);return}
-  if(!Array.isArray(list))return;
-  const now=list.filter(p=>p.status==='모집중'||p.status==='준비').slice(0,3);
-  const grid=el.querySelector('[data-programs-grid]');
+  const grid=el.querySelector('[data-programs-grid]'),tabs=el.querySelector('[data-home-event-tabs]');
   if(!grid)return;
-  grid.innerHTML=now.length?now.map(p=>card(p)).join(''):'<p class="cgp-empty">지금 모집 중인 활동이 없습니다. 지난 활동과 결과는 전체 보기에서 확인하세요.</p>';
-  el.dataset.state='live';
+  const buttons=[...(tabs?.querySelectorAll('[data-home-event-phase]')||[])];
+  let list=[],phase='now';
+  const inEvents=()=>document.body.dataset.homeView==='events';
+  const pick=key=>list.filter(p=>p.phase===key);
+  function render(){
+    if(tabs)tabs.hidden=!inEvents();
+    buttons.forEach(b=>{const chosen=b.dataset.homeEventPhase===phase;b.setAttribute('aria-selected',String(chosen));b.tabIndex=chosen?0:-1;b.querySelector('span').textContent=String(pick(b.dataset.homeEventPhase).length);});
+    if(inEvents()){grid.setAttribute('role','tabpanel');grid.setAttribute('aria-labelledby','home-event-'+phase);}
+    else{grid.removeAttribute('role');grid.removeAttribute('aria-labelledby');}
+    if(el.dataset.state==='error'){grid.innerHTML='<p class="cgp-empty">행사 목록을 불러오지 못했습니다. 전체 행사 보기에서 다시 확인해 주세요.</p>';return;}
+    if(el.dataset.state!=='live')return;
+    const items=inEvents()?pick(phase):list.filter(p=>p.phase!=='past').slice(0,5);
+    grid.innerHTML=items.length?items.map(p=>compactRow(p)).join(''):'<p class="cgp-empty">'+(inEvents()?'해당 상태의 행사가 없습니다.':'현재 진행·예정된 활동이 없습니다.')+'</p>';
+  }
+  buttons.forEach((b,i)=>{const choose=next=>{phase=next.dataset.homeEventPhase;render();next.focus();};b.addEventListener('click',()=>choose(b));b.addEventListener('keydown',e=>{let n;if(e.key==='ArrowRight')n=(i+1)%buttons.length;else if(e.key==='ArrowLeft')n=(i+buttons.length-1)%buttons.length;else if(e.key==='Home')n=0;else if(e.key==='End')n=buttons.length-1;else return;e.preventDefault();choose(buttons[n]);});});
+  new MutationObserver(render).observe(document.body,{attributes:true,attributeFilter:['data-home-view']});
+  try{const rows=await rpc('cgma_programs_public');if(!Array.isArray(rows))throw Error('invalid_programs');list=rows.filter(p=>p.is_public!==false).map(p=>presentation(p,todayKst())).sort((a,b)=>(a.phase==='soon')-(b.phase==='soon')||(Number(a.sort_order||0)-Number(b.sort_order||0)));el.dataset.state='live';}
+  catch(e){console.warn('[cgma-programs] public list unavailable',e?.code||e);el.dataset.state='error';}
+  render();
   if(await isAdmin()){
     const head=el.querySelector('.cgp-head');
     if(head&&!head.querySelector('.cgp-admin-link')){
@@ -204,6 +238,13 @@ function editorHtml(){
 async function hub(el){
   const lists={now:el.querySelector('[data-group="now"]'),soon:el.querySelector('[data-group="soon"]'),past:el.querySelector('[data-group="past"]')};
   let admin=false,rows=[];
+  const tabButtons=[...el.querySelectorAll('[data-phase-tab]')];
+  function selectPhase(phase,focus=false){
+    for(const b of tabButtons){const chosen=b.dataset.phaseTab===phase;b.setAttribute('aria-selected',String(chosen));b.tabIndex=chosen?0:-1;if(chosen&&focus)b.focus();}
+    for(const [key,node] of Object.entries(lists)){if(node)node.closest('section').hidden=key!==phase;}
+  }
+  tabButtons.forEach((b,i)=>{b.addEventListener('click',()=>selectPhase(b.dataset.phaseTab));b.addEventListener('keydown',e=>{let next;if(e.key==='ArrowRight')next=(i+1)%tabButtons.length;else if(e.key==='ArrowLeft')next=(i+tabButtons.length-1)%tabButtons.length;else if(e.key==='Home')next=0;else if(e.key==='End')next=tabButtons.length-1;else return;e.preventDefault();selectPhase(tabButtons[next].dataset.phaseTab,true);});});
+  if(tabButtons.length)selectPhase('now');
   async function load(){
     try{
       if(admin){const r=await rpc('cgma_programs_admin_list',{}, {auth:true});if(r?.ok)rows=r.rows;else throw new Error(r?.error)}
@@ -213,11 +254,13 @@ async function hub(el){
       console.warn('[cgma-programs] list unavailable',e?.code||e);return;
     }
     el.querySelector('[data-programs-error]').hidden=true;
-    const pick=s=>rows.filter(p=>s.includes(p.status)).sort((a,b)=>(STATUS_ORDER[a.status]-STATUS_ORDER[b.status])||(a.sort_order-b.sort_order));
-    const fill=(node,items,empty)=>{if(node)node.innerHTML=items.length?items.map(p=>card(p,{admin})).join(''):`<p class="cgp-empty">${empty}</p>`};
-    fill(lists.now,pick(['모집중']),'지금 모집 중인 활동이 없습니다.');
-    fill(lists.soon,pick(['준비']),'예정된 활동이 곧 안내됩니다.');
-    fill(lists.past,pick(['마감','종료']),'지난 활동이 없습니다.');
+    const projected=rows.map(p=>presentation(p,todayKst()));
+    const pick=phase=>projected.filter(p=>p.phase===phase).sort((a,b)=>Number(a.sort_order||0)-Number(b.sort_order||0));
+    const fill=(node,items,empty)=>{if(node)node.innerHTML=items.length?items.map(p=>compactRow(p,{admin})).join(''):`<p class="cgp-empty">${empty}</p>`};
+    fill(lists.now,pick('now'),'진행·모집 중인 활동이 없습니다.');
+    fill(lists.soon,pick('soon'),'예정된 활동이 곧 안내됩니다.');
+    fill(lists.past,pick('past'),'지난 활동이 없습니다.');
+    tabButtons.forEach(b=>{const count=pick(b.dataset.phaseTab).length;b.querySelector('span').textContent=String(count);});
   }
   await load();
   admin=await isAdmin();
