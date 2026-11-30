@@ -13,7 +13,7 @@ const admin=read('admin/index.html'),inline=read('cgma-inline-management.js'),sq
 
 test('top menu carries one stable 행사·참여 entry instead of one link per event',()=>{
   const nav=home.match(/<nav id="nav"[\s\S]*?<\/nav>/)[0];
-  assert.match(nav,/<a href="programs\/" class="nav-programs">행사·참여<\/a>/);
+  assert.match(nav,/<a href="#cgmaProgramsStrip" class="nav-programs" data-home-section="events">행사·참여<\/a>/);
   assert.doesNotMatch(nav,/festival\/2026\/apply\/|festival\/2026\/coupon\/|ai-education\//);
 });
 
@@ -25,7 +25,7 @@ test('home strip is registry-driven with fail-closed unavailable state; festival
   assert.match(home,/class="cgma-festival-alert" data-home-only data-expires="2026-10-28"/);
   assert.match(js,/function expireStatic\(\)/);
   assert.match(js,/행사 목록을 불러오지 못했습니다/);
-  assert.match(js,/el.dataset.state!==\x27error\x27/);
+  assert.match(js,/el.dataset.state===\x27error\x27/);
   assert.ok(home.indexOf('site-path.js')<home.indexOf('cgma-programs.js'),'route helper loads first');
 });
 
@@ -92,3 +92,5 @@ test('migration is additive, RLS-closed, definer functions pin search_path and a
   assert.match(sql,/insert into public\.cgma_admin_audit/);
   assert.match(sql,/has_tenant_admin_access\('c1b26bcc-05f8-4392-b665-ec5c44008e91'::uuid\)/);
 });
+
+test('homepage event submenu has three accessible state tabs and preserves registry truth',()=>{for(const key of ['now','soon','past'])assert.match(home,new RegExp('data-home-event-phase="'+key+'"'));assert.match(js,/tabs\.hidden=!inEvents\(\)/);assert.match(js,/inEvents\(\)\?pick\(phase\):list\.filter/);});
