@@ -44,8 +44,10 @@ do $$ declare r jsonb; p jsonb; begin
  if (r->'draft'->>'count')::integer<>50 or (r->'draft'->>'count')::integer*10000+(select sum(value::integer) from jsonb_each_text(r->'draft'->'budget'))<>700000 then raise exception 'revised default budget mismatch';end if;
  if r->'draft'->>'date'<>'' then raise exception 'date must remain undecided';end if;
  begin perform public.cgma_assembly_2026_write('draft',(r->'draft')||jsonb_build_object('date','2026-12-18','revision',r->'revision'));raise exception 'UNEXPECTED_SUCCESS';exception when others then if sqlerrm<>'invalid_plan' then raise;end if;end;
- r:=public.cgma_assembly_2026_write('draft',(r->'draft')||jsonb_build_object('date','2026-12-15','revision',r->'revision'));
- if r->'draft'->>'date'<>'2026-12-15' then raise exception 'first candidate rejected';end if;
+ begin perform public.cgma_assembly_2026_write('draft',(r->'draft')||jsonb_build_object('date','2026-12-15','revision',r->'revision'));raise exception 'UNEXPECTED_SUCCESS';exception when others then if sqlerrm<>'invalid_plan' then raise;end if;end;
+ r:=public.cgma_assembly_2026_write('survey_set',jsonb_build_object('revision',r->'revision','open',true,'confirm',true));
+ r:=public.cgma_assembly_2026_write('survey_vote','{"date":"2026-12-16"}');
+ if r->'survey'->'counts'->>'2026-12-16'<>'1' then raise exception 'officer survey tally';end if;
  p:=(r->'draft')||jsonb_build_object('date','2026-12-17','venueConfirmed',true,'gift','온누리상품권','revision',r->'revision');
  r:=public.cgma_assembly_2026_write('draft',p);
  if r->'draft'->>'date'<>'2026-12-17' then raise exception 'stale write response';end if;
@@ -56,13 +58,20 @@ select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003'
 do $$ declare r jsonb; begin
  r:=public.cgma_assembly_2026_read();
  if r->>'role'<>'member' or r?'draft' or r->'published'<>'null'::jsonb then raise exception 'private draft leak';end if;
+ if r->'survey'->'open' is distinct from 'true'::jsonb or r->'survey'?'counts' then raise exception 'survey member projection';end if;
+ begin perform public.cgma_assembly_2026_write('survey_vote','{"date":"2026-12-15"}');raise exception 'UNEXPECTED_SUCCESS';exception when others then if sqlerrm<>'invalid_survey_date' then raise;end if;end;
+ r:=public.cgma_assembly_2026_write('survey_vote','{"date":"2026-12-16"}');
+ r:=public.cgma_assembly_2026_write('survey_vote','{"date":"2026-12-17"}');
+ if r->'survey'->>'own'<>'2026-12-17' or r->'survey'?'counts' then raise exception 'member choice replacement';end if;
  begin perform public.cgma_assembly_2026_write('rsvp','{"choice":"참석"}');raise exception 'UNEXPECTED_SUCCESS';exception when others then if sqlerrm<>'rsvp_unavailable' then raise;end if;end;
  begin perform public.cgma_assembly_2026_write('publish','{}');raise exception 'UNEXPECTED_SUCCESS';exception when others then if sqlerrm<>'officer_required' then raise;end if;end;
 end $$;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
 do $$ declare r jsonb; begin
  r:=public.cgma_assembly_2026_read();
+ if r->'survey'->'counts'->>'2026-12-16'<>'1' or r->'survey'->'counts'->>'2026-12-17'<>'1' then raise exception 'survey one person one response';end if;
  r:=public.cgma_assembly_2026_write('publish',jsonb_build_object('revision',r->'revision','confirm',true));
+ if r->'survey'->'open' is distinct from 'false'::jsonb then raise exception 'survey not closed on publication';end if;
  if r->'published'->>'date'<>'2026-12-17' or r->'published'?'budget' then raise exception 'public snapshot failure';end if;
  begin perform public.cgma_assembly_2026_write('publish',jsonb_build_object('revision',r->'revision','confirm',true));raise exception 'UNEXPECTED_SUCCESS';exception when others then if sqlerrm<>'unchanged_publication' then raise;end if;end;
  r:=public.cgma_assembly_2026_write('rsvp',jsonb_build_object('choice','참석','publishedRevision',r->'published'->'revision'));
