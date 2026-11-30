@@ -9,7 +9,7 @@
     await P.whenAuthReady();
     const auth=Boolean(await P.currentUser());
     const result=await P.rpc('cgma_assembly_2026_read',{}, {auth});
-    if(!result||(!result.published&&result.role!=='officer'))return;
+    if(!result||(!result.published&&result.role!=='officer'&&!(result.role==='member'&&result.survey?.open)))return;
     if(root.querySelector('[data-assembly-entry]'))return;
     const p=result.published;
     const section=document.createElement('p');
@@ -17,7 +17,7 @@
     const a=document.createElement('a');
     a.className='cgp-admin-link';
     a.href=P.route('/programs/assembly/2026/');
-    a.textContent=p?'제3회 청계면상인회 정기총회 · 안내 및 참여':'제3회 정기총회 · 임원 준비관리';
+    a.textContent=p?'제3회 청계면상인회 정기총회 · 안내 및 참여':result.role==='officer'?'제3회 정기총회 · 임원 준비관리':'제3회 정기총회 · 개최 후보일(의견수렴중)';
     section.append(a);
     if(p){
       const span=document.createElement('span');
