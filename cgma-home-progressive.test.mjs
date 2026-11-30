@@ -85,3 +85,15 @@ test('official merchants festival hero uses real event footage and source credit
 });
 
 test('one permanent header tab set, legacy duplicate shortcuts hidden',()=>{const header=index.match(/<header class="header">[\s\S]*?<\/header>/)[0];assert.equal((index.match(/class="cgma-header-tabs"/g)||[]).length,1);assert.match(header,/class="cgma-header-tabs"/);assert.doesNotMatch(index,/<nav class="cgma-section-tabs"/);assert.match(index,/class="cgma-home-quick" hidden data-legacy-hidden/);assert.match(index,/class="cgma-mobile-dock" hidden data-legacy-hidden/);assert.match(homeNav,/events:\['cgmaProgramsStrip'\]/);assert.match(homeNav,/section\.dataset\.expires/);});
+
+test('media permission only after explicit meeting join; no eager Jitsi iframe',()=>{
+ const meeting=readFileSync(new URL('./cgma-meeting-opt-in.js',import.meta.url),'utf8');
+ assert.doesNotMatch(index,/<iframe[^>]*meet\.jit\.si/i);
+ assert.match(index,/id="cgmaMeetingJoin"/);
+ assert.match(index,/id="cgmaMeetingLeave"[^>]*hidden/);
+ assert.match(meeting,/join\.addEventListener\('click'/);
+ assert.match(meeting,/live\.hidden\|\|document\.body\.dataset\.homeView!=='live'/);
+ assert.match(meeting,/frame\.remove\(\)/);
+ assert.match(meeting,/window\.addEventListener\('pagehide',disconnect\)/);
+ assert.doesNotMatch(meeting,/getUserMedia\s*\(/);
+});
