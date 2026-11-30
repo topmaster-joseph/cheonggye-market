@@ -56,7 +56,12 @@ export async function onRequest(context) {
   }
   if (isRoot && isCgmaAiHost) { const target = new URL('/market-ai', url.origin); target.search = url.search; return Response.redirect(target.toString(), 302); }
 
-  const response = await context.next();
+  // Notice deep links (/notices/<id>) are rendered by the home page script. Serve the home
+  // document explicitly: with 404.html present Pages no longer falls back to index.html.
+  const noticeDeepLink = /^\/notices\/[^/]+\/?$/.test(url.pathname) && (context.request.method === 'GET' || context.request.method === 'HEAD') && context.env?.ASSETS;
+  const response = noticeDeepLink
+    ? await context.env.ASSETS.fetch(new Request(new URL('/', url.origin).toString(), { method: context.request.method, headers: context.request.headers }))
+    : await context.next();
   if (!String(response.headers.get('content-type') || '').includes('text/html')) return response;
   // Every page declares its cgma.or.kr address; page-level canonical tags are replaced.
   let rewriter = new HTMLRewriter()
