@@ -367,7 +367,12 @@ jobs:
           set -euo pipefail
           grep -Fq 'name="google" content="notranslate"' index.html
           grep -Fq 'data-ekodi-header-home="cgma"' index.html
-          grep -Fq 'data-ekodi-meeting-provider="jitsi"' index.html
+          grep -Fq 'id="cgmaMeetingJoin"' index.html
+          ! grep -Eiq '<iframe[^>]*meet\.jit\.si' index.html
+          grep -Fq "next.dataset.ekodiMeetingProvider='jitsi'" cgma-meeting-opt-in.js
+          grep -Fq "join.addEventListener('click'" cgma-meeting-opt-in.js
+          grep -Fq 'frame.remove()' cgma-meeting-opt-in.js
+          node --check cgma-meeting-opt-in.js
           grep -Fq 'data-ekodi-media-provider="youtube"' index.html
           grep -Fq 'data-ekodi-channel-handle="@cgma4989"' index.html
           grep -Fq 'data-ekodi-channel-id="UC001JT9opxVBt9z_h-tsx8A"' index.html
