@@ -19,9 +19,8 @@ test('assembly page source is present and distinct from the home page', () => {
   assert.match(page, /data-cgma-assembly="2026"/);
   assert.match(page, /제3회 청계면상인회 정기총회/);
   const js = readFileSync('programs/assembly/2026/assembly.js', 'utf8');
-  assert.match(js, /의견수렴중/);
-  assert.match(js, /2026-12-16/);
-  assert.match(js, /2026-12-17/);
+  assert.match(js, /2026년 12월 17일\(목\)/);
+  assert.match(js, /'참가신청':signup/);
   assert.doesNotMatch(page + js, /getUserMedia|<iframe/);
 });
 
