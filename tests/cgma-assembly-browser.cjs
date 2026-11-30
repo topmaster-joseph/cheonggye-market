@@ -9,8 +9,8 @@ const sql=readFileSync(resolve(root,'migrations/supabase/20261130_cgma_assembly_
 const draft=JSON.parse(sql.match(/values\(1,'(\{[^\n]+\})'::jsonb\)/i)[1]);
 const published={title:draft.title,date:'2026-12-16',start:draft.start,end:draft.end,venue:draft.venue,audience:draft.audience,gift:'온누리상품권',agenda:draft.agenda,revision:3};
 const fixtures={
- officer:{role:'officer',revision:10,draft,published,opinions:[],preparation:{bylaws:{done:true,owner:'테스트 담당',due:'2026-12-03'}},documents:{},attendance:{current:{choice:'참석',approved:true,present:false,paid:false,revision:3},obsolete:{choice:'참석',approved:true,present:false,paid:false,revision:2}}},
- member:{role:'member',published,opinions:[],attendance:{choice:'참석',revision:2}},
+ officer:{role:'officer',revision:10,draft,published,survey:{open:true,own:'2026-12-16',counts:{'2026-12-16':1,'2026-12-17':0}},opinions:[],preparation:{bylaws:{done:true,owner:'테스트 담당',due:'2026-12-03'}},documents:{},attendance:{current:{choice:'참석',approved:true,present:false,paid:false,revision:3},obsolete:{choice:'참석',approved:true,present:false,paid:false,revision:2}}},
+ member:{role:'member',published,survey:{open:true,own:'2026-12-17'},opinions:[],attendance:{choice:'참석',revision:2}},
  anonymous:{role:'anonymous',published:null,opinions:[]}
 };
 function fixtureBootstrap(data,role){window.CGMA_PROGRAMS={esc:v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),whenAuthReady:async()=>{},currentUser:async()=>role==='anonymous'?null:{id:'fixture'},rpc:async fn=>{if(fn!=='cgma_assembly_2026_read')throw Error('writes disabled in fixture');return data;},route:v=>v,loginUrl:()=>'/test-login'};}
@@ -46,9 +46,10 @@ const server=createServer((req,res)=>{
    await page.locator('#tabs button').first().waitFor();
    const fit=async label=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+' '+role+' '+label+' horizontal overflow');
    await fit('initial');
+   if(role!=='anonymous'){await page.getByRole('button',{name:'개최일 설문',exact:true}).click();assert.equal(await page.locator('input[type=radio][name=date]').count(),2);assert.equal(await page.locator('input[type=radio][name=date]:checked').count(),1);assert.equal(await page.getByText('임원 전용 집계').count(),role==='officer'?1:0);await fit('survey');await page.getByRole('button',{name:role==='officer'?'기본계획':'총회안내',exact:true}).click();}
    if(role==='officer'){
     assert.equal(await page.locator('input[name=count]').inputValue(),'50');
-    const opts=await page.locator('select[name=date] option').evaluateAll(x=>x.map(o=>o.value));assert.deepEqual(opts,['','2026-12-15','2026-12-16','2026-12-17']);
+    const opts=await page.locator('select[name=date] option').evaluateAll(x=>x.map(o=>o.value));assert.deepEqual(opts,['','2026-12-16','2026-12-17']);
     await page.getByRole('button',{name:'준비관리',exact:true}).click();
     assert.equal(await page.locator('details.prep-item').count(),6);
     assert.equal(await page.locator('details[open]').count(),0);
