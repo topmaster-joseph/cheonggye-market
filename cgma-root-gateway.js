@@ -389,6 +389,20 @@ export default {
     if (location) headers.set('Location', canonicalLocation(location));
 
     const contentType = String(response.headers.get('content-type') || '').toLowerCase();
+    const assemblyPage = [`${PREFIX}/programs/assembly/2026`,`${PREFIX}/programs/assembly/2026/`,`${PREFIX}/programs/assembly/2026/index.html`].includes(url.pathname);
+    if (assemblyPage && request.method === 'GET' && !(response.status>=300 && response.status<400)) {
+      headers.set('Cache-Control','no-store');
+      if(contentType.includes('text/html') && response.ok) {
+        const source=await response.text();
+        if(source.includes('data-cgma-assembly="2026"')) {
+          headers.set('X-EKODI-CGMA-Assembly','2026');
+          return new Response(rewriteHtml(source,upstreamUrl(request.url).pathname),{status:response.status,headers});
+        }
+      }
+      headers.set('Content-Type','text/plain; charset=utf-8');
+      headers.set('X-EKODI-CGMA-Assembly','unavailable');
+      return new Response('정기총회 페이지를 준비하고 있습니다. 상인회 첫 화면으로 자동 이동하지 않습니다.',{status:503,headers});
+    }
     if (request.method !== 'HEAD' && contentType.includes('text/html')) {
       const html = rewriteHtml(await response.text(), upstreamUrl(request.url).pathname);
       return new Response(html, { status: response.status, statusText: response.statusText, headers });

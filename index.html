@@ -31,9 +31,9 @@
   <link rel="stylesheet" href="cgma-home-redesign.css?v=20261015-human-home-v1" />
 <link rel="stylesheet" href="cgma-inline-management.css?v=20261021-admin-link-v1">
 <link rel="stylesheet" href="schedule-board.css?v=20261019-schedule-v2">
-<link rel="stylesheet" href="cgma-programs.css?v=20261022-programs-v1">
+<link rel="stylesheet" href="cgma-programs.css?v=20261129-compact-v2">
 <link rel="stylesheet" href="cgma-modern-home.css?v=20261024-home-v1">
-<link rel="stylesheet" href="cgma-compact-tabs.css?v=20261106-v1">
+<link rel="stylesheet" href="cgma-compact-tabs.css?v=20261130-header-v3">
 </head>
 <body class="cgma-user-page">
   <a class="skip" href="#main">본문 바로가기</a>
@@ -44,21 +44,20 @@
     </a>
     <button class="menu-btn" aria-expanded="false" aria-controls="nav" aria-label="메뉴 열기"><span></span><span></span></button>
     <nav id="nav" aria-label="주요 메뉴">
-      <a href="#about">상인회 소개</a><a href="#schedule">일정</a><a href="#market-map">가게찾기</a><a href="#resources">공지·자료</a><a href="#news">상권소식</a><a href="programs/" class="nav-programs">행사·참여</a><a href="#live">커뮤니티</a><div class="cgma-nav-social" aria-label="상인회 소셜채널"><a href="https://www.youtube.com/@cgma4989" target="_blank" rel="noopener noreferrer" aria-label="청계면상인회 공식 유튜브, 새 창에서 열기"><span aria-hidden="true">▶</span> 유튜브</a><a href="#live" aria-label="청계면상인회 온라인 소통 페이지 열기">온라인 소통 →</a></div><label class="language-picker" aria-label="언어 선택"><select id="siteLanguage"><option value="ko">한국어</option><option value="en">English</option><option value="zh-CN">中文</option><option value="ja">日本語</option><option value="vi">Tiếng Việt</option><option value="ne">नेपाली</option></select></label><a class="nav-cta" data-central-auth data-site="cgma" href="https://ekodi.kr/auth/?site=cgma&amp;direct=1&amp;return_to=https%3A%2F%2Fekodi.kr%2Fcgma%2F">Google 로그인</a><a class="nav-cta admin-entry" id="adminNav" href="?manage=resourceManager#resources" hidden>화면에서 관리</a><a class="nav-cta" data-member-apply data-auth-only href="member?apply=1" hidden>정회원 신청</a>
+      <div class="cgma-header-tools"><label class="language-picker" aria-label="언어 선택"><select id="siteLanguage"><option value="ko">한국어</option><option value="en">English</option><option value="zh-CN">中文</option><option value="ja">日本語</option><option value="vi">Tiếng Việt</option><option value="ne">नेपाली</option></select></label><a class="nav-cta" data-central-auth data-site="cgma" href="https://ekodi.kr/auth/?site=cgma&amp;direct=1&amp;return_to=https%3A%2F%2Fekodi.kr%2Fcgma%2F">Google 로그인</a><a class="nav-cta admin-entry" id="adminNav" href="?manage=resourceManager#resources" hidden>화면에서 관리</a><a class="nav-cta" data-member-apply data-auth-only href="member?apply=1" hidden>정회원 신청</a></div>
+      <div class="cgma-header-tabs" aria-label="상시 메뉴">
+        <a href="#top" data-cgma-home-tab aria-current="page">홈</a>
+        <a href="#about" data-home-section="about">상인회 소개</a>
+        <a href="#market-map" data-home-section="market-map">상권지도</a>
+        <a href="#schedule" data-home-section="schedule">일정</a>
+        <a href="#resources" data-home-section="resources">공지·자료</a>
+        <a href="#news" data-home-section="news">상권소식</a>
+        <a href="#cgmaProgramsStrip" class="nav-programs" data-home-section="events">행사·참여</a>
+        <a href="#live" data-home-section="live">온라인 소통</a>
+        <a href="#login" data-home-section="member">회원·가입</a>
+      </div>
     </nav>
   </header>
-
-  <nav class="cgma-section-tabs" aria-label="청계면상인회 분야별 바로가기">
-    <a href="#top" data-cgma-home-tab>첫화면</a>
-    <a href="#schedule" data-home-section="schedule">일정·달력</a>
-    <a href="#market-map" data-home-section="market-map">상점·상권지도</a>
-    <a href="#resources" data-home-section="resources">공지·공식자료</a>
-    <a href="#news" data-home-section="news">상권소식</a>
-    <a href="programs/">교육·행사신청</a>
-    <a href="#about" data-home-section="about">상인회 소개</a>
-    <a href="#live" data-home-section="live">온라인 소통</a>
-    <a href="#login" data-home-section="member">회원·가입</a>
-  </nav>
 
   <main id="main">
     <section class="cgma-home-stage" data-home-only aria-label="청계면상인회 첫 화면">
@@ -87,7 +86,16 @@
       </section>
     </aside>
     </section>
-    <section class="cgma-home-quick" data-home-only aria-label="청계면상인회 빠른 이용">
+    <section class="cgma-programs-strip cgp-wrap" id="cgmaProgramsStrip" data-home-only aria-labelledby="cgmaProgramsTitle">
+      <div class="cgp-head"><h2 id="cgmaProgramsTitle">진행·예정 행사</h2><a class="cgp-all" href="programs/">전체·지난 행사 →</a></div>
+      <div class="cgp-phase-tabs" data-home-event-tabs role="tablist" aria-label="행사 상태" hidden>
+        <button type="button" role="tab" id="home-event-now" aria-controls="home-event-panel" aria-selected="true" data-home-event-phase="now">진행·모집 <span>0</span></button>
+        <button type="button" role="tab" id="home-event-soon" aria-controls="home-event-panel" aria-selected="false" tabindex="-1" data-home-event-phase="soon">예정 <span>0</span></button>
+        <button type="button" role="tab" id="home-event-past" aria-controls="home-event-panel" aria-selected="false" tabindex="-1" data-home-event-phase="past">종료 <span>0</span></button>
+      </div>
+      <div class="cgp-grid" id="home-event-panel" data-programs-grid><p class="cgp-empty">행사 목록을 확인 중입니다. <a href="programs/">전체 행사 보기</a></p></div>
+    </section>
+    <section class="cgma-home-quick" hidden data-legacy-hidden data-home-only aria-label="청계면상인회 빠른 이용">
       <div class="home-services">
         <a class="cgma-quick-link cgma-pass-link" href="https://ekodi.kr/cheonggye/pass" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">🎟</span><b>청계패스 안내<small>청계잇다 · 서비스 준비 중 ↗</small></b><i aria-hidden="true">→</i></a>
         <a class="cgma-quick-link" href="#market-map" data-home-section="market-map"><span aria-hidden="true">▣</span><b>가게찾기<small>청계면 상점 둘러보기</small></b><i aria-hidden="true">→</i></a>
@@ -110,14 +118,8 @@
         </div>
       </div>
     </section>
-    <section class="cgma-programs-strip cgp-wrap" id="cgmaProgramsStrip" data-home-only aria-labelledby="cgmaProgramsTitle">
-      <div class="cgp-head"><h2 id="cgmaProgramsTitle">지금 참여할 수 있는 활동</h2><a class="cgp-all" href="programs/">행사·참여 전체 보기 →</a></div>
-      <div class="cgp-grid" data-programs-grid>
-        <article class="cgp-card"><div class="cgp-body"><div class="cgp-tags"><span class="cgp-status">11월 10일 마감</span><span class="cgp-cat">모집</span></div><h3>목포대 11월 교육 · MNU 특공대 1기</h3><p class="cgp-when">무료 교육 · 상호·성명·연락처 간편 신청</p><div class="cgp-actions"><a class="cgp-go" href="programs/mnu-accelerator-2026/">참여 신청 →</a></div></div></article>
-        <article class="cgp-card"><div class="cgp-body"><div class="cgp-tags"><span class="cgp-status">모집 중</span><span class="cgp-cat">교육</span></div><h3>상인 AI 마케팅 교육 8회 과정</h3><p class="cgp-when">11.13(금) – 1.1(금) · 매주 금 오후 2~4시</p><div class="cgp-actions"><a class="cgp-go" href="programs/ai-marketing-2026/">참가 신청 →</a></div></div></article>
-      </div>
-    </section>
-    <section class="cgma-social-home" data-home-only aria-labelledby="cgmaSocialTitle">
+
+    <section class="cgma-social-home" id="cgma-social-home" aria-labelledby="cgmaSocialTitle">
       <div class="cgma-social-copy"><span>SOCIAL &amp; COMMUNITY</span><h2 id="cgmaSocialTitle">청계의 이야기를 더 가까이</h2><p>공식 영상과 상인회 소식을 바로 확인하세요. 확인되지 않은 계정 주소는 게시하지 않습니다.</p></div>
       <div class="cgma-social-cards">
         <a class="cgma-social-tile social-youtube" href="https://www.youtube.com/@cgma4989" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">▶</span><strong>공식 유튜브</strong><small>청계의 축제와 상권 이야기 ↗</small></a>
@@ -126,7 +128,7 @@
         <a class="cgma-social-tile social-contact" href="mailto:cgma4989@gmail.com"><span aria-hidden="true">✉</span><strong>상인회 문의</strong><small>메일로 소식과 의견 전하기</small></a>
       </div>
     </section>
-    <section class="cgma-community-story" id="cgma-story" data-home-only aria-labelledby="cgma-story-title">
+    <section class="cgma-community-story" id="cgma-story" aria-labelledby="cgma-story-title">
       <div class="cgma-story-copy">
         <p class="cgma-story-eyebrow">CHEONGGYE MERCHANTS ASSOCIATION</p>
         <h2 id="cgma-story-title"><em>청계면,</em> 그리고<br>우리 가게가 만드는<br>특별한 거리</h2>
@@ -259,7 +261,7 @@
       <div class="section-kicker light">ONLINE <span>06</span></div>
       <div class="live-head"><div><span class="live-dot" aria-hidden="true"></span><span>실시간 소통 공간</span><h2>어디서든 함께하는<br>청계면상인회</h2></div><p>정기회의와 온라인 설명회는 Jitsi에서,<br>현장 행사와 상권 소식은 유튜브 라이브에서 만나보세요.</p></div>
       <div class="live-grid embedded-live-grid">
-        <article class="live-card meeting-room embedded-live-card"><div class="live-card-copy"><span class="live-label">JITSI MEET</span><h3>실시간 화상</h3><p>홈페이지 안에서 이름을 입력하고 회의에 참여할 수 있습니다. 카메라와 마이크는 참여자가 직접 허용할 때만 사용됩니다.</p></div><div class="live-frame-wrap jitsi-frame"><iframe data-ekodi-meeting-provider="jitsi" data-ekodi-room="CheonggyeMerchantsAssociation4989" src="https://meet.jit.si/CheonggyeMerchantsAssociation4989#config.prejoinConfig.enabled=true&amp;config.defaultLanguage=ko" title="청계면상인회 Jitsi 온라인 회의실" allow="camera; microphone; fullscreen; display-capture; autoplay" loading="lazy"></iframe></div><a class="live-fallback" href="https://meet.jit.si/CheonggyeMerchantsAssociation4989" target="_blank" rel="noopener noreferrer">회의실을 새 창에서 열기 ↗</a></article>
+        <article class="live-card meeting-room embedded-live-card"><div class="live-card-copy"><span class="live-label">JITSI MEET</span><h3>실시간 화상</h3><p>화상회의 참여하기를 누른 뒤 이름을 입력하고 참여하세요. 일반 방문에는 마이크·카메라를 요청하지 않습니다.</p></div><div class="live-frame-wrap jitsi-frame" id="cgmaMeetingMount" aria-live="polite"><div class="cgma-meeting-idle"><p>화상회의에 참여할 때만 연결합니다.</p><button type="button" id="cgmaMeetingJoin" class="btn dark">화상회의 참여하기</button></div></div><button type="button" id="cgmaMeetingLeave" class="btn dark" hidden>회의실 연결 종료</button><a class="live-fallback" href="https://meet.jit.si/CheonggyeMerchantsAssociation4989" target="_blank" rel="noopener noreferrer">회의실을 새 창에서 열기 ↗</a></article>
         <article class="live-card youtube-live embedded-live-card"><div class="live-card-copy"><span class="live-label">YOUTUBE LIVE</span><h3>유튜브 방송</h3><p>청계면상인회 공식 유튜브 채널의 현재 라이브 방송을 홈페이지에서 바로 시청하세요. 방송이 없을 때는 대기 화면이 표시됩니다.</p></div><div class="live-frame-wrap youtube-frame" data-ekodi-media-provider="youtube" data-ekodi-media-state="scheduled" data-ekodi-channel-handle="@cgma4989" data-ekodi-channel-id="UC001JT9opxVBt9z_h-tsx8A" data-ekodi-channel-url="https://www.youtube.com/@cgma4989/live" data-ekodi-media-title="Cheonggye Merchants Association YouTube"></div><a class="live-fallback" href="https://www.youtube.com/@cgma4989/live" target="_blank" rel="noopener noreferrer">유튜브에서 보기 ↗</a></article>
       </div>    </section>
 
@@ -299,13 +301,14 @@
       <p class="form-privacy-note">제출된 개인정보는 회원가입 심사와 연락 목적으로만 사용됩니다.</p>
     </section>
   </main>
-  <nav class="cgma-mobile-dock" aria-label="모바일 빠른 메뉴"><a href="#top"><span>⌂</span>홈</a><a href="#schedule"><span>▦</span>일정</a><a href="#market-map"><span>⌖</span>가게찾기</a><a href="#news"><span>◫</span>소식</a><a class="primary-dock" href="member"><span>●</span>회원</a></nav>
+  <nav class="cgma-mobile-dock" hidden data-legacy-hidden aria-label="모바일 빠른 메뉴"><a href="#top"><span>⌂</span>홈</a><a href="#schedule"><span>▦</span>일정</a><a href="#market-map"><span>⌖</span>가게찾기</a><a href="#news"><span>◫</span>소식</a><a class="primary-dock" href="member"><span>●</span>회원</a></nav>
   <footer data-ekodi-footer></footer>
   <script src="site-shell.js?v=20261129-footer-visits"></script>
   <script src="cgma-i18n.js?v=20261103-canonical-api-v1"></script>
   <script src="https://shell.ekodi.kr/media-meeting-adapter.js?v=3-locale-priority" defer></script>
   <script src="site-path.js?v=20260902-root-path"></script>
-  <script src="cgma-home-nav.js?v=20261015-progressive-nav-v2"></script>
+  <script src="cgma-home-nav.js?v=20261130-header-v3"></script>
+  <script src="cgma-meeting-opt-in.js?v=20261130-v1" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="script.js?v=20260911-map-dorim-v10"></script>
@@ -313,7 +316,8 @@
   <script src="schedule-board.js?v=20261024-home-calendar-v1"></script>
   <script src="resources.js?v=20261101-cheongkkaebi"></script>
   <script type="module" src="central-auth-bridge.js?v=20260915-auth-only-signup-v1"></script>
-<script src="cgma-programs.js?v=20261022-programs-v1" defer></script>
+<script src="cgma-programs.js?v=20261130-header-v3" defer></script>
 <script src="cgma-inline-management.js?v=20261021-admin-link-v1"></script>
+<script src="cgma-assembly-entry.js?v=20261130-v2" defer></script>
 </body>
 </html>

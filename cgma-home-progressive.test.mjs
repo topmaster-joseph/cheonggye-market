@@ -9,12 +9,12 @@ const auth=readFileSync(new URL('./central-auth-bridge.js',import.meta.url),'utf
 const homeNav=readFileSync(new URL('./cgma-home-nav.js',import.meta.url),'utf8');
 
 test('homepage exposes compact progressive services',()=>{
-  assert.ok((index.match(/data-home-section=/g)||[]).length>=10,'category tabs and original service shortcuts should share navigation state');
+  assert.ok((index.match(/data-home-section=/g)||[]).length>=8,'category tabs and original service shortcuts should share navigation state');
   const services=index.match(/<div class="home-services"[\s\S]*?<\/div>/)?.[0]||'';
   assert.ok(services);
   assert.equal(services.includes('<p'),false);
   assert.equal(index.includes('quick-start'),false);
-  assert.ok(index.includes('cgma-home-nav.js?v=20261015-progressive-nav-v2'));
+  assert.ok(index.includes('cgma-home-nav.js?v=20261130-header-v3'));
 });
 
 test('language picker is icon-free and pill-shaped',()=>{
@@ -62,7 +62,7 @@ test('human-centered homepage keeps legacy identity and sends pass to Cheonggye 
   assert.match(index,/id="heroAll"/);
   assert.match(index,/id="heroBenefits"/);
   assert.match(homeNav,/homeOnlySections\.forEach\(section=>\{section\.hidden=true;/);
-  assert.match(homeNav,/homeOnlySections\.forEach\(section=>\{section\.hidden=false;/);
+  assert.match(homeNav,/section\.hidden=section\.hasAttribute\('data-legacy-hidden'\)/);
   assert.match(index,/loading="lazy" decoding="async"/);
   assert.match(index,/href="member"/);
 });
@@ -82,4 +82,18 @@ test('official merchants festival hero uses real event footage and source credit
  assert.doesNotMatch(index,/photo-1733563549086-ab04a49181a5/);
  assert.match(index,/fetchpriority="high"/);
  assert.match(index,/sizes="\(max-width: 900px\) 100vw, 50vw"/);
+});
+
+test('one permanent header tab set, legacy duplicate shortcuts hidden',()=>{const header=index.match(/<header class="header">[\s\S]*?<\/header>/)[0];assert.equal((index.match(/class="cgma-header-tabs"/g)||[]).length,1);assert.match(header,/class="cgma-header-tabs"/);assert.doesNotMatch(index,/<nav class="cgma-section-tabs"/);assert.match(index,/class="cgma-home-quick" hidden data-legacy-hidden/);assert.match(index,/class="cgma-mobile-dock" hidden data-legacy-hidden/);assert.match(homeNav,/events:\['cgmaProgramsStrip'\]/);assert.match(homeNav,/section\.dataset\.expires/);});
+
+test('media permission only after explicit meeting join; no eager Jitsi iframe',()=>{
+ const meeting=readFileSync(new URL('./cgma-meeting-opt-in.js',import.meta.url),'utf8');
+ assert.doesNotMatch(index,/<iframe[^>]*meet\.jit\.si/i);
+ assert.match(index,/id="cgmaMeetingJoin"/);
+ assert.match(index,/id="cgmaMeetingLeave"[^>]*hidden/);
+ assert.match(meeting,/join\.addEventListener\('click'/);
+ assert.match(meeting,/live\.hidden\|\|document\.body\.dataset\.homeView!=='live'/);
+ assert.match(meeting,/frame\.remove\(\)/);
+ assert.match(meeting,/window\.addEventListener\('pagehide',disconnect\)/);
+ assert.doesNotMatch(meeting,/getUserMedia\s*\(/);
 });

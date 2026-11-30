@@ -2,16 +2,18 @@ const homeGroups={
   'market-map':['market-map','registered-market'],
   resources:['resources'],
   news:['news'],
-  about:['about'],
+  about:['about','cgma-story'],
   schedule:['schedule'],
-  live:['live'],
+  events:['cgmaProgramsStrip'],
+  live:['live','cgma-social-home'],
   member:['login','member-notice','join','join-form']
 };
 const homeRoot={
-  'market-map':'market-map',resources:'resources',news:'news',about:'about',schedule:'schedule',live:'live',member:'login'
+  'market-map':'market-map',resources:'resources',news:'news',about:'about',schedule:'schedule',events:'cgmaProgramsStrip',live:'live',member:'login'
 };
 const managedIds=[...new Set(Object.values(homeGroups).flat())];
 const serviceLinks=[...document.querySelectorAll('[data-home-section]')];
+const homeTab=document.querySelector('[data-cgma-home-tab]');
 const ticker=document.querySelector('.ticker');
 const homeOnlySections=[...document.querySelectorAll('[data-home-only]')];
 
@@ -31,7 +33,8 @@ function hashTargetId(rawHash=location.hash){
 function setCollapsed(){
   managedIds.forEach(id=>{const section=document.getElementById(id);if(section)section.hidden=true;});
   if(ticker)ticker.hidden=true;
-  homeOnlySections.forEach(section=>{section.hidden=false;});
+  homeOnlySections.forEach(section=>{section.hidden=section.hasAttribute('data-legacy-hidden')||Boolean(section.dataset.expires&&section.dataset.expires<new Date(Date.now()+9*3600e3).toISOString().slice(0,10));});
+  homeTab?.setAttribute('aria-current','page');
   serviceLinks.forEach(link=>{
     link.classList.remove('active');
     link.removeAttribute('aria-current');
@@ -50,6 +53,7 @@ function activateHomeGroup(group,target,{scroll=true,history=true}={}){
     if(active)link.setAttribute('aria-current','location');
     else link.removeAttribute('aria-current');
   });
+  homeTab?.removeAttribute('aria-current');
   document.body.dataset.homeView=group;
   const destination=target||document.getElementById(homeRoot[group]);
   if(history&&destination){
@@ -77,7 +81,7 @@ openFromHash({scroll:false});
 function goHome(){
   setCollapsed();
   if(location.hash)window.history.pushState({},'',location.pathname+location.search);
-  document.getElementById('top')?.scrollIntoView({behavior:'smooth',block:'start'});
+  window.scrollTo({top:0,behavior:'instant'});
 }
 
 // The shared header rewrites the logo to this page's absolute home URL; treat any
@@ -113,7 +117,8 @@ document.addEventListener('click',event=>{
   const group=link.dataset.homeSection||groupForTarget(target);
   if(!group)return;
   event.preventDefault();
-  activateHomeGroup(group,target,{scroll:true,history:true});
+  activateHomeGroup(group,target,{scroll:!link.closest('.cgma-header-tabs'),history:true});
+  if(link.closest('.cgma-header-tabs'))window.scrollTo({top:0,behavior:'instant'});
 });
 
 window.addEventListener('popstate',()=>{
