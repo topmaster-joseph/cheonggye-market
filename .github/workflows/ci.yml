@@ -119,6 +119,8 @@ jobs:
         run: node --test cgma-canonical-domain.test.mjs
       - name: Guard against Pages SPA fallback to home page
         run: node --test cgma-not-found-fallback.test.mjs
+      - name: Notice deep links render the home document
+        run: node --test cgma-notice-deeplink.test.mjs
       - name: Test CGMA programs hub, single menu and fail-closed user-page management
         run: node --test cgma-programs.test.mjs
       - name: Test CGMA central auth handoff, manage deep link and expired-session refresh
