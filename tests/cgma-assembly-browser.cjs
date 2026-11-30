@@ -72,6 +72,50 @@ const server=createServer((req,res)=>{
    assert.deepEqual(errors,[]);await page.close();console.log('PASS',width,role);
   }
  }
+ for(const width of [320,390,768,1280]){
+  const page=await browser.newPage({viewport:{width,height:800}});
+  await page.clock.setFixedTime(new Date('2026-11-30T03:00:00Z'));
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.route('**/*',async route=>{
+    const u=new URL(route.request().url());
+    if(u.pathname.endsWith('/rest/v1/rpc/cgma_programs_public'))return route.fulfill({json:[
+      {id:'live',title:'테스트 진행 행사',status:'모집중',starts_on:'2026-11-29',ends_on:'2026-12-01',apply_url:'/programs/live/',is_public:true},
+      {id:'soon',title:'테스트 예정 행사',status:'준비',starts_on:'2026-12-16',ends_on:'2026-12-16',is_public:true},
+      {id:'past',title:'테스트 종료 행사',status:'모집중',ends_on:'2026-10-28',apply_url:'/festival/2026/apply/',is_public:true},
+      {id:'private',title:'테스트 비공개 행사',status:'모집중',is_public:false}
+    ]});
+    if(u.origin!==origin)return route.abort();
+    if(route.request().resourceType()==='script'&&!['/cgma-home-nav.js','/cgma-programs.js','/site-path.js'].includes(u.pathname))return route.fulfill({contentType:'application/javascript',body:''});
+    return route.continue();
+  });
+  await page.goto(origin+'/');
+  await page.getByText('테스트 진행 행사',{exact:true}).waitFor();
+  const fit=async label=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+' home '+label+' horizontal overflow');
+  const header=page.locator('.header .cgma-header-tabs');
+  assert.equal(await header.locator('a').count(),9);
+  assert.equal(await page.locator('.cgma-section-tabs').count(),0);
+  assert.equal(await page.locator('.cgma-home-quick').isVisible(),false);
+  assert.equal(await page.locator('.cgma-mobile-dock').isVisible(),false);
+  assert.equal(await page.locator('[data-home-event-tabs]').isVisible(),false);
+  assert.equal(await page.getByText('테스트 종료 행사',{exact:true}).count(),0);
+  await fit('initial');
+  await header.getByText('행사·참여',{exact:true}).click();
+  assert.equal(await page.locator('body').getAttribute('data-home-view'),'events');
+  assert.equal(await page.locator('.cgma-home-stage').isVisible(),false);
+  await page.locator('#home-event-soon').click();
+  assert.ok(await page.getByText('테스트 예정 행사',{exact:true}).isVisible());
+  await page.locator('#home-event-past').click();
+  assert.ok(await page.getByText('테스트 종료 행사',{exact:true}).isVisible());
+  assert.equal(await page.locator('#home-event-panel .cgp-list-link').count(),0);
+  await fit('events');
+  await header.getByText('홈',{exact:true}).click();
+  assert.ok(await page.locator('.cgma-home-stage').isVisible());
+  assert.equal(await page.locator('.cgma-festival-alert').isVisible(),false);
+  assert.equal(await page.locator('.cgma-home-quick').isVisible(),false);
+  assert.equal(await page.locator('[data-home-event-tabs]').isVisible(),false);
+  assert.equal(await page.getByText('테스트 비공개 행사',{exact:true}).count(),0);
+  assert.deepEqual(errors,[]);await page.close();console.log('HOME_HEADER_PASS',width);
+ }
  console.log('CGMA_ASSEMBLY_BROWSER_FIXTURE_PASS');
  }finally{if(browser)await browser.close();server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;server.close();});
