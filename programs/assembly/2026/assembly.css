@@ -12,8 +12,8 @@ details.edit{margin-top:14px;border:1px dashed #b9d1c3;border-radius:8px;padding
 .rsvp{display:grid;gap:8px;max-width:420px}.choice{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #dbe5dc;border-radius:8px;min-height:44px;cursor:pointer}.choice input{flex:none;width:20px;height:20px;margin:0;accent-color:#174e3b}
 .counts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:6px 0 10px}.counts span{padding:6px;background:#eff5f0;border-radius:6px;text-align:center;font-size:12px}.counts b{display:block;font-size:18px}
 details.row{border-top:1px solid #dbe5dc}details.row summary{display:flex;justify-content:space-between;gap:10px;min-height:44px;align-items:center;cursor:pointer;list-style:none}details.row summary::-webkit-details-marker{display:none}details.row .actions{padding:0 0 10px}
-nav[data-count="4"]{grid-template-columns:repeat(4,minmax(0,1fr))}nav[data-count="6"]{grid-template-columns:repeat(6,minmax(0,1fr))}
-@media(max-width:640px){dl.plan{grid-template-columns:1fr}nav[data-count="6"]{grid-template-columns:repeat(3,minmax(0,1fr))}nav[data-count="4"] button{font-size:13px;padding:6px 2px}
+nav[data-count="5"]{grid-template-columns:repeat(5,minmax(0,1fr))}nav[data-count="7"]{grid-template-columns:repeat(7,minmax(0,1fr))}
+@media(max-width:640px){dl.plan{grid-template-columns:1fr}nav[data-count="7"]{grid-template-columns:repeat(4,minmax(0,1fr))}nav[data-count="5"]{grid-template-columns:repeat(5,minmax(0,1fr))}nav button{font-size:12.5px;padding:6px 2px;min-width:0}
 table.budget thead{display:none}table.budget,table.budget tbody,table.budget tfoot{display:block;width:100%}
 table.budget tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"item amount" "basis basis" "calc calc";gap:2px 8px;border-top:1px solid #dbe5dc;padding:8px 2px}
 table.budget tbody th,table.budget tbody td{border:0;padding:0}table.budget tbody th{grid-area:item}
@@ -23,3 +23,5 @@ table.budget tbody td:nth-of-type(4){grid-area:amount;font-weight:800}
 table.budget tbody td.calc{display:block;grid-area:calc;font-size:12px;color:#526b60;text-align:left}
 table.budget tfoot tr{display:flex;justify-content:space-between;align-items:center;border-top:2px solid #174e3b;padding:8px 2px}table.budget tfoot th,table.budget tfoot td{border:0;padding:0}}
 table.budget td.calc{display:none}
+ol.progress{list-style:none;padding:0;margin:0}ol.progress li{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:10px;border-top:1px solid #e6ede7;padding:9px 2px}ol.progress .period{font-size:13px;font-weight:800;color:#174e3b;font-variant-numeric:tabular-nums}ol.progress p{margin:2px 0 0;font-size:14px;color:#526b60}ol.progress li.todo{background:#fff8e6}ol.progress li.todo p{color:#744c0d}
+@media(max-width:640px){ol.progress li{grid-template-columns:1fr;gap:2px}}

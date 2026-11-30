@@ -7,7 +7,9 @@ const assert=require('node:assert/strict');
 const root=process.cwd();
 const conf=readFileSync(resolve(root,'migrations/supabase/20261130b_cgma_assembly_2026_confirmed.sql'),'utf8');
 const draft=JSON.parse(conf.match(/draft=draft\|\|'(\{[\s\S]+?\})'::jsonb/)[1]);
-const published={...draft,giftAmount:10000,approvedBy:'chair',revision:3};
+const conf2=readFileSync(resolve(root,'migrations/supabase/20261130c_cgma_assembly_2026_progress_gift.sql'),'utf8');
+Object.assign(draft,JSON.parse(conf2.match(/draft=draft\|\|'(\{[\s\S]+?\})'::jsonb/)[1]));
+const published={...draft,approvedBy:'chair',revision:3};
 const fixtures={
  chair:{role:'officer',chair:true,revision:10,draft,published,attendance:{'00000000-0000-4000-8000-000000000009':{choice:'참석',role:'guest',approved:false,present:false,paid:false,revision:3},'00000000-0000-4000-8000-000000000008':{choice:'참석',role:'member',approved:true,present:true,paid:false,revision:3}},ownAttendance:null},
  officer:{role:'officer',chair:false,revision:10,draft,published:null,attendance:{},ownAttendance:null},
@@ -48,7 +50,7 @@ const server=createServer((req,res)=>{
    const fit=async label=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+' '+role+' '+label+' horizontal overflow');
    await fit('initial');
    const tabs=await page.locator('#tabs button').allTextContents();
-   const expected=['기본계획','회의안건','예산안','참가신청',...(role==='chair'||role==='officer'?['참석관리','공개관리']:[])];
+   const expected=['기본계획','회의안건','경과보고','예산안','참가신청',...(role==='chair'||role==='officer'?['참석관리','공개관리']:[])];
    assert.deepEqual(tabs,expected,width+' '+role+' tabs');
    assert.equal(await page.getByText('개최일 설문').count(),0);assert.equal(await page.getByText('회의자료').count(),0);
    const open=async name=>{await page.getByRole('button',{name,exact:true}).click();await fit(name);};
@@ -58,21 +60,22 @@ const server=createServer((req,res)=>{
     await open('예산안');assert.equal(await page.locator('table.budget').count(),0);
    }else{
     assert.ok(await page.getByText('2026년 12월 17일(목) 오후 3시~4시').isVisible());
-    await open('회의안건');assert.equal(await page.locator('ol.agenda > li').count(),7);
+    await open('회의안건');assert.equal(await page.locator('ol.agenda > li').count(),7);assert.ok(await page.getByText('지난 1년간 경과보고').first().isVisible());
+    await open('경과보고');assert.equal(await page.locator('ol.progress > li').count(),8);assert.equal(await page.locator('ol.progress > li.todo').count(),1);assert.equal(await page.getByText('상품권').count(),0);
     await open('예산안');assert.equal(await page.locator('table.budget tbody tr').count(),5);
-    assert.ok(await page.locator('table.budget tfoot').getByText('700,000원').isVisible());
+    assert.ok(await page.locator('table.budget tfoot').getByText('595,000원').isVisible());
     assert.ok(await page.getByText('수량').count()>0);
     await open('참가신청');
     if(role==='member'){assert.ok(await page.getByText('참석 신청 완료').isVisible());assert.equal(await page.locator('input[type=radio][name=choice]').count(),2);}
     if(role==='officer'){assert.ok(await page.getByText('회장 승인 후 공개합니다').isVisible());}
     if(role==='chair'||role==='officer'){
      await open('기본계획');await page.locator('details.edit summary').click();assert.equal(await page.locator('input[name=venue]').inputValue(),'비비큐 무안청계점');assert.equal(await page.locator('input[name=date],select[name=date]').count(),0);await fit('plan edit');
-     await open('예산안');await page.locator('details.edit summary').click();assert.match(await page.locator('textarea[name=lines]').inputValue(),/참석 상품권 \| .+ \| 50 \| 10000/);
+     await open('예산안');await page.locator('details.edit summary').click();assert.match(await page.locator('textarea[name=lines]').inputValue(),/참석 기념품 \| .+ \| 50 \| 7900/);
      await open('공개관리');
      assert.equal(await page.locator('#publish').count(),role==='chair'?1:0,role+' publish button');
      if(role==='officer')assert.ok(await page.getByText('회장 계정으로 로그인하면').isVisible());
     }
-    if(role==='chair'){await open('참석관리');assert.equal(await page.locator('[data-action=approve_guest]').count(),1);assert.equal(await page.locator('[data-action=gift_record]').count(),2);}
+    if(role==='chair'){await open('참석관리');assert.equal(await page.locator('[data-action=approve_guest]').count(),1);assert.equal(await page.locator('[data-action=gift_record]').count(),1);}
    }
    assert.deepEqual(errors,[]);await page.close();console.log('PASS',width,role);
   }
