@@ -13,6 +13,7 @@ const fixtures={
  member:{role:'member',published,opinions:[],attendance:{choice:'참석',revision:2}},
  anonymous:{role:'anonymous',published:null,opinions:[]}
 };
+function fixtureBootstrap(data,role){window.CGMA_PROGRAMS={esc:v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),whenAuthReady:async()=>{},currentUser:async()=>role==='anonymous'?null:{id:'fixture'},rpc:async fn=>{if(fn!=='cgma_assembly_2026_read')throw Error('writes disabled in fixture');return data;},route:v=>v,loginUrl:()=>'/test-login'};}
 const server=createServer((req,res)=>{
  try{let p=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
  if(p.endsWith('/'))p+='index.html';
@@ -36,7 +37,7 @@ const server=createServer((req,res)=>{
     const u=new URL(route.request().url());
     if(u.origin!==origin)return route.abort();
     if(u.pathname==='/cgma-programs.js'){
-     const stub="window.CGMA_PROGRAMS={esc:v=>String(v??'').replace(/[&<>\\\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\\\"':'&quot;',\"'\":'&#39;'}[c])),whenAuthReady:async()=>{},currentUser:async()=>"+(role==='anonymous'?'null':'({id:"fixture"})')+",rpc:async(fn)=>{if(fn!=='cgma_assembly_2026_read')throw Error('writes disabled in fixture');return "+JSON.stringify(fixtures[role])+";},route:v=>v,loginUrl:()=>'/test-login'};";
+     const stub='('+fixtureBootstrap.toString()+')('+JSON.stringify(fixtures[role])+','+JSON.stringify(role)+');';
      return route.fulfill({contentType:'application/javascript',body:stub});
     }
     return route.continue();
