@@ -5,14 +5,14 @@
 'use strict';
 const DAYS=['일','월','화','수','목','금','토'];
 const DEFAULT=[
-  {no:1,date:'2026-11-13',start:'14:00',end:'16:00',title:'휴대폰 AI 시작하기',detail:'AI 앱 설치 · 음성/사진 질문'},
-  {no:2,date:'2026-11-20',start:'14:00',end:'16:00',title:'ChatGPT 질문법',detail:'가게 소개서 · 공지문'},
-  {no:3,date:'2026-11-27',start:'14:00',end:'16:00',title:'홍보 전략 · AI 홍보문구',detail:'타깃 고객 카드 · 문구 3종'},
-  {no:4,date:'2026-12-04',start:'14:00',end:'16:00',title:'AI 상품 사진 · 홍보 이미지',detail:'상품 사진 3장 · 포스터 1장'},
+  {no:1,date:'2026-12-03',start:'14:00',end:'16:00',title:'휴대폰 AI 시작하기',detail:'AI 앱 설치 · 음성/사진 질문'},
+  {no:2,date:'2026-12-04',start:'14:00',end:'16:00',title:'ChatGPT 질문법',detail:'가게 소개서 · 공지문'},
+  {no:3,date:'2026-12-07',start:'14:00',end:'16:00',title:'홍보 전략 · AI 홍보문구',detail:'타깃 고객 카드 · 문구 3종'},
+  {no:4,date:'2026-12-08',start:'14:00',end:'16:00',title:'AI 상품 사진 · 홍보 이미지',detail:'상품 사진 3장 · 포스터 1장'},
   {no:5,date:'2026-12-11',start:'14:00',end:'16:00',title:'숏폼 기획 · 촬영',detail:'15초 숏폼 초안'},
-  {no:6,date:'2026-12-18',start:'14:00',end:'16:00',title:'자막 · 음성 · 편집 완성',detail:'숏폼 1편 게시'},
-  {no:7,date:'2026-12-25',start:'14:00',end:'16:00',title:'인스타 · 플레이스 · 리뷰',detail:'게시물 · 소식 · 리뷰 답글'},
-  {no:8,date:'2027-01-01',start:'14:00',end:'16:00',title:'판매 · 예약 · 실행계획',detail:'4주 실행계획 · 수료 발표'}
+  {no:6,date:'2026-12-14',start:'14:00',end:'16:00',title:'자막 · 음성 · 편집 완성',detail:'숏폼 1편 게시'},
+  {no:7,date:'2026-12-15',start:'14:00',end:'16:00',title:'인스타 · 플레이스 · 리뷰',detail:'게시물 · 소식 · 리뷰 답글'},
+  {no:8,date:'2026-12-16',start:'14:00',end:'16:00',title:'판매 · 예약 · 실행계획',detail:'4주 실행계획 · 수료 발표'}
 ];
 const BASIC=new Set([1,2]);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
