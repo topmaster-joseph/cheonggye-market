@@ -7,13 +7,13 @@ const read=p=>readFileSync(new URL('./'+p,import.meta.url),'utf8');
 const load=()=>{const w={};runInNewContext(read('programs/ai-marketing-2026/schedule.js'),{window:w});return w.CGMA_AIEDU_SCHEDULE};
 const plain=v=>JSON.parse(JSON.stringify(v));
 
-test('default schedule is 8 Fridays from 11/13 with stable session numbers',()=>{
+test('default schedule is 8 sessions 12/3–12/16 with stable session numbers',()=>{
   const S=load(),list=S.normalize(null);
   assert.deepEqual(plain(list.map(s=>s.no)),[1,2,3,4,5,6,7,8]);
-  assert.deepEqual(plain(list.map(S.label)),['11/13 금','11/20 금','11/27 금','12/4 금','12/11 금','12/18 금','12/25 금','1/1 금']);
-  assert.equal(S.period(list),'11.13 – 1.1 · 매주 금 · 8회');
+  assert.deepEqual(plain(list.map(S.label)),['12/3 목','12/4 금','12/7 월','12/8 화','12/11 금','12/14 월','12/15 화','12/16 수']);
+  assert.equal(S.period(list),'12.3 – 12.16 · 8회');
   assert.equal(S.uniformTime(list),'오후 2~4시');
-  assert.equal(S.longLabel(list[0]),'11월 13일(금)');
+  assert.equal(S.longLabel(list[0]),'12월 3일(목)');
 });
 
 test('server sessions override dates/times by session number; malformed input falls back',()=>{
