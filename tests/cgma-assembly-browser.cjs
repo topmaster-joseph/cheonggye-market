@@ -85,7 +85,7 @@ const server=createServer((req,res)=>{
       {id:'private',title:'테스트 비공개 행사',status:'모집중',is_public:false}
     ]});
     if(u.origin!==origin)return route.abort();
-    if(route.request().resourceType()==='script'&&!['/cgma-home-nav.js','/cgma-programs.js','/site-path.js'].includes(u.pathname))return route.fulfill({contentType:'application/javascript',body:''});
+    if(route.request().resourceType()==='script'&&!['/cgma-home-nav.js','/cgma-programs.js','/site-path.js','/cgma-meeting-opt-in.js'].includes(u.pathname))return route.fulfill({contentType:'application/javascript',body:''});
     return route.continue();
   });
   await page.goto(origin+'/');
@@ -114,6 +114,17 @@ const server=createServer((req,res)=>{
   assert.equal(await page.locator('.cgma-home-quick').isVisible(),false);
   assert.equal(await page.locator('[data-home-event-tabs]').isVisible(),false);
   assert.equal(await page.getByText('테스트 비공개 행사',{exact:true}).count(),0);
+  assert.equal(await page.locator('iframe[src*="meet.jit.si"]').count(),0);
+  await header.getByText('온라인 소통',{exact:true}).click();
+  assert.equal(await page.locator('iframe[src*="meet.jit.si"]').count(),0);
+  await page.getByRole('button',{name:'화상회의 참여하기',exact:true}).click();
+  assert.equal(await page.locator('iframe[src*="meet.jit.si"]').count(),1);
+  await page.getByRole('button',{name:'회의실 연결 종료',exact:true}).click();
+  assert.equal(await page.locator('iframe[src*="meet.jit.si"]').count(),0);
+  await page.getByRole('button',{name:'화상회의 참여하기',exact:true}).click();
+  await header.getByText('홈',{exact:true}).click();
+  await page.locator('iframe[src*="meet.jit.si"]').waitFor({state:'detached'});
+  console.log('MEETING_OPT_IN_PASS',width);
   assert.deepEqual(errors,[]);await page.close();console.log('HOME_HEADER_PASS',width);
  }
  console.log('CGMA_ASSEMBLY_BROWSER_FIXTURE_PASS');
