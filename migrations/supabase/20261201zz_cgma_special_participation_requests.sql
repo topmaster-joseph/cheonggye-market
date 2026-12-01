@@ -9,12 +9,14 @@ create table if not exists private.cgma_assembly_2026_special_requests(
  kind text not null check(kind in ('proxy','same_day_member')),
  name text not null check(char_length(name) between 1 and 100),
  phone text not null check(phone ~ '^0[0-9]{8,10}$'),
- status text not null default 'pending' check(status in ('pending','withdrawn')),
+ status text not null default 'pending' check(status in ('pending','withdrawn','completed')),
  version bigint not null default 1,
  published_revision bigint not null,
  created_at timestamptz not null default now(),
  updated_at timestamptz not null default now()
 );
+alter table private.cgma_assembly_2026_special_requests drop constraint if exists cgma_assembly_2026_special_requests_status_check;
+alter table private.cgma_assembly_2026_special_requests add constraint cgma_assembly_2026_special_requests_status_check check(status in ('pending','withdrawn','completed'));
 alter table private.cgma_assembly_2026_special_requests enable row level security;
 revoke all on private.cgma_assembly_2026_special_requests from public,anon,authenticated,service_role;
 create or replace function private.cgma_assembly_special_open(p_at timestamptz)
@@ -71,4 +73,52 @@ begin
 end $$;
 revoke all on function public.cgma_assembly_2026_special_queue() from public,anon,authenticated,service_role;
 grant execute on function public.cgma_assembly_2026_special_queue() to authenticated;
+
+-- Reuse the proven, service-only self RSVP after the new request table exists.
+create or replace function public.cgma_assembly_2026_verified_rsvp(
+ p_user uuid,p_person uuid,p_choice text,p_store uuid,p_name text,p_phone text,p_published_revision bigint,p_verified_at timestamptz
+) returns jsonb language plpgsql security definer set search_path='' as $$
+declare s public.cgma_assembly_2026%rowtype; rec jsonb; shop text; pending private.cgma_assembly_2026_special_requests%rowtype;
+begin
+ if current_setting('role',true) is distinct from 'service_role' then raise exception 'trusted_server_required';end if;
+ if p_user is null or p_person is null or not exists(
+   select 1 from public.login_identities li join public.people pe on pe.id=li.person_id
+   where li.auth_user_id=p_user and li.person_id=p_person and li.status='active' and pe.status='active'
+ ) then raise exception 'identity_required';end if;
+ if p_choice is null or p_choice not in ('참석','불참') then raise exception 'invalid_choice';end if;
+ select * into strict s from public.cgma_assembly_2026 where id=1 for update;
+ if not coalesce((select enabled from private.cgma_assembly_2026_roster_release where id=1),false) then raise exception 'verified_rsvp_unavailable';end if;
+ if s.published is null or s.published->'revision' is distinct from to_jsonb(p_published_revision) then raise exception 'stale_revision';end if;
+ if not private.cgma_assembly_special_open(clock_timestamp()) then raise exception 'application_closed';end if;
+ select * into pending from private.cgma_assembly_2026_special_requests where person_id=p_person and status='pending' for update;
+ if pending.person_id is not null and p_choice='참석' then
+  if pending.kind='proxy' then raise exception 'pending_proxy_request';end if;
+  if pending.store_id is distinct from p_store then raise exception 'special_request_store_mismatch';end if;
+ end if;
+ rec:=coalesce(s.attendance->p_person::text,'{}'::jsonb);
+ if rec->>'present'='true' or rec->>'paid'='true' then raise exception 'attendance_locked';end if;
+ if p_choice='참석' then
+   if p_verified_at is null or p_verified_at<clock_timestamp()-interval '20 seconds' or p_verified_at>clock_timestamp()+interval '2 seconds' then raise exception 'roster_verification_stale';end if;
+   select name into shop from public.stores where id=p_store and tenant_id='c1b26bcc-05f8-4392-b665-ec5c44008e91'::uuid and is_published=true;
+   if shop is null then raise exception 'store_not_eligible';end if;
+   if char_length(btrim(coalesce(p_name,''))) not between 1 and 100 or coalesce(p_phone,'') !~ '^0[0-9]{8,10}$' then raise exception 'invalid_contact';end if;
+   -- Both this action and the existing publication/check-in actions lock the same
+   -- singleton assembly row, so the test and write cannot interleave with another RSVP.
+   if exists(select 1 from jsonb_each(s.attendance) r where r.key<>p_person::text and r.value->>'choice'='참석' and r.value->>'storeId'=p_store::text) then raise exception 'store_already_registered';end if;
+   rec:=jsonb_build_object('choice','참석','role','member','approved',true,'present',false,'paid',false,'revision',s.published->'revision',
+    'storeId',p_store,'store',shop,'name',btrim(p_name),'phone',p_phone,'participationType','self','rosterVerified',true);
+ else
+   rec:=jsonb_build_object('choice','불참','role','member','approved',false,'present',false,'paid',false,'revision',s.published->'revision');
+ end if;
+ -- The same-day request and verified RSVP share the transaction and assembly row lock.
+ if pending.person_id is not null and p_choice='참석' and pending.kind='same_day_member' then
+  update private.cgma_assembly_2026_special_requests set status='completed',version=version+1,updated_at=clock_timestamp() where person_id=p_person;
+ elsif pending.person_id is not null and p_choice='불참' then
+  update private.cgma_assembly_2026_special_requests set status='withdrawn',version=version+1,updated_at=clock_timestamp() where person_id=p_person;
+ end if;
+ update public.cgma_assembly_2026 set attendance=jsonb_set(s.attendance,array[p_person::text],rec,true),revision=s.revision+1 where id=1;
+ return jsonb_build_object('ok',true);
+end $$;
+revoke all on function public.cgma_assembly_2026_verified_rsvp(uuid,uuid,text,uuid,text,text,bigint,timestamptz) from public,anon,authenticated,service_role;
+grant execute on function public.cgma_assembly_2026_verified_rsvp(uuid,uuid,text,uuid,text,text,bigint,timestamptz) to service_role;
 commit;
