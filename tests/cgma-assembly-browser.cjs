@@ -16,7 +16,7 @@ const fixtures={
  member:{role:'member',published,attendance:{choice:'참석',approved:true,revision:3}},
  anonymous:{role:'anonymous',published:null}
 };
-function fixtureBootstrap(data,role,roster){window.__rosterFixtureCalls=[];window.__reviewFixtureCalls=[];window.CGMA_PROGRAMS={esc:v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),whenAuthReady:async()=>{},currentUser:async()=>role==='anonymous'?null:{id:'fixture'},rpc:async fn=>{if(fn!=='cgma_assembly_2026_read')throw Error('writes disabled in fixture');return data;},route:v=>v,loginUrl:()=>'/test-login',rosterSelf:async input=>{window.__rosterFixtureCalls.push(input===undefined?'read':'claim');return input===undefined?roster:{status:'review_pending'};},rosterReviewAuthority:async()=>data.fixtureReviewer===true,rosterReview:async input=>{window.__reviewFixtureCalls.push(input||'queue');if(input)return {status:'confirmed'};return {status:'review_queue',items:window.__reviewFixtureCalls.some(x=>x!=='queue')?[]:data.fixtureReviewItems||[]};}};}
+function fixtureBootstrap(data,role,roster){window.__rosterFixtureCalls=[];window.__reviewFixtureCalls=[];window.CGMA_PROGRAMS={esc:v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),whenAuthReady:async()=>{},currentUser:async()=>role==='anonymous'?null:{id:'fixture'},rpc:async fn=>{if(fn!=='cgma_assembly_2026_read')throw Error('writes disabled in fixture');return data;},route:v=>v,loginUrl:()=>'/test-login',rosterSelf:async input=>{window.__rosterFixtureCalls.push(input===undefined?'read':'claim');return input===undefined?roster:{status:'review_pending'};},assemblyMaterials:async()=>data.fixtureMaterials||{status:'withheld'},rosterReviewAuthority:async()=>data.fixtureReviewer===true,rosterReview:async input=>{window.__reviewFixtureCalls.push(input||'queue');if(input)return {status:'confirmed'};return {status:'review_queue',items:window.__reviewFixtureCalls.some(x=>x!=='queue')?[]:data.fixtureReviewItems||[]};}};}
 const server=createServer((req,res)=>{
  try{let p=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
  if(p.endsWith('/'))p+='index.html';
@@ -50,27 +50,35 @@ const server=createServer((req,res)=>{
    const fit=async label=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+' '+role+' '+label+' horizontal overflow');
    await fit('initial');
    const tabs=await page.locator('#tabs button').allTextContents();
-   const expected=['기본계획','회의안건','경과보고','예산안','참여신청',...(role==='chair'||role==='officer'?['참석관리','공개관리']:[])];
+   const expected=['기본계획','회의안건','경과보고','총회예산안','참여신청',...(role==='chair'||role==='officer'?['참석관리','공개관리']:[])];
    assert.deepEqual(tabs,expected,width+' '+role+' tabs');
    assert.equal(await page.getByText('개최일 설문').count(),0);assert.equal(await page.getByText('회의자료').count(),0);
    const open=async name=>{await page.getByRole('button',{name,exact:true}).click();await fit(name);};
    if(role==='anonymous'){
     assert.ok(await page.getByText('회장 승인 후 공개합니다').first().isVisible());
     assert.equal(await page.getByText('비비큐 무안청계점').count(),0);
-    await open('예산안');assert.equal(await page.locator('table.budget').count(),0);
+    await open('총회예산안');assert.equal(await page.locator('table.budget').count(),0);
    }else{
     assert.ok(await page.getByText('2026년 12월 17일(목) 오후 3시~4시').isVisible());
     await open('회의안건');assert.equal(await page.locator('ol.agenda > li').count(),7);assert.ok(await page.getByText('지난 1년간 경과보고').first().isVisible());
-    await open('경과보고');assert.equal(await page.locator('ol.progress > li').count(),8);assert.equal(await page.locator('ol.progress > li.todo').count(),1);assert.equal(await page.getByText('상품권').count(),0);
-    await open('예산안');assert.equal(await page.locator('table.budget tbody tr').count(),5);
-    assert.ok(await page.locator('table.budget tfoot').getByText('595,000원').isVisible());
-    assert.ok(await page.getByText('수량').count()>0);
+    await open('경과보고');
+    if(role==='member'){
+     assert.equal(await page.locator('ol.progress > li').count(),0);
+     assert.ok(await page.getByText('12월 17일 오후 3시 이후 회장 별도 승인으로 공개합니다.').isVisible());
+     await open('총회예산안');assert.equal(await page.locator('table.budget').count(),0);
+     assert.equal(await page.getByText('595,000원').count(),0);
+    }else{
+     assert.equal(await page.locator('ol.progress > li').count(),8);assert.equal(await page.locator('ol.progress > li.todo').count(),1);assert.equal(await page.getByText('상품권').count(),0);
+     await open('총회예산안');assert.equal(await page.locator('table.budget tbody tr').count(),5);
+     assert.ok(await page.locator('table.budget tfoot').getByText('595,000원').isVisible());
+     assert.ok(await page.getByText('수량').count()>0);
+    }
     await open('참여신청');
     if(role==='member'){assert.ok(await page.getByText('참석 신청 완료').isVisible());assert.equal(await page.locator('input[type=radio][name=choice]').count(),2);}
     if(role==='officer'){assert.ok(await page.getByText('회장 승인 후 공개합니다').isVisible());}
     if(role==='chair'||role==='officer'){
      await open('기본계획');await page.locator('details.edit summary').click();assert.equal(await page.locator('input[name=venue]').inputValue(),'비비큐 무안청계점');assert.equal(await page.locator('input[name=date],select[name=date]').count(),0);await fit('plan edit');
-     await open('예산안');await page.locator('details.edit summary').click();assert.match(await page.locator('textarea[name=lines]').inputValue(),/참석 기념품 \| .+ \| 50 \| 7900/);
+     await open('총회예산안');await page.locator('details.edit summary').click();assert.match(await page.locator('textarea[name=lines]').inputValue(),/참석 기념품 \| .+ \| 50 \| 7900/);
      await open('공개관리');
      assert.equal(await page.locator('#publish').count(),role==='chair'?1:0,role+' publish button');
      if(role==='officer')assert.ok(await page.getByText('회장 계정으로 로그인하면').isVisible());
@@ -155,6 +163,27 @@ const server=createServer((req,res)=>{
    }else{assert.deepEqual(await page.evaluate(()=>window.__reviewFixtureCalls),[]);}
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+' reviewer overflow');
    assert.deepEqual(errors,[]);await page.close();console.log('ROSTER_REVIEW_UI_PASS',width,allowed);
+  }
+ }
+ // Materials remain separate from even a mistakenly full legacy public payload.
+ for(const width of [320,1280]){
+  for(const state of ['released','verification_required','stale']){
+   const page=await browser.newPage({viewport:{width,height:800}});
+   const errors=[];page.on('pageerror',e=>errors.push(e.message));
+   await page.route('**/*',async route=>{
+    const u=new URL(route.request().url());if(u.origin!==origin)return route.abort();
+    if(u.pathname==='/cgma-programs.js'){
+     const data={role:'member',published,attendance:null,materialsAvailable:true,materialsReleaseVersion:1,fixtureMaterials:state==='verification_required'?{status:state}:{status:'released',publishedRevision:state==='stale'?2:3,materials:{progress:draft.progress,budgetLines:draft.budgetLines,budgetTotal:draft.budgetTotal}}};
+     return route.fulfill({contentType:'application/javascript',body:'('+fixtureBootstrap.toString()+')('+JSON.stringify(data)+',"member");'});
+    }
+    return route.continue();
+   });
+   await page.goto(origin+'/programs/assembly/2026/?tab='+encodeURIComponent('예산안'));
+   await page.getByRole('heading',{name:'총회예산안',exact:true}).waitFor();
+   if(state==='released')await page.locator('table.budget').waitFor();
+   else{await page.getByText('정회원 확인 또는 자료 공개 상태를 확인해 주세요.').waitFor();assert.equal(await page.locator('table.budget').count(),0);}
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+   assert.deepEqual(errors,[]);await page.close();console.log('MATERIALS_UI_PASS',width,state);
   }
  }
  for(const width of [320,390,768,1280]){
