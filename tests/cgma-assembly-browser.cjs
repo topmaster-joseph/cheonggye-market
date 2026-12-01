@@ -52,8 +52,17 @@ const server=createServer((req,res)=>{
    const tabs=await page.locator('#tabs button').allTextContents();
    const expected=['기본계획','회의안건','경과보고','총회예산안','참여신청',...(role==='chair'||role==='officer'?['참석관리','공개관리']:[])];
    assert.deepEqual(tabs,expected,width+' '+role+' tabs');
+   // Overview is always present, and management navigation is visibly separated.
+   assert.equal(await page.locator('.assembly-overview').count(),1);
+   assert.equal(await page.locator('#tabs .tab-group').count(),role==='chair'||role==='officer'?2:1);
+   assert.equal(await page.locator('#tabs button[aria-pressed=true]').count(),1);
+   assert.equal(await page.locator('#content').getAttribute('aria-label'),'기본계획');
+   assert.equal(await page.locator('#content ol.agenda,#content ol.progress,#content table.budget,#content #rsvp').count(),0);
+   assert.equal(await page.locator('#overview table,#overview ol,#overview form').count(),0);
+   assert.equal(await page.locator('#overview').getByText('595,000원').count(),0);
+
    assert.equal(await page.getByText('개최일 설문').count(),0);assert.equal(await page.getByText('회의자료').count(),0);
-   const open=async name=>{await page.getByRole('button',{name,exact:true}).click();await fit(name);};
+   const open=async name=>{await page.getByRole('button',{name,exact:true}).click();await fit(name);assert.equal(await page.locator('#content').getAttribute('aria-label'),name);assert.equal(await page.locator('#tabs button[aria-pressed=true]').count(),1);assert.equal(await page.locator('.assembly-overview').count(),1);if(name!=='회의안건')assert.equal(await page.locator('#content ol.agenda').count(),0);if(name!=='경과보고')assert.equal(await page.locator('#content ol.progress').count(),0);if(name!=='총회예산안')assert.equal(await page.locator('#content table.budget').count(),0);};
    if(role==='anonymous'){
     assert.ok(await page.getByText('회장 승인 후 공개합니다').first().isVisible());
     assert.equal(await page.getByText('비비큐 무안청계점').count(),0);
