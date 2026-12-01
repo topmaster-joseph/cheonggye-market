@@ -10,6 +10,7 @@ on:
       - 'tests/cgma-assembly-progress-db.sql'
       - 'migrations/supabase/20261201_cgma_assembly_verified_rsvp.sql'
       - 'tests/cgma-assembly-verified-rsvp-db.sql'
+      - 'migrations/supabase/20261201_cgma_roster_reviewer_authority.sql'
       - 'programs/assembly/2026/**'
       - '.github/workflows/cgma-assembly-isolated-db.yml'
 permissions:
