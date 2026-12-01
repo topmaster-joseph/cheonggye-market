@@ -148,6 +148,22 @@ async function rosterReview(input){
   }catch{return {status:'unavailable'}}finally{clearTimeout(timer);}
 }
 
+// Member materials must come from the fresh authenticated broker, never the public plan.
+async function assemblyMaterials(){
+  if(location.origin!=='https://ekodi.kr')return {status:'unavailable'};
+  const t=await sessionToken();if(!t)return {status:'identity_required'};
+  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),20000);
+  try{
+    const res=await fetch(SUPABASE+'/functions/v1/membership-api/cgma-assembly-2026-materials',{method:'GET',headers:{apikey:KEY,authorization:'Bearer '+t},cache:'no-store',credentials:'omit',signal:ctrl.signal});
+    const d=await res.json().catch(()=>null);
+    if(res.ok&&d?.status==='released'&&Number.isSafeInteger(d.publishedRevision)&&Array.isArray(d.materials?.progress)&&Array.isArray(d.materials?.budgetLines)&&Number.isFinite(d.materials?.budgetTotal))return {status:'released',publishedRevision:d.publishedRevision,materials:d.materials};
+    if(res.ok&&d?.status==='withheld')return {status:'withheld'};
+    if(res.status===401)return {status:'identity_required'};
+    if(res.status===403)return {status:'verification_required'};
+    return {status:'unavailable'};
+  }catch{return {status:'unavailable'}}finally{clearTimeout(timer);}
+}
+
 // Only the existing authenticated server broker may perform a verified RSVP.
 // Do not use the browser-callable legacy write RPC for verified participation.
 async function verifiedRsvp(input){
@@ -377,7 +393,7 @@ async function hub(el){
   if(location.hash==='#manage')bar.scrollIntoView({block:'start'});
 }
 
-window.CGMA_PROGRAMS=Object.freeze({rpc,token,isAdmin,loginUrl,rosterSelf,rosterReviewAuthority,rosterReview,verifiedRsvp,currentUser,signOut,whenAuthReady:()=>authReady,authError:()=>authReturnError,route,esc});
+window.CGMA_PROGRAMS=Object.freeze({rpc,token,isAdmin,loginUrl,rosterSelf,rosterReviewAuthority,rosterReview,assemblyMaterials,verifiedRsvp,currentUser,signOut,whenAuthReady:()=>authReady,authError:()=>authReturnError,route,esc});
 function boot(){
   expireStatic();
   const strip=document.getElementById('cgmaProgramsStrip');if(strip)homeStrip(strip);
