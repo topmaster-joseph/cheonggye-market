@@ -68,7 +68,7 @@ begin
  if not exists(select 1 from public.stores where id=shop and tenant_id='c1b26bcc-05f8-4392-b665-ec5c44008e91'::uuid and is_published) then raise exception 'store_not_eligible';end if;
  insert into private.cgma_assembly_2026_special_requests(person_id,auth_user_id,store_id,kind,name,phone,published_revision)
  values(who,u,shop,kind,name,phone,(s.published->>'revision')::bigint)
- on conflict(person_id) do update set auth_user_id=excluded.auth_user_id,store_id=excluded.store_id,kind=excluded.kind,name=excluded.name,phone=excluded.phone,status='pending',version=private.cgma_assembly_2026_special_requests.version+1,published_revision=excluded.published_revision,updated_at=at;
+ on conflict(person_id) do update set auth_user_id=excluded.auth_user_id,store_id=excluded.store_id,kind=excluded.kind,name=excluded.name,phone=excluded.phone,status='pending',assembly_requested=true,version=private.cgma_assembly_2026_special_requests.version+1,published_revision=excluded.published_revision,updated_at=at;
  return jsonb_build_object('status','pending');
 end $$;
 revoke all on function public.cgma_assembly_2026_special_request(text,jsonb) from public,anon,authenticated,service_role;
@@ -118,7 +118,7 @@ returns boolean language sql stable security definer set search_path='' as $$
   where li.auth_user_id=p_user and li.person_id=p_person and li.status='active'
  ) and not exists(
   select 1 from private.cgma_assembly_2026_special_requests q where q.person_id=p_person and q.kind='same_day_member'
-   and (q.status='withdrawn' or q.joining_fee_confirmed_at is null or q.annual_fee_confirmed_at is null)
+   and (q.status='withdrawn' or q.store_id is null or q.joining_fee_confirmed_at is null or q.annual_fee_confirmed_at is null)
  )
 $$;
 revoke all on function public.cgma_roster_review_target(uuid,uuid) from public,anon,authenticated,service_role;
@@ -227,10 +227,10 @@ returns jsonb language plpgsql security definer set search_path='' as $$
 declare u uuid:=auth.uid(); who uuid; q private.cgma_assembly_2026_special_requests%rowtype; shop uuid; n text; ph text; sn text; gate boolean;
 begin
  if u is null then raise exception 'identity_required';end if;
- select li.person_id into who from public.login_identities li join public.people pe on pe.id=li.person_id and pe.status='active' where li.auth_user_id=u and li.status='active';
- if who is null then raise exception 'identity_required';end if;
  select coalesce(enabled or cutover_started,false) into gate from private.cgma_assembly_2026_roster_release where id=1;
  if gate is distinct from true then return jsonb_build_object('enabled',false);end if;
+ select li.person_id into who from public.login_identities li join public.people pe on pe.id=li.person_id and pe.status='active' where li.auth_user_id=u and li.status='active';
+ if who is null then raise exception 'identity_required';end if;
  if p_action='read' then
   select * into q from private.cgma_assembly_2026_special_requests where person_id=who;
   return jsonb_build_object('enabled',true,'status',coalesce(q.status,'none'),'kind',q.kind,'storeId',q.store_id,'requestedStoreName',q.requested_store_name,'assemblyRequested',q.assembly_requested,'joiningFeeConfirmed',q.joining_fee_confirmed_at is not null,'annualFeeConfirmed',q.annual_fee_confirmed_at is not null);
