@@ -35,8 +35,8 @@ async function save(action,p,done){
   const next=action==='rsvp_verified'
    ? (await P.verifiedRsvp({...p,publishedRevision:old.published?.revision}),await P.rpc('cgma_assembly_2026_read',{},{auth:true}))
    : await P.rpc('cgma_assembly_2026_write',{p_action:action,p:{...p,revision:old.revision,publishedRevision:old.published?.revision}},{auth:true});
-  if(!next?.role)throw Error('invalid_response');s=next;render();$('message').textContent=done||'저장했습니다.';
- }catch(e){$('message').textContent=({store_already_registered:'이미 해당 상가의 참여신청이 있습니다. 임원에게 확인해 주세요.',verification_required:'정회원 확인 상태가 변경되었습니다. 다시 확인해 주세요.',stale_revision:'공개 계획이 변경되었습니다. 새로고침 후 다시 신청해 주세요.',attendance_locked:'이미 출석 또는 기념품 기록이 있어 신청을 수정할 수 없습니다.',invalid_input:'신청정보를 확인해 주세요.',identity_required:'통합 로그인 신원을 다시 확인해 주세요.'})[e?.code]||'저장하지 못했습니다. 로그인 권한과 최신 상태를 확인한 뒤 다시 시도해 주세요.';}
+  if(!next?.role)throw Error('invalid_response');s=next;if(action==='rsvp_verified'){special=null;specialStores=null;specialOpen=false;}render();$('message').textContent=done||'저장했습니다.';
+ }catch(e){$('message').textContent=({store_already_registered:'이미 해당 상가의 참여신청이 있습니다. 임원에게 확인해 주세요.',verification_required:'정회원 확인 상태가 변경되었습니다. 다시 확인해 주세요.',stale_revision:'공개 계획이 변경되었습니다. 새로고침 후 다시 신청해 주세요.',attendance_locked:'이미 출석 또는 기념품 기록이 있어 신청을 수정할 수 없습니다.',invalid_input:'신청정보를 확인해 주세요.',identity_required:'통합 로그인 신원을 다시 확인해 주세요.',pending_proxy_request:'대리 참여 확인 요청이 있습니다. 본인 참여로 변경하려면 해당 요청을 먼저 취소해 주세요.',special_request_store_mismatch:'당일 가입 요청 상가와 확인된 회원 상가가 다릅니다. 담당 임원에게 확인해 주세요.',application_closed:'정기총회 신청이 마감되었습니다.'})[e?.code]||'저장하지 못했습니다. 로그인 권한과 최신 상태를 확인한 뒤 다시 시도해 주세요.';}
  finally{busy=false;document.querySelectorAll('#content button').forEach(b=>b.disabled=false);}
 }
 const notPublished='<p class="notice">총회 계획을 회장 승인 후 공개합니다. 공개되면 이곳에서 확인할 수 있습니다.</p>';
