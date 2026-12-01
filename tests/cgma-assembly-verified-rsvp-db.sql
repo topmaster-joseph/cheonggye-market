@@ -64,13 +64,13 @@ do $$declare s jsonb;begin select attendance into s from public.cgma_assembly_20
 end $$;
 -- Emergency pause must not reopen old writes, even if the flag is accidentally cleared.
 update private.cgma_assembly_2026_roster_release set enabled=false,cutover_started=false where id=1;
-do $begin if not (select cutover_started from private.cgma_assembly_2026_roster_release where id=1) then raise exception 'cutover reset';end if;end $;
+do $$begin if not (select cutover_started from private.cgma_assembly_2026_roster_release where id=1) then raise exception 'cutover reset';end if;end $$;
 set role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000005',false);
-do $declare r jsonb;begin
+do $$declare r jsonb;begin
  r:=public.cgma_assembly_2026_read();
  if r->>'rosterParticipationPaused'<>'true' or r?'rosterParticipationVersion' then raise exception 'pause projection';end if;
  begin perform public.cgma_assembly_2026_write('rsvp',jsonb_build_object('choice','참석','publishedRevision',r->'published'->'revision'));raise exception 'UNEXPECTED_SUCCESS';exception when others then if sqlerrm<>'verified_rsvp_required' then raise;end if;end;
-end $;
+end $$;
 reset role;
 select 'CGMA_VERIFIED_RSVP_DB_TEST_PASS';
