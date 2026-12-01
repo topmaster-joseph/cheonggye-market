@@ -156,7 +156,8 @@ async function assemblyMaterials(){
   try{
     const res=await fetch(SUPABASE+'/functions/v1/membership-api/cgma-assembly-2026-materials',{method:'GET',headers:{apikey:KEY,authorization:'Bearer '+t},cache:'no-store',credentials:'omit',signal:ctrl.signal});
     const d=await res.json().catch(()=>null);
-    if(res.ok&&d?.status==='released'&&Number.isSafeInteger(d.publishedRevision)&&Array.isArray(d.materials?.progress)&&Array.isArray(d.materials?.budgetLines)&&Number.isFinite(d.materials?.budgetTotal))return {status:'released',publishedRevision:d.publishedRevision,materials:d.materials};
+    if(res.ok&&d?.status==='agenda_only'&&Number.isSafeInteger(d.publishedRevision)&&Array.isArray(d.agenda))return {status:'agenda_only',publishedRevision:d.publishedRevision,agenda:d.agenda};
+    if(res.ok&&d?.status==='released'&&Number.isSafeInteger(d.publishedRevision)&&Array.isArray(d.agenda)&&Array.isArray(d.materials?.progress)&&Array.isArray(d.materials?.budgetLines)&&Number.isFinite(d.materials?.budgetTotal))return {status:'released',publishedRevision:d.publishedRevision,agenda:d.agenda,materials:d.materials};
     if(res.ok&&d?.status==='withheld')return {status:'withheld'};
     if(res.status===401)return {status:'identity_required'};
     if(res.status===403)return {status:'verification_required'};
