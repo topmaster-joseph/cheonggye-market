@@ -16,7 +16,7 @@ const fixtures={
  member:{role:'member',published,attendance:{choice:'참석',approved:true,revision:3}},
  anonymous:{role:'anonymous',published:null}
 };
-function fixtureBootstrap(data,role,roster){window.__rosterFixtureCalls=[];window.__reviewFixtureCalls=[];window.CGMA_PROGRAMS={esc:v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),whenAuthReady:async()=>{},currentUser:async()=>role==='anonymous'?null:{id:'fixture'},rpc:async(fn,args)=>{if(fn==='cgma_assembly_2026_read')return data;if(data.fixtureNewApplicants&&fn==='cgma_assembly_2026_special_queue')return data.fixtureNewApplicants;if(data.fixtureNewApplicants&&fn==='cgma_assembly_2026_confirm_new_member_fees'){const q=data.fixtureNewApplicants.find(x=>x.personId===args.p_person&&x.version===args.p_version);if(!q)throw Error('stale');q.joiningFeeConfirmed=q.joiningFeeConfirmed||args.p_joining;q.annualFeeConfirmed=q.annualFeeConfirmed||args.p_annual;q.version++;return {status:'pending'};}if(data.fixtureSpecial&&fn==='cgma_assembly_2026_special_request'){const a=args.p_action;if(a==='stores')return [{id:'fixture-shop',name:'시험 상가'}];if(a==='read')return window.__specialRequest||{status:'none'};if(a==='submit'){window.__specialRequest={...args.p,status:'pending',version:1};return {status:'pending'};}if(a==='withdraw'){window.__specialRequest={...window.__specialRequest,status:'withdrawn',version:2};return {status:'withdrawn'};}}throw Error('writes disabled in fixture');},route:v=>v,loginUrl:()=>'/test-login',rosterSelf:async input=>{window.__rosterFixtureCalls.push(input===undefined?'read':'claim');return input===undefined?roster:{status:'review_pending'};},assemblyMaterials:async()=>data.fixtureMaterials||{status:'withheld'},rosterReviewAuthority:async()=>data.fixtureReviewer===true,rosterReview:async input=>{window.__reviewFixtureCalls.push(input||'queue');if(input)return {status:'confirmed'};return {status:'review_queue',items:window.__reviewFixtureCalls.some(x=>x!=='queue')?[]:data.fixtureReviewItems||[]};}};}
+function fixtureBootstrap(data,role,roster){window.__rosterFixtureCalls=[];window.__reviewFixtureCalls=[];window.CGMA_PROGRAMS={esc:v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),whenAuthReady:async()=>{},currentUser:async()=>role==='anonymous'?null:{id:'fixture'},rpc:async(fn,args)=>{if(fn==='cgma_assembly_2026_read')return data;if(data.fixtureNewApplicants&&fn==='cgma_assembly_2026_special_queue')return data.fixtureNewApplicants;if(data.fixtureNewApplicants&&fn==='cgma_assembly_2026_confirm_new_member_fees'){const q=data.fixtureNewApplicants.find(x=>x.personId===args.p_person&&x.version===args.p_version);if(!q)throw Error('stale');q.joiningFeeConfirmed=q.joiningFeeConfirmed||args.p_joining;q.annualFeeConfirmed=q.annualFeeConfirmed||args.p_annual;q.version++;return {status:'pending'};}if(data.fixtureSpecial&&fn==='cgma_assembly_2026_special_request'){const a=args.p_action;if(a==='stores')return [{id:'fixture-shop',name:'시험 상가'}];if(a==='read')return window.__specialRequest||{status:'none'};if(a==='submit'){window.__specialRequest={...args.p,status:'pending',version:1};return {status:'pending'};}if(a==='attendance_intent'){window.__specialRequest={...window.__specialRequest,assemblyRequested:args.p.attend,version:window.__specialRequest.version+1};return {status:window.__specialRequest.status,assemblyRequested:args.p.attend};}if(a==='withdraw'){window.__specialRequest={...window.__specialRequest,status:'withdrawn',version:2};return {status:'withdrawn'};}}throw Error('writes disabled in fixture');},route:v=>v,loginUrl:()=>'/test-login',rosterSelf:async input=>{window.__rosterFixtureCalls.push(input===undefined?'read':'claim');return input===undefined?roster:{status:'review_pending'};},assemblyMaterials:async()=>data.fixtureMaterials||{status:'withheld'},rosterReviewAuthority:async()=>data.fixtureReviewer===true,rosterReview:async input=>{window.__reviewFixtureCalls.push(input||'queue');if(input)return {status:'confirmed'};return {status:'review_queue',items:window.__reviewFixtureCalls.some(x=>x!=='queue')?[]:data.fixtureReviewItems||[]};}};}
 const server=createServer((req,res)=>{
  try{let p=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
  if(p.endsWith('/'))p+='index.html';
@@ -197,15 +197,26 @@ const server=createServer((req,res)=>{
    await form.locator('input[name=phone]').fill('010-0000-1234');
    await form.locator('input[name=consent]').check();
    await form.getByRole('button',{name:'확인 요청 접수'}).click();
-   await page.locator('#specialWithdraw').waitFor();
+   await page.locator(kind==='proxy'?'#specialWithdraw':'#specialAttendanceIntent').waitFor();
    assert.equal(await page.evaluate(()=>window.__specialRequest.status),'pending');
    assert.equal(await page.evaluate(()=>window.__specialRequest.kind),kind);
    assert.equal(await page.locator('#verifiedRsvp').count(),0);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
-   page.once('dialog',dialog=>dialog.accept());
-   await page.locator('#specialWithdraw').click();
-   await page.locator('#specialWithdraw').waitFor({state:'detached'});
-   assert.equal(await page.evaluate(()=>window.__specialRequest.status),'withdrawn');
+   if(kind==='proxy'){
+    page.once('dialog',dialog=>dialog.accept());
+    await page.locator('#specialWithdraw').click();
+    await page.locator('#specialWithdraw').waitFor({state:'detached'});
+    assert.equal(await page.evaluate(()=>window.__specialRequest.status),'withdrawn');
+   }else{
+    await page.locator('#specialAttendanceIntent').click();
+    await page.getByRole('button',{name:'총회 참석 의사 등록',exact:true}).waitFor();
+    assert.equal(await page.evaluate(()=>window.__specialRequest.status),'pending');
+    assert.equal(await page.evaluate(()=>window.__specialRequest.assemblyRequested),false);
+    await page.locator('#specialAttendanceIntent').click();
+    await page.getByRole('button',{name:'총회 참석 의사 취소',exact:true}).waitFor();
+    assert.equal(await page.evaluate(()=>window.__specialRequest.assemblyRequested),true);
+    assert.equal(await page.evaluate(()=>window.__specialRequest.status),'pending');
+   }
    assert.deepEqual(errors,[]);await page.close();console.log('SPECIAL_REQUEST_UI_PASS',width,kind);
   }
  }
