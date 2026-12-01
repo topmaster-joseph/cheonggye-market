@@ -12,12 +12,12 @@ insert into private.cgma_assembly_2026_roster_release(id,enabled) values(1,false
 -- The public read capability is reversible; the security cutover is not.
 -- Disabling the feature after activation pauses writes instead of reopening the unverified legacy RPC.
 create or replace function private.cgma_assembly_2026_roster_cutover_guard()
-returns trigger language plpgsql set search_path='' as $
+returns trigger language plpgsql set search_path='' as $$
 begin
  if TG_OP='DELETE' then raise exception 'roster_release_row_required';end if;
  new.cutover_started:=old.cutover_started or old.enabled or new.enabled or new.cutover_started;
  return new;
-end $;
+end $$;
 revoke all on function private.cgma_assembly_2026_roster_cutover_guard() from public,anon,authenticated,service_role;
 drop trigger if exists cgma_assembly_roster_cutover_guard on private.cgma_assembly_2026_roster_release;
 create trigger cgma_assembly_roster_cutover_guard before update or delete on private.cgma_assembly_2026_roster_release for each row execute function private.cgma_assembly_2026_roster_cutover_guard();
