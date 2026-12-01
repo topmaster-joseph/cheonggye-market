@@ -10,7 +10,7 @@ const testSource=source.replace(sdkImport,'loadSdk()');
 const KEY='sb-renzehysxirjilvdxacv-auth-token';
 const fresh=()=>({access_token:'mock-access-token-'.repeat(5),refresh_token:'mock-refresh',expires_at:Math.floor(Date.now()/1000)+3600});
 
-function setup({href='https://cgma.or.kr/programs/ai-marketing-2026/#manage',stored=null,verifyError=false,refresh=false}={}){
+function setup({href='https://cgma.or.kr/programs/ai-marketing-2026/#manage',stored=null,verifyError=false,refresh=false,rosterResponse=null}={}){
   let current=new URL(href);
   const storage=new Map();
   if(stored)storage.set(KEY,JSON.stringify(stored));
@@ -50,6 +50,7 @@ function setup({href='https://cgma.or.kr/programs/ai-marketing-2026/#manage',sto
   };
   const fetch=async (url,opts)=>{
     calls.push({url,opts});
+    if(url==='/api/control/storage/google/cheonggye-members/self'&&rosterResponse)return {status:rosterResponse.status,json:async()=>rosterResponse.data};
     return {ok:true,json:async()=>true};
   };
   runInNewContext(testSource,{
@@ -132,4 +133,31 @@ test('CGMA AI marketing entry links never refer to auth subdomains',()=>{
     assert.ok(content.includes('https://ekodi.kr/auth/'),page+' must use canonical EKODI authentication');
     assert.doesNotMatch(content,/https?:\/\/auth\.ekodi\.kr(?:\/|\?|["'])/i,page+' must not use legacy auth hostname');
   }
+});
+
+test('assembly uses multi-login choice while preserving exact participation tab',()=>{
+ const h=setup({href:'https://ekodi.kr/cgma/programs/assembly/2026/?tab='+encodeURIComponent('참여신청')});
+ const auth=new URL(h.api.loginUrl({selectProvider:true}));
+ assert.equal(auth.searchParams.get('site'),'cgma');
+ assert.equal(auth.searchParams.has('direct'),false);
+ assert.equal(new URL(auth.searchParams.get('return_to')).searchParams.get('tab'),'참여신청');
+});
+test('roster client requires canonical origin and authenticated session',async()=>{
+ const a=setup({stored:fresh()});assert.equal((await a.api.rosterSelf()).status,'unavailable');assert.equal(a.calls.length,0);
+ const b=setup({href:'https://ekodi.kr/cgma/programs/assembly/2026/'});assert.equal((await b.api.rosterSelf()).status,'identity_required');assert.equal(b.calls.length,0);
+});
+test('roster response exposes only required own profile; claim sends only three fields',async()=>{
+ const href='https://ekodi.kr/cgma/programs/assembly/2026/';
+ const profile={storeId:'fixture-store',store:'시험 상가',name:'시험 회원',phone:'01000000000'};
+ const a=setup({href,stored:fresh(),rosterResponse:{status:200,data:{status:'confirmed',profile:{...profile,privateNote:'hidden'}}}});
+ assert.deepEqual(JSON.parse(JSON.stringify(await a.api.rosterSelf())),{status:'confirmed',profile});
+ assert.match(a.calls[0].opts.headers.authorization,/^Bearer mock-access-token-/);
+ assert.equal(a.calls[0].opts.cache,'no-store');
+ const b=setup({href,stored:fresh(),rosterResponse:{status:202,data:{status:'review_pending',private:'hidden'}}});
+ assert.deepEqual(JSON.parse(JSON.stringify(await b.api.rosterSelf({...profile,role:'admin'}))),{status:'review_pending'});
+ assert.deepEqual(JSON.parse(b.calls[0].opts.body),{store:profile.store,name:profile.name,phone:profile.phone});
+});
+test('invalid response does not confirm membership',async()=>{
+ const h=setup({href:'https://ekodi.kr/cgma/programs/assembly/2026/',stored:fresh(),rosterResponse:{status:200,data:{status:'confirmed',profile:{store:'only'}}}});
+ assert.equal((await h.api.rosterSelf()).status,'unavailable');
 });
