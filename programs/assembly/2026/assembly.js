@@ -8,7 +8,7 @@ let s=null,active='',busy=false,authenticated=false,roster=null,rosterBusy=false
 const rosterEnabled=()=>s?.rosterParticipationVersion===1;
 const rosterPaused=()=>s?.rosterParticipationPaused===true;
 const signupTab='참여신청';
-const signupRequested=value=>value==='참가신청'?signupTab:value==='예산안'?'총회예산안':value;
+const signupRequested=value=>value==='참가신청'?signupTab:value==='예산안'?'총회예산안':value==='기본개요'?'기본계획':value;
 const officer=()=>s?.role==='officer';
 const chair=()=>officer()&&s.chair===true;
 // Officers work on the draft; everyone else only ever sees the chair-approved publication.
@@ -249,6 +249,34 @@ function publishTab(){const p=s.published;
 function parseRows(text,cols){return String(text).split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const v=l.split('|').map(x=>x.trim());while(v.length<cols)v.push('');return v;});}
 function draftPayload(extra){const d=s.draft;return {date:'2026-12-17',start:'15:00',end:'16:00',venue:d.venue,venueConfirmed:Boolean(d.venueConfirmed),gift:GIFT,count:Number(d.count),progress:(d.progress||[]).map(x=>({period:x.period,title:x.title,detail:x.detail})),agenda:(d.agenda||[]).filter(a=>typeof a==='object'),budgetLines:(d.budgetLines||[]).map(l=>({item:l.item,basis:l.basis,qty:String(l.qty),unit:String(l.unit)})),...extra};}
 
+// Persistent overview contains only general notice fields, never a draft or private material.
+function renderOverview(){
+ const el=$('overview');const d=s.published;
+ if(!d){el.innerHTML='<p class="overview-unpublished">총회 공지는 회장 승인 후 공개됩니다.</p>';return;}
+ el.innerHTML='<div class="overview-fact"><span>일시</span><strong>12월 17일(목) · 15:00~16:00</strong></div>'
+ +'<div class="overview-fact"><span>장소</span><strong>'+venueText(d)+'</strong></div>'
+ +'<div class="overview-fact overview-policy"><span>자료 안내</span><strong>상세 자료는 정회원 전용</strong><small>총회 종료 후에도 회원 확인이 필요합니다.</small></div>';
+}
+function renderNavigation(sections){
+ const tabs=$('tabs'),names=Object.keys(sections),general=names.filter(n=>!['참석관리','공개관리','정회원 확인 관리'].includes(n)),management=names.filter(n=>!general.includes(n));
+ tabs.replaceChildren();tabs.dataset.count=String(names.length);
+ const group=(label,items)=>{
+  const block=document.createElement('div');block.className='tab-group';
+  const heading=document.createElement('p');heading.className='tab-group-label';heading.textContent=label;block.append(heading);
+  const grid=document.createElement('div');grid.className='tab-grid';grid.dataset.count=String(items.length);
+  for(const name of items){
+   const b=document.createElement('button');b.type='button';b.textContent=name;b.dataset.section=name;
+   b.setAttribute('aria-pressed',String(active===name));b.setAttribute('aria-controls','content');
+   b.onclick=()=>{if(active===name)return;active=name;materials=null;if(name==='정회원 확인 관리')reviewQueue=null;
+    const u=new URL(location.href);u.searchParams.set('tab',name);history.replaceState(history.state,'',u);$('message').textContent='';render();
+    [...$('tabs').querySelectorAll('button')].find(x=>x.dataset.section===name)?.focus({preventScroll:true});
+   };grid.append(b);
+  }
+  block.append(grid);tabs.append(block);
+ };
+ group('총회 안내',general);if(management.length)group('임원 관리',management);
+}
+
 function render(){
  $('account').replaceChildren();const status=document.createElement('small');
  status.textContent=chair()?'회장(최고관리자)':officer()?'임원':s.role==='member'?(rosterEnabled()?'회원 계정':'정회원'):s.role==='guest'?'상권 관계자':s.role==='unverified'?'통합 신원 확인 필요':'로그인 전';$('account').append(status);
@@ -256,9 +284,8 @@ function render(){
  else{const b=document.createElement('button');b.textContent='로그아웃';b.onclick=async()=>{try{await P.signOut();location.reload()}catch{$('message').textContent='로그아웃 실패'}};$('account').append(b);}
  const sections={'기본계획':basicPlan,'회의안건':agendaTab,'경과보고':progressTab,'총회예산안':budgetTab,'참여신청':signup,...(officer()?{'참석관리':attendance,'공개관리':publishTab}:{}),...(reviewAllowed&&rosterEnabled()?{'정회원 확인 관리':()=>rosterReviewTab()+specialQueuePanel()}:{})};
  if(!Object.hasOwn(sections,active)){const requested=signupRequested(new URL(location.href).searchParams.get('tab'));active=Object.hasOwn(sections,requested)?requested:'기본계획';}
- $('tabs').replaceChildren();$('tabs').dataset.count=String(Object.keys(sections).length);
- for(const name of Object.keys(sections)){const b=document.createElement('button');b.textContent=name;b.setAttribute('aria-pressed',String(active===name));b.onclick=()=>{active=name;materials=null;if(name==='정회원 확인 관리')reviewQueue=null;const u=new URL(location.href);u.searchParams.set('tab',name);history.replaceState(history.state,'',u);$('message').textContent='';render()};$('tabs').append(b);}
- $('content').innerHTML=sections[active]();
+ renderOverview();renderNavigation(sections);
+ $('content').setAttribute('aria-label',active);$('content').innerHTML=sections[active]();
  const bind=(id,fn)=>{const f=$(id);if(f)f.onsubmit=e=>{e.preventDefault();fn(Object.fromEntries(new FormData(f)));}};
  bind('planForm',v=>save('draft',draftPayload({venue:v.venue,count:Number(v.count),venueConfirmed:v.venueConfirmed==='on'})));
  bind('progressForm',v=>save('draft',draftPayload({progress:parseRows(v.progress,3).map(([period,title,detail])=>({period,title,detail}))})));
