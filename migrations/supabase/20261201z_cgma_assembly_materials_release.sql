@@ -46,11 +46,15 @@ begin
  if p_verified_at is null or p_verified_at<clock_timestamp()-interval '20 seconds' or p_verified_at>clock_timestamp()+interval '2 seconds' or not exists(
  select 1 from public.login_identities li join public.people pe on pe.id=li.person_id where li.auth_user_id=p_user and li.person_id=p_person and li.status='active' and pe.status='active'
  ) then raise exception 'verification_required';end if;
- if not private.cgma_assembly_materials_ready(clock_timestamp()) then return jsonb_build_object('status','withheld');end if;
  select * into strict s from public.cgma_assembly_2026 where id=1;
+ if s.published is null then return jsonb_build_object('status','withheld');end if;
+ -- The detailed agenda is a member document even after the meeting ends.
+ -- Day-of approval applies separately to the progress/financial snapshot.
  select * into m from private.cgma_assembly_materials_release where id=1;
- if s.published is null or m.published_revision is distinct from (s.published->>'revision')::bigint then return jsonb_build_object('status','withheld');end if;
- return jsonb_build_object('status','released','publishedRevision',m.published_revision,'materials',m.snapshot);
+ if not private.cgma_assembly_materials_ready(clock_timestamp()) or m.published_revision is distinct from (s.published->>'revision')::bigint then
+   return jsonb_build_object('status','agenda_only','publishedRevision',s.published->'revision','agenda',s.published->'agenda');
+ end if;
+ return jsonb_build_object('status','released','publishedRevision',m.published_revision,'agenda',s.published->'agenda','materials',m.snapshot);
 end $$;
 revoke all on function public.cgma_assembly_materials_member(uuid,uuid,timestamptz) from public,anon,authenticated,service_role;
 grant execute on function public.cgma_assembly_materials_member(uuid,uuid,timestamptz) to service_role;
@@ -63,11 +67,11 @@ begin
   select coalesce(jsonb_object_agg(r.key,case when r.value?'phone' then r.value||jsonb_build_object('phone',left(r.value->>'phone',3)||'****'||right(r.value->>'phone',4)) else r.value end),'{}'::jsonb) into masked from jsonb_each(s.attendance) r;
   result:=jsonb_build_object('role','officer','chair',coalesce((c->>'chair')::boolean,false),'revision',s.revision,'draft',s.draft,'published',s.published,'attendance',masked,'ownAttendance',s.attendance->(c->>'person'));
  else
-  result:=jsonb_build_object('role',c->>'role','published',case when s.published is null then null else (select coalesce(jsonb_object_agg(k,v),'{}'::jsonb) from jsonb_each(s.published) p(k,v) where k in ('title','theme','year','edition','date','start','end','venue','venueConfirmed','audience','count','gift','meal','agenda','approvedBy','revision')) end,'attendance',s.attendance->(c->>'person'));
+  result:=jsonb_build_object('role',c->>'role','published',case when s.published is null then null else (select coalesce(jsonb_object_agg(k,v),'{}'::jsonb) from jsonb_each(s.published) p(k,v) where k in ('title','year','edition','date','start','end','venue','venueConfirmed','gift','meal','revision')) end,'attendance',s.attendance->(c->>'person'));
  end if;
  if coalesce((select enabled from private.cgma_assembly_2026_roster_release where id=1),false) then result:=result||'{"rosterParticipationVersion":1}'::jsonb;
  elsif coalesce((select cutover_started from private.cgma_assembly_2026_roster_release where id=1),true) then result:=result||'{"rosterParticipationPaused":true}'::jsonb;end if;
- result:=result||jsonb_build_object('materialsReleaseVersion',1,'materialsDue',private.cgma_assembly_materials_ready(clock_timestamp()),'materialsAvailable',s.published is not null and private.cgma_assembly_materials_ready(clock_timestamp()) and exists(select 1 from private.cgma_assembly_materials_release m where m.id=1 and m.published_revision=(s.published->>'revision')::bigint));
+ result:=result||jsonb_build_object('materialsReleaseVersion',2,'materialsDue',private.cgma_assembly_materials_ready(clock_timestamp()),'materialsAvailable',s.published is not null and private.cgma_assembly_materials_ready(clock_timestamp()) and exists(select 1 from private.cgma_assembly_materials_release m where m.id=1 and m.published_revision=(s.published->>'revision')::bigint));
  return result;
 end $$;
 revoke all on function public.cgma_assembly_2026_read() from public,anon,authenticated;
