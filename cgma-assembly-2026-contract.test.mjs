@@ -39,3 +39,5 @@ test('a paused security cutover does not offer legacy registration',()=>{assert.
 test('materials use separate authenticated snapshot and never legacy public plan',()=>{assert.match(js,/materials\.publishedRevision===s\.published\?\.revision/);assert.match(js,/function progressTab\(\)\{const d=materialsPlan\(\)/);assert.match(js,/function budgetTab\(\)\{const d=materialsPlan\(\)/);assert.match(js,/cgma_assembly_materials_publish/);assert.match(js,/s\.materialsDue!==true/);});
 
 test('detailed agenda never renders the legacy public snapshot',()=>{assert.match(js,/function agendaTab\(\)\{const d=agendaPlan\(\)/);assert.match(js,/materials\.publishedRevision===s\.published\?\.revision/);});
+
+test('overview and grouped navigation preserve approved notice only',()=>{assert.match(html,/class="assembly-overview"/);assert.match(html,/id="overview"/);assert.match(js,/function renderOverview\(\)\{\s*const el=\$\('overview'\);const d=s\.published;/);assert.match(js,/group\('총회 안내',general\);if\(management\.length\)group\('임원 관리',management\)/);assert.match(js,/\$\('content'\)\.innerHTML=sections\[active\]\(\)/);assert.match(js,/aria-controls','content'/);});
