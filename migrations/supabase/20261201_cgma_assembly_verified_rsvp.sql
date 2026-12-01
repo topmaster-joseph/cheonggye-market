@@ -2,11 +2,27 @@
 -- Existing owner-repo psql migration convention; never rerun the historic data seed.
 begin;
 create table if not exists private.cgma_assembly_2026_roster_release(
- id integer primary key check(id=1), enabled boolean not null default false
+ id integer primary key check(id=1), enabled boolean not null default false,
+ cutover_started boolean not null default false
 );
 alter table private.cgma_assembly_2026_roster_release enable row level security;
 revoke all on private.cgma_assembly_2026_roster_release from public,anon,authenticated,service_role;
+alter table private.cgma_assembly_2026_roster_release add column if not exists cutover_started boolean not null default false;
 insert into private.cgma_assembly_2026_roster_release(id,enabled) values(1,false) on conflict(id) do nothing;
+-- The public read capability is reversible; the security cutover is not.
+-- Disabling the feature after activation pauses writes instead of reopening the unverified legacy RPC.
+create or replace function private.cgma_assembly_2026_roster_cutover_guard()
+returns trigger language plpgsql set search_path='' as $
+begin
+ if TG_OP='DELETE' then raise exception 'roster_release_row_required';end if;
+ new.cutover_started:=old.cutover_started or old.enabled or new.enabled or new.cutover_started;
+ return new;
+end $;
+revoke all on function private.cgma_assembly_2026_roster_cutover_guard() from public,anon,authenticated,service_role;
+drop trigger if exists cgma_assembly_roster_cutover_guard on private.cgma_assembly_2026_roster_release;
+create trigger cgma_assembly_roster_cutover_guard before update or delete on private.cgma_assembly_2026_roster_release for each row execute function private.cgma_assembly_2026_roster_cutover_guard();
+update private.cgma_assembly_2026_roster_release set cutover_started=true where enabled and not cutover_started;
+
 
 -- Only the existing trusted server-side broker may call this function, after validating
 -- the caller JWT and rechecking the approved canonical person's roster link.
@@ -57,7 +73,8 @@ begin
  else
   result:=jsonb_build_object('role',c->>'role','published',s.published,'attendance',s.attendance->(c->>'person'));
  end if;
- if coalesce((select enabled from private.cgma_assembly_2026_roster_release where id=1),false) then result:=result||'{"rosterParticipationVersion":1}'::jsonb;end if;
+ if coalesce((select enabled from private.cgma_assembly_2026_roster_release where id=1),false) then result:=result||'{"rosterParticipationVersion":1}'::jsonb;
+ elsif coalesce((select cutover_started from private.cgma_assembly_2026_roster_release where id=1),true) then result:=result||'{"rosterParticipationPaused":true}'::jsonb;end if;
  return result;
 end $$;
 revoke all on function public.cgma_assembly_2026_read() from public,anon,authenticated;
@@ -75,7 +92,7 @@ begin
  select * into strict s from public.cgma_assembly_2026 where id=1 for update;
  if p_action in ('survey_vote','survey_set') then raise exception 'survey_closed';
  elsif p_action='rsvp' then
-  if coalesce((select enabled from private.cgma_assembly_2026_roster_release where id=1),false) then raise exception 'verified_rsvp_required';end if;
+  if coalesce((select enabled or cutover_started from private.cgma_assembly_2026_roster_release where id=1),true) then raise exception 'verified_rsvp_required';end if;
   if s.published is null or coalesce(p->>'choice','') not in ('참석','불참') then raise exception 'rsvp_unavailable';end if;
   if p->'publishedRevision' is distinct from s.published->'revision' then raise exception 'stale_revision';end if;
   rec:=coalesce(s.attendance->who,'{}'::jsonb);
@@ -142,11 +159,11 @@ begin
    target:=p->>'person';rec:=s.attendance->target;
    if s.published is null or rec is null or rec->>'choice'<>'참석' or rec->'revision' is distinct from s.published->'revision' then raise exception 'attendance_unavailable';end if;
    if p_action='approve_guest' then
-    if coalesce((select enabled from private.cgma_assembly_2026_roster_release where id=1),false) then raise exception 'verified_rsvp_required';end if;
+    if coalesce((select enabled or cutover_started from private.cgma_assembly_2026_roster_release where id=1),true) then raise exception 'verified_rsvp_required';end if;
     if rec->>'role'<>'guest' or rec->>'approved'='true' then raise exception 'invalid_approval';end if;
     rec:=rec||'{"approved":true}'::jsonb;
    elsif p_action='checkin' then
-    if coalesce((select enabled from private.cgma_assembly_2026_roster_release where id=1),false) and rec->>'rosterVerified' is distinct from 'true' then raise exception 'verified_rsvp_required';end if;
+    if coalesce((select enabled or cutover_started from private.cgma_assembly_2026_roster_release where id=1),true) and rec->>'rosterVerified' is distinct from 'true' then raise exception 'verified_rsvp_required';end if;
     if (now() at time zone 'Asia/Seoul')::date < (s.published->>'date')::date then raise exception 'event_not_started';end if;
     if rec->>'approved'<>'true' or rec->>'present'='true' then raise exception 'invalid_checkin';end if;
     rec:=rec||'{"present":true}'::jsonb;
