@@ -173,3 +173,37 @@ set role service_role;
 do $$declare r jsonb;begin r:=public.cgma_assembly_materials_member('10000000-0000-4000-8000-000000000005','00000000-0000-4000-8000-000000000005',clock_timestamp());if r->>'status'<>'released' or not (r?'agenda' and r?'materials') then raise exception 'member release missing';end if;end $$;
 reset role;
 select 'CGMA_POST_EVENT_MEMBER_PRIVACY_TEST_PASS';
+
+-- Separate pending requests must not mutate actual attendance or member privileges.
+\ir ../migrations/supabase/20261201zz_cgma_special_participation_requests.sql
+\ir ../migrations/supabase/20261201zz_cgma_special_participation_requests.sql
+do $$begin
+ if not private.cgma_assembly_special_open('2026-12-17 15:59:59+09') or private.cgma_assembly_special_open('2026-12-17 16:00:00+09') then raise exception 'special request deadline';end if;
+ if has_table_privilege('authenticated','private.cgma_assembly_2026_special_requests','select') or has_function_privilege('anon','public.cgma_assembly_2026_special_request(text,jsonb)','execute') then raise exception 'special privacy boundary';end if;
+end $$;
+create or replace function private.cgma_assembly_special_open(p_at timestamptz) returns boolean language sql immutable set search_path='' as $$ select true $$;
+update private.cgma_assembly_2026_roster_release set enabled=true where id=1;
+create temp table before_special_requests as select attendance,revision from public.cgma_assembly_2026 where id=1;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000005',false);
+do $$declare p jsonb; r jsonb; begin
+ r:=public.cgma_assembly_2026_special_request('stores');if jsonb_array_length(r)<>2 then raise exception 'store scope';end if;
+ p:=jsonb_build_object('kind','proxy','storeId','30000000-0000-4000-8000-000000000001','name','fixture delegate','phone','01000001234','consent',true,'publishedRevision',current_setting('fixture.pubrev')::bigint);
+ r:=public.cgma_assembly_2026_special_request('submit',p);
+ if r->>'status'<>'pending' then raise exception 'pending request missing';end if;
+ r:=public.cgma_assembly_2026_special_request('read');
+ if r->>'phone'<>'01000001234' or r->>'kind'<>'proxy' then raise exception 'own request missing';end if;
+ begin perform public.cgma_assembly_2026_special_request('submit',p);raise exception 'UNEXPECTED_SUCCESS';exception when others then if sqlerrm<>'stale_request' then raise;end if;end;
+ begin perform public.cgma_assembly_2026_special_queue();raise exception 'UNEXPECTED_SUCCESS';exception when others then if sqlerrm<>'officer_required' then raise;end if;end;
+end $$;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+do $$declare r jsonb;begin r:=public.cgma_assembly_2026_special_queue();if jsonb_array_length(r)<>1 or r->0->>'phoneMasked'<>'010****1234' or r->0?'phone' then raise exception 'review queue privacy';end if;end $$;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000005',false);
+do $$declare r jsonb;begin
+ r:=public.cgma_assembly_2026_special_request('read');
+ perform public.cgma_assembly_2026_special_request('withdraw',jsonb_build_object('version',r->'version','publishedRevision',current_setting('fixture.pubrev')::bigint));
+ if public.cgma_assembly_2026_special_request('read')->>'status'<>'withdrawn' then raise exception 'withdrawal missing';end if;
+end $$;
+reset role;
+do $$begin if exists(select 1 from before_special_requests b,public.cgma_assembly_2026 s where b.attendance is distinct from s.attendance or b.revision<>s.revision) then raise exception 'pending request mutated attendance';end if;end $$;
+select 'CGMA_SPECIAL_REQUEST_PENDING_TEST_PASS';
