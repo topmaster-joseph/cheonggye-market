@@ -169,4 +169,27 @@ begin
 end $$;
 revoke all on function public.cgma_assembly_2026_verified_rsvp(uuid,uuid,text,uuid,text,text,bigint,timestamptz) from public,anon,authenticated,service_role;
 grant execute on function public.cgma_assembly_2026_verified_rsvp(uuid,uuid,text,uuid,text,text,bigint,timestamptz) to service_role;
+
+-- Block detail delivery even if a prior roster link exists without the new fee checks.
+create or replace function public.cgma_assembly_materials_member(p_user uuid,p_person uuid,p_verified_at timestamptz)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare s public.cgma_assembly_2026%rowtype; m private.cgma_assembly_materials_release%rowtype;
+begin
+ if current_setting('role',true) is distinct from 'service_role' then raise exception 'trusted_server_required';end if;
+ if p_verified_at is null or p_verified_at<clock_timestamp()-interval '20 seconds' or p_verified_at>clock_timestamp()+interval '2 seconds' or not exists(
+ select 1 from public.login_identities li join public.people pe on pe.id=li.person_id where li.auth_user_id=p_user and li.person_id=p_person and li.status='active' and pe.status='active'
+ ) then raise exception 'verification_required';end if;
+ if exists(select 1 from private.cgma_assembly_2026_special_requests q where q.person_id=p_person and q.kind='same_day_member' and (q.status='withdrawn' or q.joining_fee_confirmed_at is null or q.annual_fee_confirmed_at is null)) then raise exception 'verification_required';end if;
+ select * into strict s from public.cgma_assembly_2026 where id=1;
+ if s.published is null then return jsonb_build_object('status','withheld');end if;
+ -- The detailed agenda is a member document even after the meeting ends.
+ -- Day-of approval applies separately to the progress/financial snapshot.
+ select * into m from private.cgma_assembly_materials_release where id=1;
+ if not private.cgma_assembly_materials_ready(clock_timestamp()) or m.published_revision is distinct from (s.published->>'revision')::bigint then
+   return jsonb_build_object('status','agenda_only','publishedRevision',s.published->'revision','agenda',s.published->'agenda');
+ end if;
+ return jsonb_build_object('status','released','publishedRevision',m.published_revision,'agenda',s.published->'agenda','materials',m.snapshot);
+end $$;
+revoke all on function public.cgma_assembly_materials_member(uuid,uuid,timestamptz) from public,anon,authenticated,service_role;
+grant execute on function public.cgma_assembly_materials_member(uuid,uuid,timestamptz) to service_role;
 commit;
