@@ -6,6 +6,7 @@ const DAY='2026년 12월 17일(목)';
 const GIFT='쓰레기봉투 50L 1묶음';
 let s=null,active='',busy=false,authenticated=false,roster=null,rosterBusy=false;
 const rosterEnabled=()=>s?.rosterParticipationVersion===1;
+const rosterPaused=()=>s?.rosterParticipationPaused===true;
 const signupTab='참여신청';
 const signupRequested=value=>value==='참가신청'?signupTab:value;
 const officer=()=>s?.role==='officer';
@@ -120,12 +121,12 @@ async function refreshRoster(input){
 function signup(){const p=s.published;
  if(!p)return '<h2>참여신청</h2>'+notPublished;
  if(!authenticated)return '<h2>참여신청</h2><p>'+DAY+' 15:00~16:00 · '+venueText(p)+'</p><p>참여 신청은 에코디 통합 로그인 후 할 수 있습니다.</p><p><a class="action" href="'+E(P.loginUrl({selectProvider:true}))+'">로그인 방법 선택</a></p>'+participantNotice;
- if(s.role==='unverified'&&!rosterEnabled())return '<h2>참여신청</h2><p>통합 신원 확인이 필요합니다. 「회원·가입」 메뉴에서 정회원 신청을 먼저 진행해 주세요.</p>';
+ if(s.role==='unverified'&&!rosterEnabled()&&!rosterPaused())return '<h2>참여신청</h2><p>통합 신원 확인이 필요합니다. 「회원·가입」 메뉴에서 정회원 신청을 먼저 진행해 주세요.</p>';
  const record=officer()?s.ownAttendance:s.attendance;const a=record&&record.revision===p.revision?record:null;
  const status=a?(a.choice==='참석'?(a.approved?'참석 신청 완료':'참석 신청 접수 · 임원 확인 대기'):'불참으로 응답'):'아직 신청하지 않았습니다';
  return '<h2>참여신청</h2><p>'+DAY+' 15:00~16:00 · '+venueText(p)+'</p><p class="status">내 신청 상태: <strong>'+E(status)+'</strong>'+(a?.present?' · 출석 확인':'')+(a?.paid?' · 기념품 전달 완료':'')+'</p>'
   +participantNotice
-  +(rosterEnabled()?rosterSignup(a):((s.role==='guest'?'<p class="hint">상권 관계자 신청은 임원 확인 후 확정됩니다.</p>':'')
+  +(rosterPaused()?'<p class="notice">정회원 확인 서비스가 일시 중지되었습니다. 기존 신청 내역은 보존되며 신청 변경은 재개 후 가능합니다.</p>':rosterEnabled()?rosterSignup(a):((s.role==='guest'?'<p class="hint">상권 관계자 신청은 임원 확인 후 확정됩니다.</p>':'')
   +(a?.present?'':'<form id="rsvp" class="rsvp"><label class="choice"><input type="radio" name="choice" value="참석" required '+(a?.choice==='참석'?'checked':'')+'> 참석합니다</label><label class="choice"><input type="radio" name="choice" value="불참" '+(a?.choice==='불참'?'checked':'')+'> 참석하기 어렵습니다</label><button class="primary">'+(a?'신청 변경':'신청하기')+'</button></form>')))
   +'<p class="hint">신청은 총회 전까지 변경할 수 있습니다. 실제 참석자에게 기념품(쓰레기봉투 50L 1묶음)을 드립니다.</p>';
 }
@@ -164,7 +165,7 @@ function render(){
  bind('progressForm',v=>save('draft',draftPayload({progress:parseRows(v.progress,3).map(([period,title,detail])=>({period,title,detail}))})));
  bind('agendaForm',v=>save('draft',draftPayload({agenda:parseRows(v.agenda,4).map(([time,kind,title,detail])=>({time,kind:['진행','보고','심의·의결'].includes(kind)?kind:'진행',title,detail}))})));
  bind('budgetForm',v=>save('draft',draftPayload({budgetLines:parseRows(v.lines,4).map(([item,basis,qty,unit])=>({item,basis,qty:qty.replace(/[^0-9]/g,'')||'0',unit:unit.replace(/[^0-9]/g,'')||'0'}))})));
- bind('rsvp',v=>{if(!rosterEnabled())save('rsvp',v,'참여 신청을 저장했습니다.')});
+ bind('rsvp',v=>{if(!rosterEnabled()&&!rosterPaused())save('rsvp',v,'참여 신청을 저장했습니다.')});
  bind('rosterClaim',v=>{if(v.consent==='on')refreshRoster({store:v.store,name:v.name,phone:v.phone})});
  bind('verifiedRsvp',v=>{if(rosterEnabled()&&roster?.status==='confirmed')save('rsvp_verified',v.choice==='불참'?{choice:v.choice}:{choice:v.choice,storeId:roster.profile.storeId,name:v.name,phone:v.phone,participationType:'self'},'참여 신청을 저장했습니다.')});
  if($('rosterRefresh'))$('rosterRefresh').onclick=()=>refreshRoster();
