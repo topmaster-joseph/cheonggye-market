@@ -133,7 +133,8 @@ end $$;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
 do $$declare r jsonb;begin
  r:=public.cgma_assembly_2026_read();
- if not (r->'draft'?'progress') then raise exception 'officer draft missing';end if;
+ if r?'draft' or r->>'role'='officer' or r->'published' ?| array['agenda','progress','budgetLines','budgetTotal'] then raise exception 'unbound admin document bypass';end if;
+ begin perform public.cgma_assembly_2026_write('draft','{}'::jsonb);raise exception 'UNEXPECTED_SUCCESS';exception when others then if sqlerrm<>'officer_required' then raise;end if;end;
  begin perform public.cgma_assembly_materials_publish((r->'published'->>'revision')::bigint,true);raise exception 'UNEXPECTED_SUCCESS';exception when others then if sqlerrm<>'chair_required' then raise;end if;end;
 end $$;
 reset role;
@@ -144,6 +145,16 @@ do $$declare r jsonb;begin
 end $$;
 reset role;
 select 'CGMA_MATERIALS_PRIVACY_TEST_PASS';
+
+-- Register a synthetic chair in the test only, never seed a hosted grant.
+update public.organization_terms set status='current';
+insert into public.organization_officers values('50000000-0000-4000-8000-000000000002','c1b26bcc-05f8-4392-b665-ec5c44008e91','40000000-0000-4000-8000-000000000001','chair');
+insert into public.organization_office_rules values('c1b26bcc-05f8-4392-b665-ec5c44008e91','chair',true);
+insert into private.cgma_roster_reviewer_bindings(auth_user_id,person_id,officer_id,approved_by) values('10000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000001','50000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000003');
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+do $$declare r jsonb;begin r:=public.cgma_assembly_2026_read();if r->>'chair'<>'true' or not (r->'draft'?'progress') then raise exception 'bound chair document access missing';end if;end $$;
+reset role;
 
 -- Simulate time after the assembly only in the disposable DB, never hosted.
 create or replace function private.cgma_assembly_materials_ready(p_at timestamptz)
