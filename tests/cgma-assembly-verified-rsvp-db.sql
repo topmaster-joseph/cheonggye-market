@@ -251,9 +251,9 @@ select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001'
 do $$declare q jsonb;begin
  q:=public.cgma_assembly_2026_special_queue()->0;
  if q->>'note'<>'신규신청자' or q->>'joiningFeeConfirmed'<>'false' then raise exception 'new applicant not marked';end if;
- if public.cgma_roster_review_target('10000000-0000-4000-8000-000000000005','00000000-0000-4000-8000-000000000005') then raise exception 'unpaid roster review bypass';end if;
+ if public.cgma_roster_review_target('10000000-0000-4000-8000-000000000005','00000000-0000-4000-8000-000000000005') or public.cgma_new_member_access_review_ready('10000000-0000-4000-8000-000000000005') then raise exception 'unpaid roster/access review bypass';end if;
  perform public.cgma_assembly_2026_confirm_new_member_fees((q->>'personId')::uuid,(q->>'version')::bigint,true,false);
- if public.cgma_roster_review_target('10000000-0000-4000-8000-000000000005','00000000-0000-4000-8000-000000000005') then raise exception 'partial payment bypass';end if;
+ if public.cgma_roster_review_target('10000000-0000-4000-8000-000000000005','00000000-0000-4000-8000-000000000005') or public.cgma_new_member_access_review_ready('10000000-0000-4000-8000-000000000005') then raise exception 'partial payment bypass';end if;
 end $$;
 reset role;
 set role service_role;
@@ -267,7 +267,7 @@ do $$declare q jsonb;begin
  q:=public.cgma_assembly_2026_special_queue()->0;
  if q->>'joiningFeeConfirmed'<>'true' or q->>'annualFeeConfirmed'<>'false' then raise exception 'partial receipt state';end if;
  perform public.cgma_assembly_2026_confirm_new_member_fees((q->>'personId')::uuid,(q->>'version')::bigint,false,true);
- if not public.cgma_roster_review_target('10000000-0000-4000-8000-000000000005','00000000-0000-4000-8000-000000000005') then raise exception 'verified fees denied';end if;
+ if not public.cgma_roster_review_target('10000000-0000-4000-8000-000000000005','00000000-0000-4000-8000-000000000005') or not public.cgma_new_member_access_review_ready('10000000-0000-4000-8000-000000000005') then raise exception 'verified fees denied';end if;
  if public.cgma_assembly_2026_special_queue()->0->>'status'<>'pending' then raise exception 'fees alone completed application';end if;
 end $$;
 reset role;
@@ -282,3 +282,12 @@ end $$;
 select 'CGMA_SAME_DAY_ATOMIC_CONVERSION_TEST_PASS';
 
 select 'CGMA_NEW_MEMBER_FEE_GATE_TEST_PASS';
+
+update private.cgma_assembly_2026_roster_release set enabled=false where id=1;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000005',false);
+do $$begin if public.cgma_new_member_access_review_ready('10000000-0000-4000-8000-000000000005') then raise exception 'self approval via access review';end if;end $$;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+do $$begin if public.cgma_new_member_access_review_ready('10000000-0000-4000-8000-000000000006') then raise exception 'missing receipt via paused release';end if;end $$;
+reset role;
+select 'CGMA_LEGACY_ACCESS_FEE_GATE_TEST_PASS';
