@@ -186,6 +186,12 @@ async function refreshSpecialQueue(){
  try{const result=await P.rpc('cgma_assembly_2026_special_queue',{},{auth:true});if(!Array.isArray(result))throw Error('invalid_response');specialQueue=result;}catch{specialQueue=null;specialQueueError=true;}
  finally{specialQueueLoading=false;render();}
 }
+function newMemberReceiptControls(q){
+ if(q.kind!=='same_day_member')return '';
+ if(q.joiningFeeConfirmed&&q.annualFeeConfirmed)return '<p>납부 확인 완료 · 별도 정회원 승인 대기</p>';
+ return '<form data-receipt-index="'+E(String(specialQueue.indexOf(q)))+'"><label class="check"><input type="checkbox" name="joining" '+(q.joiningFeeConfirmed?'checked disabled':'')+'> 가입비 50,000원 확인</label><label class="check"><input type="checkbox" name="annual" '+(q.annualFeeConfirmed?'checked disabled':'')+'> 2027년도 연회비 60,000원 확인</label><p class="hint">실제 입금 내역을 대조한 항목만 체크하세요. 가입 승인은 별도입니다.</p><button type="submit">확인 내역 기록</button></form>';
+}
+
 function specialQueuePanel(){
  return '<h3>대리 참여·당일 가입 확인 요청</h3><p class="hint">아래 요청은 참석 확정이 아닙니다. 실제 위임 또는 정회원 가입 완료 여부를 별도로 검증해야 합니다.</p><button id="specialQueueRefresh">확인 요청 목록 조회</button>'
  +(specialQueue===null?'':specialQueue.length?specialQueue.map(q=>'<p class="notice">'+E(specialType(q.kind))+' · '+E(q.store)+' · '+E(q.name)+' · '+E(q.phoneMasked)+' · 확인 대기</p>').join(''):'<p>확인 대기 요청이 없습니다.</p>');
@@ -236,7 +242,7 @@ function attendance(){const rev=s.published?.revision;if(rev==null)return '<h2>�
    +(a.approved&&!a.present?'<button data-action="checkin" data-person="'+E(person)+'">출석 확인(당일)</button>':'')
    +(a.present&&!a.paid?'<button data-action="gift_record" data-gift="'+GIFT+'" data-person="'+E(person)+'">기념품 전달 기록</button>':'')
    +'</div></details>').join(''):'<p>아직 참석 신청이 없습니다.</p>')
-  +(reviewAllowed&&rosterEnabled()?'<h3>신규 가입신청자 명단</h3><p class="hint">참석 확정 인원과 별도로 관리합니다. 비고: 신규신청자</p>'+(specialQueueError?'<p class="notice">신규 신청 목록 조회에 실패했습니다. 다시 확인해 주세요.</p>':specialQueue===null?'<p>신규 신청 목록 확인 중입니다.</p>':'')+'<button id="specialQueueRefresh">신규 신청 목록 조회</button>'+((specialQueue||[]).filter(q=>q.kind==='same_day_member').map(q=>'<p class="notice">'+E(q.store)+' · '+E(q.name)+' · '+E(q.phoneMasked)+'<br>비고: 신규신청자 · 가입비 '+(q.joiningFeeConfirmed?'확인':'미확인')+' · 연회비 '+(q.annualFeeConfirmed?'확인':'미확인')+'</p>').join('')):'')
+  +(reviewAllowed&&rosterEnabled()?'<h3>신규 가입신청자 명단</h3><p class="hint">참석 확정 인원과 별도로 관리합니다. 비고: 신규신청자</p>'+(specialQueueError?'<p class="notice">신규 신청 목록 조회에 실패했습니다. 다시 확인해 주세요.</p>':specialQueue===null?'<p>신규 신청 목록 확인 중입니다.</p>':'')+'<button id="specialQueueRefresh">신규 신청 목록 조회</button>'+((specialQueue||[]).filter(q=>q.kind==='same_day_member').map(q=>'<p class="notice">'+E(q.store)+' · '+E(q.name)+' · '+E(q.phoneMasked)+'<br>비고: 신규신청자 · 가입비 '+(q.joiningFeeConfirmed?'확인':'미확인')+' · 연회비 '+(q.annualFeeConfirmed?'확인':'미확인')+'</p>'+newMemberReceiptControls(q)).join('')):'')
   +'<p class="hint">전달 기록은 구매 기능이 아닙니다. 출석 확인은 총회 당일부터 가능합니다.</p>';
 }
 function publishTab(){const p=s.published;
@@ -299,6 +305,21 @@ function render(){
  if($('specialWithdraw'))$('specialWithdraw').onclick=()=>{if(confirm('확인 요청을 취소하시겠습니까?'))refreshSpecial('withdraw')};
  bind('specialForm',v=>refreshSpecial('submit',{kind:v.kind,storeId:v.storeId,name:v.name,phone:String(v.phone||'').replace(/[^0-9]/g,''),consent:v.consent==='on'}));
  if($('specialQueueRefresh'))$('specialQueueRefresh').onclick=()=>refreshSpecialQueue();
+ document.querySelectorAll('[data-receipt-index]').forEach(f=>f.onsubmit=async e=>{
+  e.preventDefault();const q=specialQueue?.[Number(f.dataset.receiptIndex)];
+  if(!reviewAllowed||!q||q.kind!=='same_day_member'||specialQueueLoading)return;
+  const v=new FormData(f),joining=v.get('joining')==='on',annual=v.get('annual')==='on';
+  if(!joining&&!annual)return;
+  if(!confirm('실제 납부 기록과 대조한 항목을 확인 상태로 기록하시겠습니까?'))return;
+  specialQueueLoading=true;f.querySelector('button').disabled=true;
+  try{
+   const result=await P.rpc('cgma_assembly_2026_confirm_new_member_fees',{p_person:q.personId,p_version:q.version,p_joining:joining,p_annual:annual},{auth:true});
+   if(result?.status!=='pending')throw Error('invalid_response');
+   $('message').textContent='확인 내역을 기록했습니다. 신규 신청 접수 상태는 유지됩니다.';
+  }catch{$('message').textContent='확인 내역을 기록하지 못했습니다.';}
+  finally{specialQueueLoading=false;await refreshSpecialQueue();}
+ });
+
  if(active==='참석관리'&&reviewAllowed&&rosterEnabled()&&specialQueue===null&&!specialQueueLoading&&!specialQueueError)refreshSpecialQueue();
  if($('materialsRefresh'))$('materialsRefresh').onclick=()=>refreshMaterials(true);
  if($('publishMaterials'))$('publishMaterials').onclick=()=>{if(confirm('현재 승인된 경과보고와 총회예산안을 정회원에게 별도 공개하시겠습니까?'))publishMaterials()};
