@@ -4,15 +4,16 @@ const P=window.CGMA_PROGRAMS, $=id=>document.getElementById(id), E=x=>P.esc(x);
 const won=x=>Number(x||0).toLocaleString('ko-KR')+'원';
 const DAY='2026년 12월 17일(목)';
 const GIFT='쓰레기봉투 50L 1묶음';
-let s=null,active='',busy=false,authenticated=false,roster=null,rosterBusy=false,reviewAllowed=false,reviewQueue=null,reviewBusy=false;
+let s=null,active='',busy=false,authenticated=false,roster=null,rosterBusy=false,reviewAllowed=false,reviewQueue=null,reviewBusy=false,materials=null,materialsBusy=false;
 const rosterEnabled=()=>s?.rosterParticipationVersion===1;
 const rosterPaused=()=>s?.rosterParticipationPaused===true;
 const signupTab='참여신청';
-const signupRequested=value=>value==='참가신청'?signupTab:value;
+const signupRequested=value=>value==='참가신청'?signupTab:value==='예산안'?'총회예산안':value;
 const officer=()=>s?.role==='officer';
 const chair=()=>officer()&&s.chair===true;
 // Officers work on the draft; everyone else only ever sees the chair-approved publication.
 const plan=()=>officer()?s.draft:s.published;
+const materialsPlan=()=>officer()?s.draft:(s.materialsAvailable===true&&materials?.status==='released'&&materials.publishedRevision===s.published?.revision?materials.materials:null);
 
 async function load(){
  $('content').textContent='';$('tabs').replaceChildren();
@@ -42,7 +43,7 @@ const draftBadge=()=>officer()?'<p class="badge">'+(s.published?'임원 화면 �
 const venueText=d=>E(d.venue)+(d.venueConfirmed?'':' (예정)');
 
 function basicPlan(){const d=plan();if(!d)return '<h2>기본계획</h2>'+notPublished;
- const rows=[['행사명',E(d.title)],['주제',E(d.theme||'함께 성장하는 상권, 함께 만들어가는 청계')],['일시',DAY+' 오후 3시~4시 (15:00~16:00, 60분)'],['장소',venueText(d)],['참석 대상',E(d.audience)],['예상 인원',E(d.count)+'명'],['참석 기념품','실제 참석자 1인 '+E(d.gift)],['식사',E(d.meal||'식사 제공 없음')],['예산',won(d.budgetTotal)+' (예산안 탭 참고)'],['참여 신청','통합 로그인 후 「참여신청」 탭에서 신청']];
+ const rows=[['행사명',E(d.title)],['주제',E(d.theme||'함께 성장하는 상권, 함께 만들어가는 청계')],['일시',DAY+' 오후 3시~4시 (15:00~16:00, 60분)'],['장소',venueText(d)],['참석 대상',E(d.audience)],['예상 인원',E(d.count)+'명'],['참석 기념품','실제 참석자 1인 '+E(d.gift)],['식사',E(d.meal||'식사 제공 없음')],...(officer()?[['예산',won(d.budgetTotal)+' (총회예산안 탭 참고)']]:[]),['참여 신청','통합 로그인 후 「참여신청」 탭에서 신청']];
  let html='<h2>기본계획</h2>'+draftBadge()+'<dl class="plan">'+rows.map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>').join('')+'</dl>';
  if(officer())html+='<details class="edit"><summary>기본계획 수정</summary><form id="planForm"><div class="fields">'
   +'<label>장소<input name="venue" maxlength="100" required value="'+E(s.draft.venue)+'"></label>'
@@ -59,7 +60,36 @@ function agendaTab(){const d=plan();if(!d)return '<h2>회의안건</h2>'+notPubl
   +E((s.draft.agenda||[]).filter(a=>typeof a==='object').map(a=>[a.time,a.kind,a.title,a.detail].join(' | ')).join('\n'))+'</textarea><button class="primary">작업본 저장</button></form></details>';
  return html;
 }
-function progressTab(){const d=plan();if(!d)return '<h2>경과보고</h2>'+notPublished;
+function materialsNotice(){
+ if(!s.published)return notPublished;
+ if(s.materialsAvailable!==true)return '<p class="notice">12월 17일 오후 3시 이후 회장 별도 승인으로 공개합니다.</p><button id="materialsRefresh">공개 상태 확인</button>';
+ if(!authenticated)return '<p>정회원 로그인 후 확인할 수 있습니다.</p><a class="action" href="'+E(P.loginUrl({selectProvider:true}))+'">통합 로그인</a>';
+ if(!materials)return '<p role="status">자료 열람 권한을 확인하고 있습니다.</p>';
+ return '<p class="notice">정회원 확인 또는 자료 공개 상태를 확인해 주세요.</p><button id="materialsRefresh">다시 확인</button>';
+}
+async function refreshMaterials(refreshPlan=false){
+ if(materialsBusy||officer())return;materialsBusy=true;materials=null;
+ try{
+  if(refreshPlan)s=await P.rpc('cgma_assembly_2026_read',{},{auth:authenticated});
+  if(authenticated&&s.materialsAvailable===true&&typeof P.assemblyMaterials==='function'){
+    const result=await P.assemblyMaterials();
+    materials=result.status==='released'&&result.publishedRevision!==s.published?.revision?{status:'withheld'}:result;
+  }else materials={status:'withheld'};
+ }catch{materials={status:'unavailable'};}
+ finally{materialsBusy=false;render();}
+}
+async function publishMaterials(){
+ if(busy||!chair()||s.materialsDue!==true||!s.published)return;
+ busy=true;
+ try{
+  const result=await P.rpc('cgma_assembly_materials_publish',{p_revision:s.published.revision,p_confirm:true},{auth:true});
+  if(result?.ok!==true)throw Error('not confirmed');
+  s=await P.rpc('cgma_assembly_2026_read',{},{auth:true});
+  render();$('message').textContent='별도 자료 공개를 승인했습니다.';
+ }catch{$('message').textContent='자료 공개를 승인하지 못했습니다. 회장 계정과 공개 시간을 확인해 주세요.';}
+ finally{busy=false;}
+}
+function progressTab(){const d=materialsPlan();if(!d)return '<h2>경과보고</h2>'+materialsNotice();
  const items=d.progress||[];
  let html='<h2>지난 1년간 경과보고</h2>'+draftBadge()+'<p class="hint">2025년 12월 ~ 2026년 11월 · 회의안건 3번 순서에서 보고합니다.</p>'
   +(items.length?'<ol class="progress">'+items.map(x=>{const todo=/확인필요/.test(x.detail||'');return '<li'+(todo?' class="todo"':'')+'><span class="period">'+E(x.period)+'</span><div><strong>'+E(x.title)+'</strong>'+(x.detail?'<p>'+E(x.detail)+'</p>':'')+'</div></li>';}).join('')+'</ol>':'<p>등록된 경과가 없습니다.</p>');
@@ -67,9 +97,9 @@ function progressTab(){const d=plan();if(!d)return '<h2>경과보고</h2>'+notPu
   +E(items.map(x=>[x.period,x.title,x.detail].join(' | ')).join('\n'))+'</textarea><button class="primary">작업본 저장</button></form></details>';
  return html;
 }
-function budgetTab(){const d=plan();if(!d)return '<h2>예산안</h2>'+notPublished;
+function budgetTab(){const d=materialsPlan();if(!d)return '<h2>총회예산안</h2>'+materialsNotice();
  const lines=d.budgetLines||[];
- let html='<h2>예산안</h2>'+draftBadge()+'<div class="table-wrap"><table class="budget"><thead><tr><th scope="col">항목</th><th scope="col">산출 근거</th><th scope="col">수량</th><th scope="col">단가</th><th scope="col">금액</th></tr></thead><tbody>'
+ let html='<h2>총회예산안</h2>'+draftBadge()+'<div class="table-wrap"><table class="budget"><thead><tr><th scope="col">항목</th><th scope="col">산출 근거</th><th scope="col">수량</th><th scope="col">단가</th><th scope="col">금액</th></tr></thead><tbody>'
   +lines.map(l=>'<tr><th scope="row">'+E(l.item)+'</th><td>'+E(l.basis)+'</td><td class="num">'+Number(l.qty).toLocaleString('ko-KR')+'</td><td class="num">'+won(l.unit)+'</td><td class="num">'+won(l.amount)+'</td><td class="calc">'+Number(l.qty).toLocaleString('ko-KR')+' × '+won(l.unit)+'</td></tr>').join('')
   +'</tbody><tfoot><tr><th scope="row" colspan="4">합계</th><td class="num"><strong>'+won(d.budgetTotal)+'</strong></td></tr></tfoot></table></div>'
   +'<ul class="budget-notes"><li>기념품(쓰레기봉투 50L 1묶음)은 실제 참석자에게만 전달하며, 미참석 인원분은 구매하지 않습니다.</li><li>1묶음 매수와 단가는 구매 시 확인합니다(확인필요).</li><li>식사는 제공하지 않습니다.</li><li>집행 내역은 상인회 회계 기준에 따라 정리합니다.</li></ul>';
@@ -168,8 +198,10 @@ function attendance(){const rev=s.published?.revision;if(rev==null)return '<h2>�
 function publishTab(){const p=s.published;
  return '<h2>공개관리</h2><p>공개와 공개 취소는 <strong>회장(최고관리자) 승인</strong>으로 진행합니다. 다른 임원의 추가 승인은 필요하지 않습니다.</p>'
   +'<p class="status">현재 상태: <strong>'+(p?'공개 중 (공개본 '+E(p.revision)+')':'공개 전')+'</strong></p>'
-  +(chair()?'<div class="actions"><button class="primary" id="publish">'+(p?'작업본으로 공개본 갱신':'회장 승인 · 회원에게 공개')+'</button>'+(p?'<button id="withdraw">공개 취소</button>':'')+'</div><p class="hint">공개하면 기본계획·회의안건·경과보고·예산안이 회원에게 보이고 참여신청이 열립니다. 기존 참여 신청은 유지됩니다. 회원 알림은 자동 발송하지 않습니다.</p>'
-   :'<p class="hint">회장 계정으로 로그인하면 공개 승인 버튼이 표시됩니다.</p>');
+  +(chair()?'<div class="actions"><button class="primary" id="publish">'+(p?'작업본으로 공개본 갱신':'회장 승인 · 회원에게 공개')+'</button>'+(p?'<button id="withdraw">공개 취소</button>':'')+'</div><p class="hint">공개하면 기본계획·회의안건이 보이고 참여신청이 열립니다. 경과보고와 총회예산안은 별도 승인합니다. 기존 참여 신청은 유지됩니다. 회원 알림은 자동 발송하지 않습니다.</p>'
+   :'<p class="hint">회장 계정으로 로그인하면 공개 승인 버튼이 표시됩니다.</p>')
+ +'<h3>당일 자료 공개</h3><p>12월 17일 오후 3시부터 정회원에게 별도 승인한 경과보고·총회예산안을 제공합니다.</p><p class="status">'+(s.materialsAvailable===true?'별도 자료 공개 완료':'별도 자료 공개 전')+'</p>'
+ +(chair()&&p&&s.materialsReleaseVersion===1?'<button id="publishMaterials" '+(s.materialsDue===true?'':'disabled')+'>회장 승인 · 당일 자료 공개</button>':'');
 }
 function parseRows(text,cols){return String(text).split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const v=l.split('|').map(x=>x.trim());while(v.length<cols)v.push('');return v;});}
 function draftPayload(extra){const d=s.draft;return {date:'2026-12-17',start:'15:00',end:'16:00',venue:d.venue,venueConfirmed:Boolean(d.venueConfirmed),gift:GIFT,count:Number(d.count),progress:(d.progress||[]).map(x=>({period:x.period,title:x.title,detail:x.detail})),agenda:(d.agenda||[]).filter(a=>typeof a==='object'),budgetLines:(d.budgetLines||[]).map(l=>({item:l.item,basis:l.basis,qty:String(l.qty),unit:String(l.unit)})),...extra};}
@@ -179,10 +211,10 @@ function render(){
  status.textContent=chair()?'회장(최고관리자)':officer()?'임원':s.role==='member'?(rosterEnabled()?'회원 계정':'정회원'):s.role==='guest'?'상권 관계자':s.role==='unverified'?'통합 신원 확인 필요':'로그인 전';$('account').append(status);
  if(!authenticated){const a=document.createElement('a');a.className='action';a.href=P.loginUrl({selectProvider:true});a.textContent='에코디 통합 로그인';$('account').append(a);}
  else{const b=document.createElement('button');b.textContent='로그아웃';b.onclick=async()=>{try{await P.signOut();location.reload()}catch{$('message').textContent='로그아웃 실패'}};$('account').append(b);}
- const sections={'기본계획':basicPlan,'회의안건':agendaTab,'경과보고':progressTab,'예산안':budgetTab,'참여신청':signup,...(officer()?{'참석관리':attendance,'공개관리':publishTab}:{}),...(reviewAllowed&&rosterEnabled()?{'정회원 확인 관리':rosterReviewTab}:{})};
+ const sections={'기본계획':basicPlan,'회의안건':agendaTab,'경과보고':progressTab,'총회예산안':budgetTab,'참여신청':signup,...(officer()?{'참석관리':attendance,'공개관리':publishTab}:{}),...(reviewAllowed&&rosterEnabled()?{'정회원 확인 관리':rosterReviewTab}:{})};
  if(!Object.hasOwn(sections,active)){const requested=signupRequested(new URL(location.href).searchParams.get('tab'));active=Object.hasOwn(sections,requested)?requested:'기본계획';}
  $('tabs').replaceChildren();$('tabs').dataset.count=String(Object.keys(sections).length);
- for(const name of Object.keys(sections)){const b=document.createElement('button');b.textContent=name;b.setAttribute('aria-pressed',String(active===name));b.onclick=()=>{active=name;if(name==='정회원 확인 관리')reviewQueue=null;const u=new URL(location.href);u.searchParams.set('tab',name);history.replaceState(history.state,'',u);$('message').textContent='';render()};$('tabs').append(b);}
+ for(const name of Object.keys(sections)){const b=document.createElement('button');b.textContent=name;b.setAttribute('aria-pressed',String(active===name));b.onclick=()=>{active=name;materials=null;if(name==='정회원 확인 관리')reviewQueue=null;const u=new URL(location.href);u.searchParams.set('tab',name);history.replaceState(history.state,'',u);$('message').textContent='';render()};$('tabs').append(b);}
  $('content').innerHTML=sections[active]();
  const bind=(id,fn)=>{const f=$(id);if(f)f.onsubmit=e=>{e.preventDefault();fn(Object.fromEntries(new FormData(f)));}};
  bind('planForm',v=>save('draft',draftPayload({venue:v.venue,count:Number(v.count),venueConfirmed:v.venueConfirmed==='on'})));
@@ -192,6 +224,9 @@ function render(){
  bind('rsvp',v=>{if(!rosterEnabled()&&!rosterPaused())save('rsvp',v,'참여 신청을 저장했습니다.')});
  bind('rosterClaim',v=>{if(v.consent==='on')refreshRoster({store:v.store,name:v.name,phone:v.phone})});
  bind('verifiedRsvp',v=>{if(rosterEnabled()&&roster?.status==='confirmed')save('rsvp_verified',v.choice==='불참'?{choice:v.choice}:{choice:v.choice,storeId:roster.profile.storeId,name:v.name,phone:v.phone,participationType:'self'},'참여 신청을 저장했습니다.')});
+ if($('materialsRefresh'))$('materialsRefresh').onclick=()=>refreshMaterials(true);
+ if($('publishMaterials'))$('publishMaterials').onclick=()=>{if(confirm('현재 승인된 경과보고와 총회예산안을 정회원에게 별도 공개하시겠습니까?'))publishMaterials()};
+ if((active==='경과보고'||active==='총회예산안')&&!officer()&&authenticated&&s.materialsAvailable===true&&!materials&&!materialsBusy)refreshMaterials();
  if($('reviewRefresh'))$('reviewRefresh').onclick=()=>refreshReview();
  document.querySelectorAll('[data-roster-review]').forEach(f=>f.onsubmit=e=>{e.preventDefault();const v=Object.fromEntries(new FormData(f));const x=reviewQueue?.items?.[Number(f.dataset.rosterReview)];if(x?.status==='candidate'&&v.attest==='on'&&['in_person','registered_contact'].includes(v.reviewMethod)){f.querySelector('button').disabled=true;refreshReview({personId:x.personId,storeId:x.storeId,version:x.version,reviewMethod:v.reviewMethod});}});
  if(active==='정회원 확인 관리'&&reviewAllowed&&!reviewQueue&&!reviewBusy)refreshReview();
