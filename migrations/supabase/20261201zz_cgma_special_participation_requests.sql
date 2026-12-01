@@ -20,6 +20,9 @@ alter table private.cgma_assembly_2026_special_requests add constraint cgma_asse
 alter table private.cgma_assembly_2026_special_requests add column if not exists joining_fee_confirmed_at timestamptz;
 alter table private.cgma_assembly_2026_special_requests add column if not exists annual_fee_confirmed_at timestamptz;
 alter table private.cgma_assembly_2026_special_requests add column if not exists fee_confirmed_by uuid;
+alter table private.cgma_assembly_2026_special_requests alter column store_id drop not null;
+alter table private.cgma_assembly_2026_special_requests add column if not exists requested_store_name text;
+alter table private.cgma_assembly_2026_special_requests add column if not exists assembly_requested boolean not null default true;
 alter table private.cgma_assembly_2026_special_requests enable row level security;
 revoke all on private.cgma_assembly_2026_special_requests from public,anon,authenticated,service_role;
 create or replace function private.cgma_assembly_special_open(p_at timestamptz)
@@ -38,7 +41,7 @@ begin
  if p_action='read' then
   select * into old from private.cgma_assembly_2026_special_requests where person_id=who;
   if not found then return jsonb_build_object('status','none');end if;
-  return jsonb_build_object('status',old.status,'version',old.version,'storeId',old.store_id,'kind',old.kind,'name',old.name,'phone',old.phone,'joiningFeeConfirmed',old.joining_fee_confirmed_at is not null,'annualFeeConfirmed',old.annual_fee_confirmed_at is not null);
+  return jsonb_build_object('status',old.status,'version',old.version,'storeId',old.store_id,'kind',old.kind,'name',old.name,'phone',old.phone,'joiningFeeConfirmed',old.joining_fee_confirmed_at is not null,'annualFeeConfirmed',old.annual_fee_confirmed_at is not null,'assemblyRequested',old.assembly_requested,'requestedStoreName',old.requested_store_name);
  end if;
  if p is null or jsonb_typeof(p) is distinct from 'object' or octet_length(p::text)>4096 then raise exception 'invalid_input';end if;
  select * into strict s from public.cgma_assembly_2026 where id=1 for update;
@@ -75,7 +78,7 @@ create or replace function public.cgma_assembly_2026_special_queue()
 returns jsonb language plpgsql security definer set search_path='' as $$
 begin
  if not public.cgma_roster_review_authority() then raise exception 'officer_required';end if;
- return coalesce((select jsonb_agg(jsonb_build_object('personId',q.person_id,'version',q.version,'kind',q.kind,'storeId',q.store_id,'store',st.name,'name',q.name,'phoneMasked',left(q.phone,3)||'****'||right(q.phone,4),'status',q.status,'note',case when q.kind='same_day_member' then '신규신청자' else '대리 참여' end,'joiningFeeConfirmed',q.joining_fee_confirmed_at is not null,'annualFeeConfirmed',q.annual_fee_confirmed_at is not null) order by q.updated_at desc) from (select * from private.cgma_assembly_2026_special_requests where status='pending' order by updated_at desc limit 100) q join public.stores st on st.id=q.store_id),'[]'::jsonb);
+ return coalesce((select jsonb_agg(jsonb_build_object('personId',q.person_id,'version',q.version,'kind',q.kind,'storeId',q.store_id,'store',coalesce(st.name,q.requested_store_name),'assemblyRequested',q.assembly_requested,'name',q.name,'phoneMasked',left(q.phone,3)||'****'||right(q.phone,4),'status',q.status,'note',case when q.kind='same_day_member' then '신규신청자' else '대리 참여' end,'joiningFeeConfirmed',q.joining_fee_confirmed_at is not null,'annualFeeConfirmed',q.annual_fee_confirmed_at is not null) order by q.updated_at desc) from (select * from private.cgma_assembly_2026_special_requests where status='pending' order by updated_at desc limit 100) q left join public.stores st on st.id=q.store_id),'[]'::jsonb);
 end $$;
 revoke all on function public.cgma_assembly_2026_special_queue() from public,anon,authenticated,service_role;
 grant execute on function public.cgma_assembly_2026_special_queue() to authenticated;
@@ -94,6 +97,7 @@ begin
  perform 1 from public.cgma_assembly_2026 where id=1 for update;
  select * into q from private.cgma_assembly_2026_special_requests where person_id=p_person for update;
  if not found or q.kind<>'same_day_member' or q.status<>'pending' or q.version<>p_version then raise exception 'stale_request';end if;
+ if q.store_id is null or not exists(select 1 from public.stores st where st.id=q.store_id and st.tenant_id='c1b26bcc-05f8-4392-b665-ec5c44008e91'::uuid and st.is_published) then raise exception 'store_confirmation_required';end if;
  if exists(select 1 from private.cgma_roster_reviewer_bindings where auth_user_id=auth.uid() and person_id=p_person) then raise exception 'self_review_denied';end if;
  if not exists(select 1 from public.login_identities li join public.people pe on pe.id=li.person_id and pe.status='active' where li.auth_user_id=q.auth_user_id and li.person_id=q.person_id and li.status='active') then raise exception 'identity_required';end if;
  update private.cgma_assembly_2026_special_requests set
@@ -160,9 +164,10 @@ begin
  end if;
  -- The same-day request and verified RSVP share the transaction and assembly row lock.
  if pending.person_id is not null and p_choice='참석' and pending.kind='same_day_member' then
-  update private.cgma_assembly_2026_special_requests set status='completed',version=version+1,updated_at=clock_timestamp() where person_id=p_person;
+  update private.cgma_assembly_2026_special_requests set status='completed',assembly_requested=true,version=version+1,updated_at=clock_timestamp() where person_id=p_person;
  elsif pending.person_id is not null and p_choice='불참' then
-  update private.cgma_assembly_2026_special_requests set status='withdrawn',version=version+1,updated_at=clock_timestamp() where person_id=p_person;
+  -- Declining the meeting does not cancel a membership application or its receipts.
+  update private.cgma_assembly_2026_special_requests set status=case when pending.kind='proxy' then 'withdrawn' else status end,assembly_requested=false,version=version+1,updated_at=clock_timestamp() where person_id=p_person;
  end if;
  update public.cgma_assembly_2026 set attendance=jsonb_set(s.attendance,array[p_person::text],rec,true),revision=s.revision+1 where id=1;
  return jsonb_build_object('ok',true);
@@ -206,11 +211,66 @@ returns boolean language sql stable security definer set search_path='' as $$
   where q.kind='same_day_member' and q.status in ('pending','completed')
    and q.joining_fee_confirmed_at is not null and q.annual_fee_confirmed_at is not null
    and q.fee_confirmed_by is not null
+   and exists(select 1 from public.stores st where st.id=q.store_id and st.tenant_id='c1b26bcc-05f8-4392-b665-ec5c44008e91'::uuid and st.is_published)
    and not exists(select 1 from private.cgma_roster_reviewer_bindings b where b.auth_user_id=auth.uid() and b.person_id=q.person_id)
  )
  end
 $$;
 revoke all on function public.cgma_new_member_access_review_ready(uuid) from public,anon,authenticated,service_role;
 grant execute on function public.cgma_new_member_access_review_ready(uuid) to authenticated;
+
+
+-- General /member intake and event intake share the same canonical applicant.
+-- No event date, agenda publication, payment flag or registry grant is needed to apply.
+create or replace function public.cgma_new_member_application(p_action text,p jsonb default '{}'::jsonb)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare u uuid:=auth.uid(); who uuid; q private.cgma_assembly_2026_special_requests%rowtype; shop uuid; n text; ph text; sn text; gate boolean;
+begin
+ if u is null then raise exception 'identity_required';end if;
+ select li.person_id into who from public.login_identities li join public.people pe on pe.id=li.person_id and pe.status='active' where li.auth_user_id=u and li.status='active';
+ if who is null then raise exception 'identity_required';end if;
+ select coalesce(enabled or cutover_started,false) into gate from private.cgma_assembly_2026_roster_release where id=1;
+ if gate is distinct from true then return jsonb_build_object('enabled',false);end if;
+ if p_action='read' then
+  select * into q from private.cgma_assembly_2026_special_requests where person_id=who;
+  return jsonb_build_object('enabled',true,'status',coalesce(q.status,'none'),'kind',q.kind,'storeId',q.store_id,'requestedStoreName',q.requested_store_name,'assemblyRequested',q.assembly_requested,'joiningFeeConfirmed',q.joining_fee_confirmed_at is not null,'annualFeeConfirmed',q.annual_fee_confirmed_at is not null);
+ end if;
+ if p_action<>'submit' or p is null or jsonb_typeof(p) is distinct from 'object' or octet_length(p::text)>4096 or p->'consent' is distinct from 'true'::jsonb then raise exception 'invalid_input';end if;
+ n:=btrim(coalesce(p->>'name',''));ph:=coalesce(p->>'phone','');sn:=btrim(coalesce(p->>'storeName',''));
+ if char_length(n) not between 1 and 100 or ph !~ '^0[0-9]{8,10}$' or char_length(sn) not between 1 and 160 then raise exception 'invalid_input';end if;
+ perform 1 from public.cgma_assembly_2026 where id=1 for update;
+ select * into q from private.cgma_assembly_2026_special_requests where person_id=who for update;
+ if found then
+  if q.kind<>'same_day_member' or q.status='withdrawn' then raise exception 'existing_request_review_required';end if;
+  if q.name<>n or q.phone<>ph or (q.requested_store_name is distinct from sn and not exists(select 1 from public.stores st where st.id=q.store_id and st.name=sn)) then raise exception 'existing_request_review_required';end if;
+  return jsonb_build_object('enabled',true,'status',q.status,'alreadyPending',true);
+ end if;
+ -- Resolve only a unique, exact published CGMA store; otherwise retain the proposed name.
+ select case when count(*)=1 then (array_agg(st.id))[1] else null end into shop
+ from public.stores st where st.tenant_id='c1b26bcc-05f8-4392-b665-ec5c44008e91'::uuid and st.is_published and st.name=sn;
+ insert into private.cgma_assembly_2026_special_requests(person_id,auth_user_id,store_id,kind,name,phone,published_revision,requested_store_name,assembly_requested)
+ values(who,u,shop,'same_day_member',n,ph,0,sn,false);
+ return jsonb_build_object('enabled',true,'status','pending');
+end $$;
+revoke all on function public.cgma_new_member_application(text,jsonb) from public,anon,authenticated,service_role;
+grant execute on function public.cgma_new_member_application(text,jsonb) to authenticated;
+-- Officer links an independently verified, already published CGMA store.
+-- No store creation, publication, financial transaction or access grant occurs.
+create or replace function public.cgma_new_member_resolve_store(p_person uuid,p_version bigint,p_store uuid)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare q private.cgma_assembly_2026_special_requests%rowtype;
+begin
+ if not public.cgma_roster_review_authority() then raise exception 'officer_required';end if;
+ perform 1 from public.cgma_assembly_2026 where id=1 for update;
+ select * into q from private.cgma_assembly_2026_special_requests where person_id=p_person for update;
+ if not found or q.kind<>'same_day_member' or q.status<>'pending' or q.version is distinct from p_version or q.store_id is not null then raise exception 'stale_request';end if;
+ if exists(select 1 from private.cgma_roster_reviewer_bindings b where b.auth_user_id=auth.uid() and b.person_id=p_person) then raise exception 'self_review_denied';end if;
+ if not exists(select 1 from public.stores st where st.id=p_store and st.tenant_id='c1b26bcc-05f8-4392-b665-ec5c44008e91'::uuid and st.is_published) then raise exception 'store_not_eligible';end if;
+ update private.cgma_assembly_2026_special_requests set store_id=p_store,version=version+1,updated_at=clock_timestamp() where person_id=p_person;
+ insert into public.cgma_admin_audit(actor,actor_kind,subject,subject_id,action,changes) values(auth.uid(),'site_admin','cgma_membership',p_person::text,'resolve_new_member_store',jsonb_build_object('storeId',p_store));
+ return jsonb_build_object('status','pending');
+end $$;
+revoke all on function public.cgma_new_member_resolve_store(uuid,bigint,uuid) from public,anon,authenticated,service_role;
+grant execute on function public.cgma_new_member_resolve_store(uuid,bigint,uuid) to authenticated;
 
 commit;
