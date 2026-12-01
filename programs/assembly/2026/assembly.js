@@ -28,9 +28,11 @@ async function load(){
 async function save(action,p,done){
  if(busy)return;busy=true;const old=s;document.querySelectorAll('#content button').forEach(b=>b.disabled=true);
  try{
-  const next=await P.rpc('cgma_assembly_2026_write',{p_action:action,p:{...p,revision:old.revision,publishedRevision:old.published?.revision}},{auth:true});
+  const next=action==='rsvp_verified'
+   ? (await P.verifiedRsvp({...p,publishedRevision:old.published?.revision}),await P.rpc('cgma_assembly_2026_read',{},{auth:true}))
+   : await P.rpc('cgma_assembly_2026_write',{p_action:action,p:{...p,revision:old.revision,publishedRevision:old.published?.revision}},{auth:true});
   if(!next?.role)throw Error('invalid_response');s=next;render();$('message').textContent=done||'저장했습니다.';
- }catch{$('message').textContent='저장하지 못했습니다. 로그인 권한과 최신 상태를 확인한 뒤 다시 시도해 주세요.';}
+ }catch(e){$('message').textContent=({store_already_registered:'이미 해당 상가의 참여신청이 있습니다. 임원에게 확인해 주세요.',verification_required:'정회원 확인 상태가 변경되었습니다. 다시 확인해 주세요.',stale_revision:'공개 계획이 변경되었습니다. 새로고침 후 다시 신청해 주세요.',attendance_locked:'이미 출석 또는 기념품 기록이 있어 신청을 수정할 수 없습니다.',invalid_input:'신청정보를 확인해 주세요.',identity_required:'통합 로그인 신원을 다시 확인해 주세요.'})[e?.code]||'저장하지 못했습니다. 로그인 권한과 최신 상태를 확인한 뒤 다시 시도해 주세요.';}
  finally{busy=false;document.querySelectorAll('#content button').forEach(b=>b.disabled=false);}
 }
 const notPublished='<p class="notice">총회 계획을 회장 승인 후 공개합니다. 공개되면 이곳에서 확인할 수 있습니다.</p>';
