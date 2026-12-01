@@ -192,4 +192,25 @@ begin
 end $$;
 revoke all on function public.cgma_assembly_materials_member(uuid,uuid,timestamptz) from public,anon,authenticated,service_role;
 grant execute on function public.cgma_assembly_materials_member(uuid,uuid,timestamptz) to service_role;
+
+-- Gate the separate legacy access approval endpoint for this event's new members.
+-- Before cutover no existing approval flow is modified. After cutover the API
+-- must check the real receipt record; the absence of a record is not proof.
+create or replace function public.cgma_new_member_access_review_ready(p_target_user uuid)
+returns boolean language sql stable security definer set search_path='' as $$
+ select case when not coalesce((select enabled or cutover_started from private.cgma_assembly_2026_roster_release where id=1),true) then true
+ else public.cgma_roster_review_authority() and exists(
+  select 1 from private.cgma_assembly_2026_special_requests q
+  join public.login_identities li on li.person_id=q.person_id and li.auth_user_id=p_target_user and li.status='active'
+  join public.people pe on pe.id=q.person_id and pe.status='active'
+  where q.kind='same_day_member' and q.status in ('pending','completed')
+   and q.joining_fee_confirmed_at is not null and q.annual_fee_confirmed_at is not null
+   and q.fee_confirmed_by is not null
+   and not exists(select 1 from private.cgma_roster_reviewer_bindings b where b.auth_user_id=auth.uid() and b.person_id=q.person_id)
+ )
+ end
+$$;
+revoke all on function public.cgma_new_member_access_review_ready(uuid) from public,anon,authenticated,service_role;
+grant execute on function public.cgma_new_member_access_review_ready(uuid) to authenticated;
+
 commit;
