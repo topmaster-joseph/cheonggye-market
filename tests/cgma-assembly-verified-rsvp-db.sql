@@ -207,3 +207,43 @@ end $$;
 reset role;
 do $$begin if exists(select 1 from before_special_requests b,public.cgma_assembly_2026 s where b.attendance is distinct from s.attendance or b.revision<>s.revision) then raise exception 'pending request mutated attendance';end if;end $$;
 select 'CGMA_SPECIAL_REQUEST_PENDING_TEST_PASS';
+
+-- Same-day applicant can only become confirmed after the trusted member broker
+-- rechecks the approved roster. Pending proxy cannot turn into self RSVP.
+update private.cgma_assembly_2026_special_requests set updated_at=clock_timestamp()-interval '1 minute' where person_id='00000000-0000-4000-8000-000000000005';
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000005',false);
+do $$declare r jsonb;begin
+ r:=public.cgma_assembly_2026_special_request('read');
+ perform public.cgma_assembly_2026_special_request('submit',jsonb_build_object('kind','proxy','storeId','30000000-0000-4000-8000-000000000002','name','fixture','phone','01000001234','consent',true,'version',r->'version','publishedRevision',current_setting('fixture.pubrev')::bigint));
+end $$;
+reset role;
+set role service_role;
+do $$begin
+ begin perform public.cgma_assembly_2026_verified_rsvp('10000000-0000-4000-8000-000000000005','00000000-0000-4000-8000-000000000005','참석','30000000-0000-4000-8000-000000000002','fixture','01000001234',current_setting('fixture.pubrev')::bigint,clock_timestamp());raise exception 'UNEXPECTED_SUCCESS';exception when others then if sqlerrm<>'pending_proxy_request' then raise;end if;end;
+end $$;
+reset role;
+update private.cgma_assembly_2026_special_requests set updated_at=clock_timestamp()-interval '1 minute' where person_id='00000000-0000-4000-8000-000000000005';
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000005',false);
+do $$declare r jsonb;begin
+ r:=public.cgma_assembly_2026_special_request('read');
+ perform public.cgma_assembly_2026_special_request('submit',jsonb_build_object('kind','same_day_member','storeId','30000000-0000-4000-8000-000000000002','name','fixture','phone','01000001234','consent',true,'version',r->'version','publishedRevision',current_setting('fixture.pubrev')::bigint));
+end $$;
+reset role;
+set role service_role;
+do $$declare u uuid:='10000000-0000-4000-8000-000000000005'; p uuid:='00000000-0000-4000-8000-000000000005'; rev bigint:=current_setting('fixture.pubrev')::bigint; shop uuid:='30000000-0000-4000-8000-000000000002';begin
+ begin perform public.cgma_assembly_2026_verified_rsvp(u,p,'참석','30000000-0000-4000-8000-000000000001','fixture','01000001234',rev,clock_timestamp());raise exception 'UNEXPECTED_SUCCESS';exception when others then if sqlerrm<>'special_request_store_mismatch' then raise;end if;end;
+ begin perform public.cgma_assembly_2026_verified_rsvp(u,p,'참석',shop,'fixture','01000001234',rev,clock_timestamp()-interval '30 seconds');raise exception 'UNEXPECTED_SUCCESS';exception when others then if sqlerrm<>'roster_verification_stale' then raise;end if;end;
+end $$;
+reset role;
+do $$begin if (select status from private.cgma_assembly_2026_special_requests where person_id='00000000-0000-4000-8000-000000000005')<>'pending' then raise exception 'invalid verification changed pending';end if;end $$;
+set role service_role;
+select public.cgma_assembly_2026_verified_rsvp('10000000-0000-4000-8000-000000000005','00000000-0000-4000-8000-000000000005','참석','30000000-0000-4000-8000-000000000002','fixture','01000001234',current_setting('fixture.pubrev')::bigint,clock_timestamp());
+reset role;
+do $$declare rec jsonb;begin
+ if (select status from private.cgma_assembly_2026_special_requests where person_id='00000000-0000-4000-8000-000000000005')<>'completed' then raise exception 'same-day request not completed';end if;
+ select attendance->'00000000-0000-4000-8000-000000000005' into rec from public.cgma_assembly_2026 where id=1;
+ if rec->>'choice'<>'참석' or rec->>'rosterVerified'<>'true' or rec->>'present'<>'false' or rec->>'paid'<>'false' then raise exception 'incorrect completed RSVP';end if;
+end $$;
+select 'CGMA_SAME_DAY_ATOMIC_CONVERSION_TEST_PASS';
