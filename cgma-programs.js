@@ -35,7 +35,7 @@ const authReady=(async()=>{
     const {data,error}=await sb.auth.verifyOtp({token_hash:tokenHash,type:hash.get('ekodi_type')||'email'});
     if(error||!data?.session?.access_token)throw new Error('invalid_auth_handoff');
   }catch{
-    authReturnError='통합 로그인 연결이 완료되지 않았습니다. Google 로그인을 다시 시도해 주세요.';
+    authReturnError='통합 로그인 연결이 완료되지 않았습니다. 통합 로그인을 다시 시도해 주세요.';
   }
 })();
 
@@ -91,15 +91,40 @@ async function isAdmin(){
   adminCheck=adminCheck||rpc('cgma_is_site_admin',{},{auth:true}).then(v=>v===true).catch(()=>false);
   return adminCheck;
 }
-function loginUrl(){
+function loginUrl({selectProvider=false}={}){
   const back=new URL(location.href);
   if(back.hash==='#manage'){
     // The auth hub overwrites the hash; keep the intended view in the URL query.
     back.hash='';
     back.searchParams.set(RETURN_KEY,'manage');
   }else if(back.hash.startsWith('#ekodi_token='))back.hash='';
-  return 'https://ekodi.kr/auth/?site=cgma&direct=1&return_to='+encodeURIComponent(back.href);
+  return 'https://ekodi.kr/auth/?site=cgma'+(selectProvider?'':'&direct=1')+'&return_to='+encodeURIComponent(back.href);
 }
+// Assembly-specific self-service uses the existing refreshed EKODI session.
+async function rosterSelf(input){
+  if(location.origin!=='https://ekodi.kr')return {status:'unavailable'};
+  const t=await sessionToken();if(!t)return {status:'identity_required'};
+  const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),12000);
+  const method=input===undefined?'GET':'POST';
+  try{
+    const headers={authorization:'Bearer '+t};
+    if(method==='POST')headers['content-type']='application/json';
+    const res=await fetch('/api/control/storage/google/cheonggye-members/self',{
+      method,headers,cache:'no-store',credentials:'same-origin',signal:ctrl.signal,
+      ...(method==='POST'?{body:JSON.stringify({store:input.store,name:input.name,phone:input.phone})}:{})
+    });
+    const data=await res.json().catch(()=>null);
+    const expected={confirmed:200,verification_required:200,review_pending:method==='POST'?202:200,identity_required:401,invalid_input:400,already_linked:409,retry_later:429,unavailable:503};
+    if(!data||res.status!==expected[data.status])return {status:'unavailable'};
+    if(data.status==='confirmed'){
+      const p=data.profile;
+      if(method!=='GET'||!p||!['storeId','store','name','phone'].every(k=>typeof p[k]==='string'&&p[k].length))return {status:'unavailable'};
+      return {status:'confirmed',profile:{storeId:p.storeId,store:p.store,name:p.name,phone:p.phone}};
+    }
+    return {status:data.status};
+  }catch{return {status:'unavailable'}}finally{clearTimeout(timer)}
+}
+
 // Shared Google-auth status for the public education registration header.
 // Only the Supabase Auth service can confirm a signed-in user; tokens alone do not
 // grant any education roster or CGMA administration rights.
@@ -310,7 +335,7 @@ async function hub(el){
   if(location.hash==='#manage')bar.scrollIntoView({block:'start'});
 }
 
-window.CGMA_PROGRAMS=Object.freeze({rpc,token,isAdmin,loginUrl,currentUser,signOut,whenAuthReady:()=>authReady,authError:()=>authReturnError,route,esc});
+window.CGMA_PROGRAMS=Object.freeze({rpc,token,isAdmin,loginUrl,rosterSelf,currentUser,signOut,whenAuthReady:()=>authReady,authError:()=>authReturnError,route,esc});
 function boot(){
   expireStatic();
   const strip=document.getElementById('cgmaProgramsStrip');if(strip)homeStrip(strip);
