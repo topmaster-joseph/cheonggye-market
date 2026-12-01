@@ -12,6 +12,7 @@ on:
       - 'tests/cgma-assembly-verified-rsvp-db.sql'
       - 'migrations/supabase/20261201_cgma_roster_reviewer_authority.sql'
       - 'migrations/supabase/20261201z_cgma_assembly_materials_release.sql'
+      - 'migrations/supabase/20261201zz_cgma_special_participation_requests.sql'
       - 'programs/assembly/2026/**'
       - '.github/workflows/cgma-assembly-isolated-db.yml'
 permissions:
