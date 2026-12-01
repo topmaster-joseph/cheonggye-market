@@ -52,3 +52,12 @@ test('ordinary member intake shares the new application record and remains pendi
  assert.match(js,/q\.assemblyRequested!==false/);
  assert.match(js,/cgma_new_member_resolve_store/);
 });
+
+test('new applicant screen requires active account, both receipts and matching fresh roster link',()=>{
+ const member=read('./member.js');
+ assert.match(member,/const newApplicant=sharedJoin\.enabled&&sharedJoin\.kind==='same_day_member'/);
+ assert.match(member,/access\.status==='active'&&\['pending','completed'\]\.includes\(sharedJoin\.status\)&&sharedJoin\.joiningFeeConfirmed===true&&sharedJoin\.annualFeeConfirmed===true/);
+ assert.match(member,/proof\?\.status==='confirmed'&&proof\.profile\?\.storeId===sharedJoin\.storeId/);
+ assert.match(member,/if\(confirmed\)\{await authorizedUI\(\);return;\}/);
+ assert.match(member,/정회원 명부 및 관리자 승인 확인 대기/);
+});
