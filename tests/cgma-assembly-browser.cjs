@@ -16,7 +16,7 @@ const fixtures={
  member:{role:'member',published,attendance:{choice:'참석',approved:true,revision:3}},
  anonymous:{role:'anonymous',published:null}
 };
-function fixtureBootstrap(data,role,roster){window.__rosterFixtureCalls=[];window.__reviewFixtureCalls=[];window.CGMA_PROGRAMS={esc:v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),whenAuthReady:async()=>{},currentUser:async()=>role==='anonymous'?null:{id:'fixture'},rpc:async fn=>{if(fn!=='cgma_assembly_2026_read')throw Error('writes disabled in fixture');return data;},route:v=>v,loginUrl:()=>'/test-login',rosterSelf:async input=>{window.__rosterFixtureCalls.push(input===undefined?'read':'claim');return input===undefined?roster:{status:'review_pending'};},assemblyMaterials:async()=>data.fixtureMaterials||{status:'withheld'},rosterReviewAuthority:async()=>data.fixtureReviewer===true,rosterReview:async input=>{window.__reviewFixtureCalls.push(input||'queue');if(input)return {status:'confirmed'};return {status:'review_queue',items:window.__reviewFixtureCalls.some(x=>x!=='queue')?[]:data.fixtureReviewItems||[]};}};}
+function fixtureBootstrap(data,role,roster){window.__rosterFixtureCalls=[];window.__reviewFixtureCalls=[];window.CGMA_PROGRAMS={esc:v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),whenAuthReady:async()=>{},currentUser:async()=>role==='anonymous'?null:{id:'fixture'},rpc:async(fn,args)=>{if(fn==='cgma_assembly_2026_read')return data;if(data.fixtureSpecial&&fn==='cgma_assembly_2026_special_request'){const a=args.p_action;if(a==='stores')return [{id:'fixture-shop',name:'시험 상가'}];if(a==='read')return window.__specialRequest||{status:'none'};if(a==='submit'){window.__specialRequest={...args.p,status:'pending',version:1};return {status:'pending'};}if(a==='withdraw'){window.__specialRequest={...window.__specialRequest,status:'withdrawn',version:2};return {status:'withdrawn'};}}throw Error('writes disabled in fixture');},route:v=>v,loginUrl:()=>'/test-login',rosterSelf:async input=>{window.__rosterFixtureCalls.push(input===undefined?'read':'claim');return input===undefined?roster:{status:'review_pending'};},assemblyMaterials:async()=>data.fixtureMaterials||{status:'withheld'},rosterReviewAuthority:async()=>data.fixtureReviewer===true,rosterReview:async input=>{window.__reviewFixtureCalls.push(input||'queue');if(input)return {status:'confirmed'};return {status:'review_queue',items:window.__reviewFixtureCalls.some(x=>x!=='queue')?[]:data.fixtureReviewItems||[]};}};}
 const server=createServer((req,res)=>{
  try{let p=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
  if(p.endsWith('/'))p+='index.html';
@@ -163,6 +163,41 @@ const server=createServer((req,res)=>{
    }else{assert.deepEqual(await page.evaluate(()=>window.__reviewFixtureCalls),[]);}
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+' reviewer overflow');
    assert.deepEqual(errors,[]);await page.close();console.log('ROSTER_REVIEW_UI_PASS',width,allowed);
+  }
+ }
+ // Special request submissions are isolated fixtures, not actual attendance writes.
+ for(const width of [320,1280]){
+  for(const kind of ['proxy','same_day_member']){
+   const page=await browser.newPage({viewport:{width,height:800}});
+   const errors=[];page.on('pageerror',e=>errors.push(e.message));
+   await page.route('**/*',async route=>{
+    const u=new URL(route.request().url());if(u.origin!==origin)return route.abort();
+    if(u.pathname==='/cgma-programs.js'){
+     const data={role:'member',published,attendance:null,rosterParticipationVersion:1,fixtureSpecial:true};
+     return route.fulfill({contentType:'application/javascript',body:'('+fixtureBootstrap.toString()+')('+JSON.stringify(data)+',"member",{status:"verification_required"});'});
+    }
+    return route.continue();
+   });
+   await page.goto(origin+'/programs/assembly/2026/?tab='+encodeURIComponent('참여신청'));
+   await page.locator('#rosterClaim').waitFor();
+   await page.locator('#specialOpen').click();
+   const form=page.locator('#specialForm');await form.waitFor();
+   await form.locator('select[name=kind]').selectOption(kind);
+   await form.locator('select[name=storeId]').selectOption('fixture-shop');
+   await form.locator('input[name=name]').fill('시험 참여자');
+   await form.locator('input[name=phone]').fill('010-0000-1234');
+   await form.locator('input[name=consent]').check();
+   await form.getByRole('button',{name:'확인 요청 접수'}).click();
+   await page.locator('#specialWithdraw').waitFor();
+   assert.equal(await page.evaluate(()=>window.__specialRequest.status),'pending');
+   assert.equal(await page.evaluate(()=>window.__specialRequest.kind),kind);
+   assert.equal(await page.locator('#verifiedRsvp').count(),0);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+   page.once('dialog',dialog=>dialog.accept());
+   await page.locator('#specialWithdraw').click();
+   await page.locator('#specialWithdraw').waitFor({state:'detached'});
+   assert.equal(await page.evaluate(()=>window.__specialRequest.status),'withdrawn');
+   assert.deepEqual(errors,[]);await page.close();console.log('SPECIAL_REQUEST_UI_PASS',width,kind);
   }
  }
  // Materials remain separate from even a mistakenly full legacy public payload.
