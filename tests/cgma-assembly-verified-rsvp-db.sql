@@ -1,0 +1,65 @@
+-- Synthetic, disposable database only; test prior lifecycle first.
+\set ON_ERROR_STOP on
+\ir cgma-assembly-progress-db.sql
+do $$begin if not exists(select 1 from pg_roles where rolname='service_role') then create role service_role nologin; end if;end $$;
+create table public.stores(id uuid primary key,tenant_id uuid not null,name text not null,is_published boolean not null);
+insert into public.stores values
+ ('30000000-0000-4000-8000-000000000001','c1b26bcc-05f8-4392-b665-ec5c44008e91','fixture shop 1',true),
+ ('30000000-0000-4000-8000-000000000002','c1b26bcc-05f8-4392-b665-ec5c44008e91','fixture shop 2',true),
+ ('30000000-0000-4000-8000-000000000003','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','wrong tenant',true);
+-- Restore the fixture date only; preserve the existing checked-in/paid record.
+update public.cgma_assembly_2026 set published=jsonb_set(published,'{date}','"2026-12-17"');
+create temporary table before_migration as select revision,attendance,published,draft from public.cgma_assembly_2026 where id=1;
+\ir ../migrations/supabase/20261201_cgma_assembly_verified_rsvp.sql
+\ir ../migrations/supabase/20261201_cgma_assembly_verified_rsvp.sql
+do $$begin
+ if exists(select 1 from public.cgma_assembly_2026 s,before_migration b where s.attendance is distinct from b.attendance or s.revision<>b.revision or s.published is distinct from b.published or s.draft is distinct from b.draft) then raise exception 'migration mutated assembly';end if;
+ if has_function_privilege('authenticated','public.cgma_assembly_2026_verified_rsvp(uuid,uuid,text,uuid,text,text,bigint,timestamptz)','execute') or has_function_privilege('anon','public.cgma_assembly_2026_verified_rsvp(uuid,uuid,text,uuid,text,text,bigint,timestamptz)','execute') then raise exception 'public privilege leak';end if;
+end $$;
+select (published->>'revision')::bigint as pubrev from public.cgma_assembly_2026 where id=1 \gset
+select set_config('fixture.pubrev',:'pubrev',false);
+set role service_role;
+do $$begin
+ begin perform public.cgma_assembly_2026_verified_rsvp('10000000-0000-4000-8000-000000000005','00000000-0000-4000-8000-000000000005','참석','30000000-0000-4000-8000-000000000001','fixture name','01000001234',current_setting('fixture.pubrev')::bigint,clock_timestamp());raise exception 'UNEXPECTED_SUCCESS';exception when others then if sqlerrm<>'verified_rsvp_unavailable' then raise;end if;end;
+end $$;
+reset role;
+-- Synthetic enable, never executed against hosted data.
+update private.cgma_assembly_2026_roster_release set enabled=true where id=1;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000005',false);
+do $$declare r jsonb;begin
+ r:=public.cgma_assembly_2026_read();
+ if r->>'rosterParticipationVersion'<>'1' then raise exception 'gate not exposed';end if;
+ begin perform public.cgma_assembly_2026_write('rsvp',jsonb_build_object('choice','참석','publishedRevision',r->'published'->'revision'));raise exception 'UNEXPECTED_SUCCESS';exception when others then if sqlerrm<>'verified_rsvp_required' then raise;end if;end;
+end $$;
+reset role;
+set role service_role;
+do $$declare rev bigint:=current_setting('fixture.pubrev')::bigint; u uuid:='10000000-0000-4000-8000-000000000005'; who uuid:='00000000-0000-4000-8000-000000000005'; shop uuid:='30000000-0000-4000-8000-000000000001';begin
+ begin perform public.cgma_assembly_2026_verified_rsvp(u,'00000000-0000-4000-8000-000000000006','참석',shop,'fixture name','01000001234',rev,clock_timestamp());raise exception 'UNEXPECTED_SUCCESS';exception when others then if sqlerrm<>'identity_required' then raise;end if;end;
+ begin perform public.cgma_assembly_2026_verified_rsvp(u,who,'참석',shop,'fixture name','01000001234',rev-1,clock_timestamp());raise exception 'UNEXPECTED_SUCCESS';exception when others then if sqlerrm<>'stale_revision' then raise;end if;end;
+ begin perform public.cgma_assembly_2026_verified_rsvp(u,who,'참석',shop,'fixture name','01000001234',rev,clock_timestamp()-interval '30 seconds');raise exception 'UNEXPECTED_SUCCESS';exception when others then if sqlerrm<>'roster_verification_stale' then raise;end if;end;
+ begin perform public.cgma_assembly_2026_verified_rsvp(u,who,'참석','30000000-0000-4000-8000-000000000003','fixture name','01000001234',rev,clock_timestamp());raise exception 'UNEXPECTED_SUCCESS';exception when others then if sqlerrm<>'store_not_eligible' then raise;end if;end;
+ perform public.cgma_assembly_2026_verified_rsvp(u,who,'참석',shop,'fixture name','01000001234',rev,clock_timestamp());
+ begin perform public.cgma_assembly_2026_verified_rsvp('10000000-0000-4000-8000-000000000006','00000000-0000-4000-8000-000000000006','참석',shop,'fixture other','01000005678',rev,clock_timestamp());raise exception 'UNEXPECTED_SUCCESS';exception when others then if sqlerrm<>'store_already_registered' then raise;end if;end;
+ begin perform public.cgma_assembly_2026_verified_rsvp('10000000-0000-4000-8000-000000000007','00000000-0000-4000-8000-000000000003','불참',null,null,null,rev,null);raise exception 'UNEXPECTED_SUCCESS';exception when others then if sqlerrm<>'attendance_locked' then raise;end if;end;
+end $$;
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000005',false);
+do $$declare r jsonb;begin r:=public.cgma_assembly_2026_read();if r->'attendance'->>'phone'<>'01000001234' or r->'attendance'->>'store'<>'fixture shop 1' or r->'attendance'->>'rosterVerified'<>'true' then raise exception 'self prefill failed';end if;end $$;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+do $$declare r jsonb;begin r:=public.cgma_assembly_2026_read();if r->'attendance'->'00000000-0000-4000-8000-000000000005'->>'phone'<>'010****1234' then raise exception 'officer phone unmasked';end if;end $$;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000006',false);
+do $$declare r jsonb;begin r:=public.cgma_assembly_2026_read();if r->'attendance' is distinct from 'null'::jsonb or r?'ownAttendance' then raise exception 'other member disclosure';end if;end $$;
+reset role;
+set role service_role;
+do $$declare rev bigint:=current_setting('fixture.pubrev')::bigint;begin
+ perform public.cgma_assembly_2026_verified_rsvp('10000000-0000-4000-8000-000000000005','00000000-0000-4000-8000-000000000005','불참',null,null,null,rev,null);
+ perform public.cgma_assembly_2026_verified_rsvp('10000000-0000-4000-8000-000000000006','00000000-0000-4000-8000-000000000006','참석','30000000-0000-4000-8000-000000000001','fixture other','01000005678',rev,clock_timestamp());
+end $$;
+reset role;
+do $$declare s jsonb;begin select attendance into s from public.cgma_assembly_2026 where id=1;
+ if s->'00000000-0000-4000-8000-000000000005'?'phone' or s->'00000000-0000-4000-8000-000000000005'?'storeId' then raise exception 'decline retained unnecessary contact';end if;
+ if s->'00000000-0000-4000-8000-000000000003'->>'paid'<>'true' then raise exception 'existing gift lost';end if;
+end $$;
+select 'CGMA_VERIFIED_RSVP_DB_TEST_PASS';
