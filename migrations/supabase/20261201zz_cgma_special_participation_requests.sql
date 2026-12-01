@@ -28,7 +28,7 @@ begin
  who:=(c->>'person')::uuid;
  if not exists(select 1 from public.login_identities li join public.people pe on pe.id=li.person_id where li.auth_user_id=u and li.person_id=who and li.status='active' and pe.status='active') then raise exception 'identity_required';end if;
  if p_action='stores' then
-  return coalesce((select jsonb_agg(jsonb_build_object('id',id,'name',name) order by name,id) from (select id,name from public.stores where tenant_id='c1b26bcc-05f8-4392-b665-ec5c44008e91'::uuid and is_published order by name,id limit 500) shops),'[]'::jsonb);
+  return coalesce((select jsonb_agg(jsonb_build_object('id',shops.id,'name',shops.name) order by shops.name,shops.id) from (select st.id,st.name from public.stores st where st.tenant_id='c1b26bcc-05f8-4392-b665-ec5c44008e91'::uuid and st.is_published order by st.name,st.id limit 500) shops),'[]'::jsonb);
  end if;
  if p_action='read' then
   select * into old from private.cgma_assembly_2026_special_requests where person_id=who;
