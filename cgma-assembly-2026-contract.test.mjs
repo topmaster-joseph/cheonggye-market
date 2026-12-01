@@ -12,7 +12,7 @@ test('gateway distinguishes assembly document from accidental homepage fallback'
 
 
 test('confirmed plan: 2026-12-17 15:00-16:00, survey retired',()=>{assert.match(conf,/'date','2026-12-17','start','15:00','end','16:00'/);assert.match(conf,/raise exception 'date_confirmed'/);assert.match(conf,/p_action in \('survey_vote','survey_set'\) then raise exception 'survey_closed'/);assert.doesNotMatch(js,/개최일 설문|survey_vote|survey_set|의견수렴중/);assert.match(js,/2026년 12월 17일\(목\)/);assert.doesNotMatch(js,/2026-12-16/);});
-test('four public tabs plus officer-only management, no meeting documents',()=>{assert.match(js,/'기본계획':basicPlan,'회의안건':agendaTab,'경과보고':progressTab,'예산안':budgetTab,'참여신청':signup/);assert.match(js,/officer\(\)\?\{'참석관리':attendance,'공개관리':publishTab\}/);assert.doesNotMatch(js,/회의자료|회의록|준비관리|document_save/);});
+test('four public tabs plus officer-only management, no meeting documents',()=>{assert.match(js,/'기본계획':basicPlan,'회의안건':agendaTab,'경과보고':progressTab,'총회예산안':budgetTab,'참여신청':signup/);assert.match(js,/officer\(\)\?\{'참석관리':attendance,'공개관리':publishTab\}/);assert.doesNotMatch(js,/회의자료|회의록|준비관리|document_save/);});
 test('itemised budget totals 700,000 with server-side amounts',()=>{const seed=JSON.parse(conf.match(/draft=draft\|\|'(\{[\s\S]+?\})'::jsonb/)[1]);assert.equal(seed.budgetLines.length,5);assert.equal(seed.budgetLines.reduce((n,l)=>{assert.equal(l.qty*l.unit,l.amount);return n+l.amount},0),700000);assert.equal(seed.budgetTotal,700000);assert.equal(seed.agenda.length,7);assert.match(conf,/'amount',qty\*unit/);assert.match(js,/<table class="budget">/);});
 test('publication is the chair (super admin) alone and never seeded as published',()=>{assert.match(conf,/is_chair:=coalesce\(private.is_platform_admin\(\),false\)/);assert.match(conf,/if not is_chair then raise exception 'chair_required'/);assert.doesNotMatch(conf,/separate_approval_required/);assert.match(conf,/where id=1 and published is null;/);assert.doesNotMatch(conf,/set[^;]*published\s*=\s*'/);assert.doesNotMatch(js,/payment|purchase|issueVoucher/);});
 
@@ -24,7 +24,7 @@ test('gift is a 50L waste-bag bundle and the past-year progress report is listed
 
 test('new participation contract is server-gated and old link is compatible',()=>{
  assert.match(js,/rosterParticipationVersion===1/);
- assert.match(js,/value==='참가신청'\?signupTab:value/);
+ assert.match(js,/value==='참가신청'\?signupTab:value==='예산안'\?'총회예산안':value/);
  assert.match(js,/P\.loginUrl\(\{selectProvider:true\}\)/);
  assert.match(js,/정회원 확인 완료 · 등록정보를 자동으로 입력했습니다/);
  assert.match(js,/if\(!rosterEnabled\(\)&&!rosterPaused\(\)\)save\('rsvp'/);
@@ -35,3 +35,5 @@ test('new participation contract is server-gated and old link is compatible',()=
 });
 
 test('a paused security cutover does not offer legacy registration',()=>{assert.match(js,/rosterParticipationPaused===true/);assert.match(js,/rosterPaused\(\)\?'<p class="notice">정회원 확인 서비스가 일시 중지/);assert.match(js,/if\(!rosterEnabled\(\)&&!rosterPaused\(\)\)save\('rsvp'/);});
+
+test('materials use separate authenticated snapshot and never legacy public plan',()=>{assert.match(js,/materials\.publishedRevision===s\.published\?\.revision/);assert.match(js,/function progressTab\(\)\{const d=materialsPlan\(\)/);assert.match(js,/function budgetTab\(\)\{const d=materialsPlan\(\)/);assert.match(js,/cgma_assembly_materials_publish/);assert.match(js,/s\.materialsDue!==true/);});
