@@ -21,3 +21,15 @@ test('gift is a 50L waste-bag bundle and the past-year progress report is listed
  assert.equal(d.agenda[2].title,'지난 1년간 경과보고');assert.ok(d.progress.length>=5);assert.ok(d.progress.some(x=>/확인필요/.test(x.detail)));
  assert.match(c,/if coalesce\(p->>'gift',''\) <> '쓰레기봉투 50L 1묶음' then raise exception 'invalid_gift'/);assert.match(c,/'progress',s.draft->'progress'/);assert.doesNotMatch(c,/'10000'::jsonb|giftAmount/);
  assert.doesNotMatch(js,/상품권|청계패스|온누리/);assert.match(js,/const GIFT='쓰레기봉투 50L 1묶음'/);assert.match(js,/<ol class="progress">/);});
+
+test('new participation contract is server-gated and old link is compatible',()=>{
+ assert.match(js,/rosterParticipationVersion===1/);
+ assert.match(js,/value==='참가신청'\?signupTab:value/);
+ assert.match(js,/P\.loginUrl\(\{selectProvider:true\}\)/);
+ assert.match(js,/정회원 확인 완료 · 등록정보를 자동으로 입력했습니다/);
+ assert.match(js,/if\(!rosterEnabled\(\)\)save\('rsvp'/);
+ assert.match(js,/rosterEnabled\(\)&&roster\?\.status==='confirmed'\)save\('rsvp_verified'/);
+ assert.match(js,/1인 1상가/);
+ assert.match(js,/총회 당일 정회원 가입 완료 후/);
+ assert.doesNotMatch(js,/localStorage|sessionStorage/);
+});
