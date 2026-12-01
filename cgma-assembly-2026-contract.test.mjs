@@ -41,3 +41,14 @@ test('materials use separate authenticated snapshot and never legacy public plan
 test('detailed agenda never renders the legacy public snapshot',()=>{assert.match(js,/function agendaTab\(\)\{const d=agendaPlan\(\)/);assert.match(js,/materials\.publishedRevision===s\.published\?\.revision/);});
 
 test('overview and grouped navigation preserve approved notice only',()=>{assert.match(html,/class="assembly-overview"/);assert.match(html,/id="overview"/);assert.match(js,/function renderOverview\(\)\{\s*const el=\$\('overview'\);const d=s\.published;/);assert.match(js,/group\('총회 안내',general\);if\(management\.length\)group\('임원 관리',management\)/);assert.match(js,/\$\('content'\)\.innerHTML=sections\[active\]\(\)/);assert.match(js,/aria-controls','content'/);});
+
+test('ordinary member intake shares the new application record and remains pending',()=>{
+ const member=read('./member.js'),page=read('./member/index.html'),sql=read('./migrations/supabase/20261201zz_cgma_special_participation_requests.sql');
+ assert.match(member,/sharedJoinCall\('submit'/);
+ assert.match(member,/sharedJoinCall\('read'/);
+ assert.match(page,/가입비 50,000원/);assert.match(page,/2027년도 연회비 60,000원/);
+ assert.match(sql,/create or replace function public\.cgma_new_member_application/);
+ assert.match(sql,/requested_store_name,assembly_requested/);
+ assert.match(js,/q\.assemblyRequested!==false/);
+ assert.match(js,/cgma_new_member_resolve_store/);
+});
