@@ -125,6 +125,25 @@ async function rosterSelf(input){
   }catch{return {status:'unavailable'}}finally{clearTimeout(timer)}
 }
 
+// Only the existing authenticated server broker may perform a verified RSVP.
+// Do not use the browser-callable legacy write RPC for verified participation.
+async function verifiedRsvp(input){
+  if(location.origin!=='https://ekodi.kr')throw Object.assign(new Error('unavailable'),{code:'unavailable'});
+  const t=await sessionToken();if(!t)throw Object.assign(new Error('login_required'),{code:'login_required'});
+  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),20000);
+  try{
+    const body=input.choice==='불참'?{choice:input.choice,publishedRevision:input.publishedRevision}:{choice:input.choice,publishedRevision:input.publishedRevision,storeId:input.storeId,name:input.name,phone:input.phone,participationType:input.participationType};
+    const res=await fetch(SUPABASE+'/functions/v1/membership-api/cgma-assembly-2026-rsvp',{method:'POST',headers:{apikey:KEY,authorization:'Bearer '+t,'content-type':'application/json'},cache:'no-store',credentials:'omit',signal:ctrl.signal,body:JSON.stringify(body)});
+    const data=await res.json().catch(()=>null);
+    if(!res.ok||data?.ok!==true||data.status!=='saved'){
+      const allowed=['verification_required','store_already_registered','stale_revision','attendance_locked','invalid_input','identity_required'];
+      const code=allowed.includes(data?.status)?data.status:'unavailable';
+      throw Object.assign(new Error(code),{code});
+    }
+    return true;
+  }finally{clearTimeout(timer);}
+}
+
 // Shared Google-auth status for the public education registration header.
 // Only the Supabase Auth service can confirm a signed-in user; tokens alone do not
 // grant any education roster or CGMA administration rights.
@@ -335,7 +354,7 @@ async function hub(el){
   if(location.hash==='#manage')bar.scrollIntoView({block:'start'});
 }
 
-window.CGMA_PROGRAMS=Object.freeze({rpc,token,isAdmin,loginUrl,rosterSelf,currentUser,signOut,whenAuthReady:()=>authReady,authError:()=>authReturnError,route,esc});
+window.CGMA_PROGRAMS=Object.freeze({rpc,token,isAdmin,loginUrl,rosterSelf,verifiedRsvp,currentUser,signOut,whenAuthReady:()=>authReady,authError:()=>authReturnError,route,esc});
 function boot(){
   expireStatic();
   const strip=document.getElementById('cgmaProgramsStrip');if(strip)homeStrip(strip);
