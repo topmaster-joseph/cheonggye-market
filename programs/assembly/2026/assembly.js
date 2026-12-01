@@ -159,6 +159,7 @@ function specialPanel(a){
  if(!specialOpen)return head+'<button id="specialOpen" type="button">대리 참여·당일 가입 확인 요청</button>';
  if(!special||!specialStores)return head+'<p>확인 요청 정보를 불러오고 있습니다.</p>';
  if(special.status==='unavailable')return head+'<p class="notice">확인 요청 서비스 연결을 확인해 주세요.</p><button id="specialOpen" type="button">다시 확인</button>';
+ if(special.kind==='same_day_member'&&special.status==='pending'&&(special.joiningFeeConfirmed||special.annualFeeConfirmed))return head+'<p class="status">신규신청자 · 가입비 '+(special.joiningFeeConfirmed?'확인 완료':'미확인')+' · 2027년도 연회비 '+(special.annualFeeConfirmed?'확인 완료':'미확인')+'</p><p class="hint">납부 확인 후 수정·취소는 담당 관리자에게 문의해 주세요. 정회원 승인은 별도입니다.</p>';
  const options=specialStores.map(x=>'<option value="'+E(x.id)+'" '+(special.storeId===x.id?'selected':'')+'>'+E(x.name)+'</option>').join('');
  return head+'<div class="notice"><strong>신규 가입 안내</strong><p>가입비 50,000원 · 2027년도 연회비 60,000원 · 합계 110,000원</p><p>관리자가 실제 납부 내역을 각각 확인한 뒤 정회원 가입을 처리합니다. 신청은 접수 상태로 유지됩니다. 위임 대리 참여에는 가입비가 적용되지 않습니다.</p></div>'+(special.status==='pending'?'<p class="status">확인 요청 접수 · '+E(specialType(special.kind))+' · 임원 확인 대기</p>':'')
  +'<form id="specialForm"><label>참여 유형<select name="kind" required><option value="proxy" '+(special.kind==='proxy'?'selected':'')+'>위임 대리 참여</option><option value="same_day_member" '+(special.kind==='same_day_member'?'selected':'')+'>신규 정회원 가입신청</option></select></label>'
