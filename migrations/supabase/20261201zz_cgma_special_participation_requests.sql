@@ -17,6 +17,9 @@ create table if not exists private.cgma_assembly_2026_special_requests(
 );
 alter table private.cgma_assembly_2026_special_requests enable row level security;
 revoke all on private.cgma_assembly_2026_special_requests from public,anon,authenticated,service_role;
+create or replace function private.cgma_assembly_special_open(p_at timestamptz)
+returns boolean language sql immutable set search_path='' as $$ select coalesce(p_at<timestamptz '2026-12-17 16:00:00+09',false) $$;
+revoke all on function private.cgma_assembly_special_open(timestamptz) from public,anon,authenticated,service_role;
 create or replace function public.cgma_assembly_2026_special_request(p_action text,p jsonb default '{}'::jsonb)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare c jsonb:=public.cgma_assembly_2026_context(); u uuid:=auth.uid(); who uuid; s public.cgma_assembly_2026%rowtype; old private.cgma_assembly_2026_special_requests%rowtype; shop uuid; name text; phone text; kind text; at timestamptz:=clock_timestamp();
@@ -24,6 +27,9 @@ begin
  if u is null or c->>'person' is null then raise exception 'identity_required';end if;
  who:=(c->>'person')::uuid;
  if not exists(select 1 from public.login_identities li join public.people pe on pe.id=li.person_id where li.auth_user_id=u and li.person_id=who and li.status='active' and pe.status='active') then raise exception 'identity_required';end if;
+ if p_action='stores' then
+  return coalesce((select jsonb_agg(jsonb_build_object('id',id,'name',name) order by name,id) from (select id,name from public.stores where tenant_id='c1b26bcc-05f8-4392-b665-ec5c44008e91'::uuid and is_published order by name,id limit 500) shops),'[]'::jsonb);
+ end if;
  if p_action='read' then
   select * into old from private.cgma_assembly_2026_special_requests where person_id=who;
   if not found then return jsonb_build_object('status','none');end if;
@@ -33,7 +39,7 @@ begin
  select * into strict s from public.cgma_assembly_2026 where id=1 for update;
  if not coalesce((select enabled from private.cgma_assembly_2026_roster_release where id=1),false) then raise exception 'verified_rsvp_unavailable';end if;
  if s.published is null or p->'publishedRevision' is distinct from s.published->'revision' then raise exception 'stale_revision';end if;
- if at>=timestamptz '2026-12-17 16:00:00+09' then raise exception 'application_closed';end if;
+ if not private.cgma_assembly_special_open(at) then raise exception 'application_closed';end if;
  select * into old from private.cgma_assembly_2026_special_requests where person_id=who for update;
  if old.person_id is not null and (p->'version' is distinct from to_jsonb(old.version)) then raise exception 'stale_request';end if;
  if old.person_id is null and p?'version' then raise exception 'stale_request';end if;
