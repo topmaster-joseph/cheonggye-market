@@ -16,7 +16,7 @@ const fixtures={
  member:{role:'member',published,attendance:{choice:'참석',approved:true,revision:3}},
  anonymous:{role:'anonymous',published:null}
 };
-function fixtureBootstrap(data,role,roster){window.__rosterFixtureCalls=[];window.CGMA_PROGRAMS={esc:v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),whenAuthReady:async()=>{},currentUser:async()=>role==='anonymous'?null:{id:'fixture'},rpc:async fn=>{if(fn!=='cgma_assembly_2026_read')throw Error('writes disabled in fixture');return data;},route:v=>v,loginUrl:()=>'/test-login',rosterSelf:async input=>{window.__rosterFixtureCalls.push(input===undefined?'read':'claim');return input===undefined?roster:{status:'review_pending'};}};}
+function fixtureBootstrap(data,role,roster){window.__rosterFixtureCalls=[];window.__reviewFixtureCalls=[];window.CGMA_PROGRAMS={esc:v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),whenAuthReady:async()=>{},currentUser:async()=>role==='anonymous'?null:{id:'fixture'},rpc:async fn=>{if(fn!=='cgma_assembly_2026_read')throw Error('writes disabled in fixture');return data;},route:v=>v,loginUrl:()=>'/test-login',rosterSelf:async input=>{window.__rosterFixtureCalls.push(input===undefined?'read':'claim');return input===undefined?roster:{status:'review_pending'};},rosterReviewAuthority:async()=>data.fixtureReviewer===true,rosterReview:async input=>{window.__reviewFixtureCalls.push(input||'queue');if(input)return {status:'confirmed'};return {status:'review_queue',items:window.__reviewFixtureCalls.some(x=>x!=='queue')?[]:data.fixtureReviewItems||[]};}};}
 const server=createServer((req,res)=>{
  try{let p=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
  if(p.endsWith('/'))p+='index.html';
@@ -123,6 +123,38 @@ const server=createServer((req,res)=>{
    }
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+' '+roster.status+' overflow');
    assert.deepEqual(errors,[]);await page.close();console.log('ROSTER_UI_PASS',width,roster.status);
+  }
+ }
+ // Reviewer approval UI: synthetic account-bound authority and masked contact only.
+ for(const width of [320,1280]){
+  for(const allowed of [false,true]){
+   const page=await browser.newPage({viewport:{width,height:800}});
+   const errors=[];page.on('pageerror',e=>errors.push(e.message));
+   await page.route('**/*',async route=>{
+    const u=new URL(route.request().url());if(u.origin!==origin)return route.abort();
+    if(u.pathname==='/cgma-programs.js'){
+     const data={role:'member',published,attendance:null,rosterParticipationVersion:1,fixtureReviewer:allowed,fixtureReviewItems:[{status:'candidate',personId:'fixture-person',version:'v1',rosterNo:'1',storeId:'fixture-shop',store:'시험 상가',name:'시험 회원',phoneMasked:'010****1234'}]};
+     const stub='('+fixtureBootstrap.toString()+')('+JSON.stringify(data)+',"member",'+JSON.stringify({status:'verification_required'})+');';
+     return route.fulfill({contentType:'application/javascript',body:stub});
+    }
+    return route.continue();
+   });
+   await page.goto(origin+'/programs/assembly/2026/');
+   await page.locator('#tabs button').first().waitFor();
+   const tab=page.getByRole('button',{name:'정회원 확인 관리',exact:true});
+   assert.equal(await tab.count(),allowed?1:0);
+   if(allowed){
+    await tab.click();await page.locator('[data-roster-review]').waitFor({state:'attached'});
+    assert.ok(await page.getByText('010****1234',{exact:true}).isVisible());
+    await page.locator('#content details.row summary').click();
+    const form=page.locator('[data-roster-review]');
+    await form.locator('select').selectOption('registered_contact');await form.locator('input[name=attest]').check();
+    await form.getByRole('button',{name:'정회원 연결 승인'}).click();
+    await page.getByText('확인 대기 중인 요청이 없습니다.',{exact:true}).waitFor();
+    assert.deepEqual(await page.evaluate(()=>window.__reviewFixtureCalls.filter(x=>x!=='queue')),[{personId:'fixture-person',storeId:'fixture-shop',version:'v1',reviewMethod:'registered_contact'}]);
+   }else{assert.deepEqual(await page.evaluate(()=>window.__reviewFixtureCalls),[]);}
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+' reviewer overflow');
+   assert.deepEqual(errors,[]);await page.close();console.log('ROSTER_REVIEW_UI_PASS',width,allowed);
   }
  }
  for(const width of [320,390,768,1280]){
