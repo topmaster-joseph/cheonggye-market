@@ -16,7 +16,7 @@ const fixtures={
  member:{role:'member',published,attendance:{choice:'참석',approved:true,revision:3}},
  anonymous:{role:'anonymous',published:null}
 };
-function fixtureBootstrap(data,role,roster){window.__rosterFixtureCalls=[];window.__reviewFixtureCalls=[];window.CGMA_PROGRAMS={esc:v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),whenAuthReady:async()=>{},currentUser:async()=>role==='anonymous'?null:{id:'fixture'},rpc:async(fn,args)=>{if(fn==='cgma_assembly_2026_read')return data;if(data.fixtureSpecial&&fn==='cgma_assembly_2026_special_request'){const a=args.p_action;if(a==='stores')return [{id:'fixture-shop',name:'시험 상가'}];if(a==='read')return window.__specialRequest||{status:'none'};if(a==='submit'){window.__specialRequest={...args.p,status:'pending',version:1};return {status:'pending'};}if(a==='withdraw'){window.__specialRequest={...window.__specialRequest,status:'withdrawn',version:2};return {status:'withdrawn'};}}throw Error('writes disabled in fixture');},route:v=>v,loginUrl:()=>'/test-login',rosterSelf:async input=>{window.__rosterFixtureCalls.push(input===undefined?'read':'claim');return input===undefined?roster:{status:'review_pending'};},assemblyMaterials:async()=>data.fixtureMaterials||{status:'withheld'},rosterReviewAuthority:async()=>data.fixtureReviewer===true,rosterReview:async input=>{window.__reviewFixtureCalls.push(input||'queue');if(input)return {status:'confirmed'};return {status:'review_queue',items:window.__reviewFixtureCalls.some(x=>x!=='queue')?[]:data.fixtureReviewItems||[]};}};}
+function fixtureBootstrap(data,role,roster){window.__rosterFixtureCalls=[];window.__reviewFixtureCalls=[];window.CGMA_PROGRAMS={esc:v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),whenAuthReady:async()=>{},currentUser:async()=>role==='anonymous'?null:{id:'fixture'},rpc:async(fn,args)=>{if(fn==='cgma_assembly_2026_read')return data;if(data.fixtureNewApplicants&&fn==='cgma_assembly_2026_special_queue')return data.fixtureNewApplicants;if(data.fixtureNewApplicants&&fn==='cgma_assembly_2026_confirm_new_member_fees'){const q=data.fixtureNewApplicants.find(x=>x.personId===args.p_person&&x.version===args.p_version);if(!q)throw Error('stale');q.joiningFeeConfirmed=q.joiningFeeConfirmed||args.p_joining;q.annualFeeConfirmed=q.annualFeeConfirmed||args.p_annual;q.version++;return {status:'pending'};}if(data.fixtureSpecial&&fn==='cgma_assembly_2026_special_request'){const a=args.p_action;if(a==='stores')return [{id:'fixture-shop',name:'시험 상가'}];if(a==='read')return window.__specialRequest||{status:'none'};if(a==='submit'){window.__specialRequest={...args.p,status:'pending',version:1};return {status:'pending'};}if(a==='withdraw'){window.__specialRequest={...window.__specialRequest,status:'withdrawn',version:2};return {status:'withdrawn'};}}throw Error('writes disabled in fixture');},route:v=>v,loginUrl:()=>'/test-login',rosterSelf:async input=>{window.__rosterFixtureCalls.push(input===undefined?'read':'claim');return input===undefined?roster:{status:'review_pending'};},assemblyMaterials:async()=>data.fixtureMaterials||{status:'withheld'},rosterReviewAuthority:async()=>data.fixtureReviewer===true,rosterReview:async input=>{window.__reviewFixtureCalls.push(input||'queue');if(input)return {status:'confirmed'};return {status:'review_queue',items:window.__reviewFixtureCalls.some(x=>x!=='queue')?[]:data.fixtureReviewItems||[]};}};}
 const server=createServer((req,res)=>{
  try{let p=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
  if(p.endsWith('/'))p+='index.html';
@@ -208,6 +208,30 @@ const server=createServer((req,res)=>{
    assert.equal(await page.evaluate(()=>window.__specialRequest.status),'withdrawn');
    assert.deepEqual(errors,[]);await page.close();console.log('SPECIAL_REQUEST_UI_PASS',width,kind);
   }
+ }
+ // Manual receipt review, using only synthetic data and local RPC stubs.
+ for(const width of [320,1280]){
+  const page=await browser.newPage({viewport:{width,height:800}});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.route('**/*',async route=>{
+   const u=new URL(route.request().url());if(u.origin!==origin)return route.abort();
+   if(u.pathname==='/cgma-programs.js'){
+    const data={...fixtures.chair,rosterParticipationVersion:1,fixtureReviewer:true,fixtureNewApplicants:[{personId:'fixture-new',version:1,kind:'same_day_member',store:'시험 상가',name:'시험 회원',phoneMasked:'010****1234',status:'pending',joiningFeeConfirmed:false,annualFeeConfirmed:false}]};
+    return route.fulfill({contentType:'application/javascript',body:'('+fixtureBootstrap.toString()+')('+JSON.stringify(data)+',"chair");'});
+   }
+   return route.continue();
+  });
+  await page.goto(origin+'/programs/assembly/2026/?tab='+encodeURIComponent('참석관리'));
+  const form=page.locator('[data-receipt-index]');await form.waitFor();
+  assert.ok(await page.getByText('비고: 신규신청자 · 가입비 미확인 · 연회비 미확인',{exact:false}).isVisible());
+  await form.locator('input[name=joining]').check();page.once('dialog',d=>d.accept());await form.getByRole('button').click();
+  await page.getByText('비고: 신규신청자 · 가입비 확인 · 연회비 미확인',{exact:false}).waitFor();
+  assert.equal(await form.locator('input[name=joining]').isDisabled(),true);
+  await form.locator('input[name=annual]').check();page.once('dialog',d=>d.accept());await form.getByRole('button').click();
+  await page.getByText('납부 확인 완료 · 별도 정회원 승인 대기',{exact:true}).waitFor();
+  assert.equal(await page.locator('[data-receipt-index]').count(),0);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));assert.deepEqual(errors,[]);
+  await page.close();console.log('NEW_MEMBER_RECEIPT_UI_PASS',width);
  }
  // Materials remain separate from even a mistakenly full legacy public payload.
  for(const width of [320,1280]){
