@@ -125,6 +125,29 @@ async function rosterSelf(input){
   }catch{return {status:'unavailable'}}finally{clearTimeout(timer)}
 }
 
+// The reviewer is checked by the authoritative account-specific office RPC.
+async function rosterReviewAuthority(){
+  if(location.origin!=='https://ekodi.kr')return false;
+  try{return await rpc('cgma_roster_review_authority',{},{auth:true})===true;}catch{return false;}
+}
+async function rosterReview(input){
+  if(location.origin!=='https://ekodi.kr')return {status:'unavailable'};
+  const t=await sessionToken();if(!t)return {status:'identity_required'};
+  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),20000);
+  try{
+    const method=input===undefined?'GET':'POST',headers={authorization:'Bearer '+t};
+    if(method==='POST')headers['content-type']='application/json';
+    const res=await fetch('/api/control/storage/google/cheonggye-members/self/review',{
+      method,headers,cache:'no-store',credentials:'same-origin',signal:ctrl.signal,
+      ...(method==='POST'?{body:JSON.stringify({personId:input.personId,storeId:input.storeId,version:input.version,reviewMethod:input.reviewMethod})}:{})
+    });
+    const data=await res.json().catch(()=>null);
+    if(method==='GET'&&res.ok&&data?.status==='review_queue'&&Array.isArray(data.items)&&data.items.length<=100)return data;
+    const expected={confirmed:200,identity_required:401,forbidden:403,invalid_input:400,conflict:409,review_required:409,unavailable:503};
+    return data&&Object.hasOwn(expected,data.status)&&res.status===expected[data.status]?{status:data.status}:{status:'unavailable'};
+  }catch{return {status:'unavailable'}}finally{clearTimeout(timer);}
+}
+
 // Only the existing authenticated server broker may perform a verified RSVP.
 // Do not use the browser-callable legacy write RPC for verified participation.
 async function verifiedRsvp(input){
@@ -354,7 +377,7 @@ async function hub(el){
   if(location.hash==='#manage')bar.scrollIntoView({block:'start'});
 }
 
-window.CGMA_PROGRAMS=Object.freeze({rpc,token,isAdmin,loginUrl,rosterSelf,verifiedRsvp,currentUser,signOut,whenAuthReady:()=>authReady,authError:()=>authReturnError,route,esc});
+window.CGMA_PROGRAMS=Object.freeze({rpc,token,isAdmin,loginUrl,rosterSelf,rosterReviewAuthority,rosterReview,verifiedRsvp,currentUser,signOut,whenAuthReady:()=>authReady,authError:()=>authReturnError,route,esc});
 function boot(){
   expireStatic();
   const strip=document.getElementById('cgmaProgramsStrip');if(strip)homeStrip(strip);
