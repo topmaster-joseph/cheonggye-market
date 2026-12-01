@@ -159,7 +159,8 @@ function specialPanel(a){
  if(!specialOpen)return head+'<button id="specialOpen" type="button">대리 참여·당일 가입 확인 요청</button>';
  if(!special||!specialStores)return head+'<p>확인 요청 정보를 불러오고 있습니다.</p>';
  if(special.status==='unavailable')return head+'<p class="notice">확인 요청 서비스 연결을 확인해 주세요.</p><button id="specialOpen" type="button">다시 확인</button>';
- if(special.kind==='same_day_member'&&special.status==='pending'&&(special.joiningFeeConfirmed||special.annualFeeConfirmed))return head+'<p class="status">신규신청자 · 가입비 '+(special.joiningFeeConfirmed?'확인 완료':'미확인')+' · 2027년도 연회비 '+(special.annualFeeConfirmed?'확인 완료':'미확인')+'</p><p class="hint">납부 확인 후 수정·취소는 담당 관리자에게 문의해 주세요. 정회원 승인은 별도입니다.</p>';
+ if(special.kind==='same_day_member'&&['pending','completed'].includes(special.status))return head+'<div class="notice"><strong>신규신청자</strong><p>가입비 50,000원: '+(special.joiningFeeConfirmed?'확인 완료':'미확인')+' · 2027년도 연회비 60,000원: '+(special.annualFeeConfirmed?'확인 완료':'미확인')+'</p><p>가입신청 및 납부 기록은 참석 여부와 별도로 유지합니다.</p><p>총회 참석 의사: '+(special.assemblyRequested===false?'미신청':'신청 접수')+'</p></div><button id="specialAttendanceIntent" type="button">'+(special.assemblyRequested===false?'총회 참석 의사 등록':'총회 참석 의사 취소')+'</button><p class="hint">정회원 승인 및 실제 참석 확정은 별도입니다. 가입신청 수정·취소는 담당 관리자에게 문의해 주세요.</p><a href="../../../member?apply=1">가입 신청 세부정보 확인</a>';
+
  const options=specialStores.map(x=>'<option value="'+E(x.id)+'" '+(special.storeId===x.id?'selected':'')+'>'+E(x.name)+'</option>').join('');
  return head+'<div class="notice"><strong>신규 가입 안내</strong><p>가입비 50,000원 · 2027년도 연회비 60,000원 · 합계 110,000원</p><p>관리자가 실제 납부 내역을 각각 확인한 뒤 정회원 가입을 처리합니다. 신청은 접수 상태로 유지됩니다. 위임 대리 참여에는 가입비가 적용되지 않습니다.</p></div>'+(special.status==='pending'?'<p class="status">확인 요청 접수 · '+E(specialType(special.kind))+' · 임원 확인 대기</p>':'')
  +'<form id="specialForm"><label>참여 유형<select name="kind" required><option value="proxy" '+(special.kind==='proxy'?'selected':'')+'>위임 대리 참여</option><option value="same_day_member" '+(special.kind==='same_day_member'?'selected':'')+'>신규 정회원 가입신청</option></select></label>'
@@ -173,12 +174,12 @@ async function refreshSpecial(action='read',input={}){
  try{
   if(action!=='read'){
     const result=await P.rpc('cgma_assembly_2026_special_request',{p_action:action,p:{...input,publishedRevision:s.published?.revision,...(Number.isSafeInteger(special?.version)?{version:special.version}:{})}},{auth:true});
-    if(!['pending','withdrawn'].includes(result?.status))throw Error('not confirmed');
+    if(!['pending','withdrawn','completed'].includes(result?.status))throw Error('not confirmed');
   }
   const [record,shops]=await Promise.all([P.rpc('cgma_assembly_2026_special_request',{p_action:'read',p:{}},{auth:true}),P.rpc('cgma_assembly_2026_special_request',{p_action:'stores',p:{}},{auth:true})]);
   if(!record||!Array.isArray(shops))throw Error('unavailable');
   special=record;specialStores=shops;
-  if(action!=='read')$('message').textContent=action==='withdraw'?'확인 요청을 취소했습니다.':'확인 요청을 접수했습니다. 참석 확정은 임원 확인 후 가능합니다.';
+  if(action!=='read')$('message').textContent=action==='attendance_intent'?'총회 참석 의사를 변경했습니다. 가입신청과 납부 기록은 유지됩니다.':action==='withdraw'?'확인 요청을 취소했습니다.':'확인 요청을 접수했습니다. 참석 확정은 임원 확인 후 가능합니다.';
  }catch{special={status:'unavailable'};specialStores=[];$('message').textContent='확인 요청을 처리하지 못했습니다. 최신 상태를 확인해 주세요.';}
  finally{specialBusy=false;render();}
 }
@@ -306,6 +307,7 @@ function render(){
  bind('verifiedRsvp',v=>{if(rosterEnabled()&&roster?.status==='confirmed')save('rsvp_verified',v.choice==='불참'?{choice:v.choice}:{choice:v.choice,storeId:roster.profile.storeId,name:v.name,phone:v.phone,participationType:'self'},'참여 신청을 저장했습니다.')});
  if($('specialOpen'))$('specialOpen').onclick=()=>refreshSpecial();
  if($('specialWithdraw'))$('specialWithdraw').onclick=()=>{if(confirm('확인 요청을 취소하시겠습니까?'))refreshSpecial('withdraw')};
+ if($('specialAttendanceIntent'))$('specialAttendanceIntent').onclick=()=>refreshSpecial('attendance_intent',{attend:special.assemblyRequested===false});
  bind('specialForm',v=>refreshSpecial('submit',{kind:v.kind,storeId:v.storeId,name:v.name,phone:String(v.phone||'').replace(/[^0-9]/g,''),consent:v.consent==='on'}));
  if($('specialQueueRefresh'))$('specialQueueRefresh').onclick=()=>refreshSpecialQueue();
  document.querySelectorAll('[data-receipt-index]').forEach(f=>f.onsubmit=async e=>{
