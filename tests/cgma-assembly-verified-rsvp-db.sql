@@ -74,3 +74,37 @@ do $$declare r jsonb;begin
 end $$;
 reset role;
 select 'CGMA_VERIFIED_RSVP_DB_TEST_PASS';
+
+-- Account-specific reviewer authority against synthetic existing office records.
+create table public.organization_terms(id uuid primary key,tenant_id uuid,status text,starts_on date,ends_on date);
+create table public.organization_officers(id uuid primary key,tenant_id uuid,term_id uuid,office_key text);
+create table public.organization_office_rules(tenant_id uuid,office_key text,active boolean);
+insert into public.organization_terms values('40000000-0000-4000-8000-000000000001','c1b26bcc-05f8-4392-b665-ec5c44008e91','current','2020-01-01','2099-12-31');
+insert into public.organization_officers values('50000000-0000-4000-8000-000000000001','c1b26bcc-05f8-4392-b665-ec5c44008e91','40000000-0000-4000-8000-000000000001','secretary');
+insert into public.organization_office_rules values('c1b26bcc-05f8-4392-b665-ec5c44008e91','secretary',true);
+\ir ../migrations/supabase/20261201_cgma_roster_reviewer_authority.sql
+\ir ../migrations/supabase/20261201_cgma_roster_reviewer_authority.sql
+do $$begin
+ if exists(select 1 from private.cgma_roster_reviewer_bindings) or has_table_privilege('authenticated','private.cgma_roster_reviewer_bindings','insert') or has_function_privilege('anon','public.cgma_roster_review_authority()','execute') then raise exception 'unexpected seeded or public grant';end if;
+end $$;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+do $$begin if public.cgma_roster_review_authority() or public.cgma_roster_review_target('10000000-0000-4000-8000-000000000005','00000000-0000-4000-8000-000000000005') then raise exception 'implicit platform authority';end if;end $$;
+reset role;
+-- Explicit synthetic approval, never production authority provisioning.
+insert into private.cgma_roster_reviewer_bindings(auth_user_id,person_id,officer_id,approved_by) values('10000000-0000-4000-8000-000000000003','00000000-0000-4000-8000-000000000003','50000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001');
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',false);
+do $$begin
+ if not public.cgma_roster_review_authority() then raise exception 'bound reviewer denied';end if;
+ if not public.cgma_roster_review_target('10000000-0000-4000-8000-000000000005','00000000-0000-4000-8000-000000000005') or public.cgma_roster_review_target('10000000-0000-4000-8000-000000000005','00000000-0000-4000-8000-000000000006') then raise exception 'target binding';end if;
+end $$;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000007',false);
+do $$begin if public.cgma_roster_review_authority() then raise exception 'other linked login inherited reviewer';end if;end $$;
+reset role;
+update public.organization_terms set status='closed';
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',false);
+do $$begin if public.cgma_roster_review_authority() then raise exception 'expired office retained review authority';end if;end $$;
+reset role;
+select 'CGMA_ROSTER_REVIEW_AUTHORITY_TEST_PASS';
