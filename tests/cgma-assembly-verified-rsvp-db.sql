@@ -235,9 +235,9 @@ set role service_role;
 do $$declare u uuid:='10000000-0000-4000-8000-000000000005'; p uuid:='00000000-0000-4000-8000-000000000005'; rev bigint:=current_setting('fixture.pubrev')::bigint; shop uuid:='30000000-0000-4000-8000-000000000002';begin
  begin perform public.cgma_assembly_2026_verified_rsvp(u,p,'참석','30000000-0000-4000-8000-000000000001','fixture','01000001234',rev,clock_timestamp());raise exception 'UNEXPECTED_SUCCESS';exception when others then if sqlerrm<>'special_request_store_mismatch' then raise;end if;end;
  begin perform public.cgma_assembly_2026_verified_rsvp(u,p,'참석',shop,'fixture','01000001234',rev,clock_timestamp()-interval '30 seconds');raise exception 'UNEXPECTED_SUCCESS';exception when others then if sqlerrm<>'membership_fees_unconfirmed' then raise;end if;end;
-end $;
+end $$;
 reset role;
-do $begin if (select status from private.cgma_assembly_2026_special_requests where person_id='00000000-0000-4000-8000-000000000005')<>'pending' then raise exception 'invalid verification changed pending';end if;end $$;
+do $$begin if (select status from private.cgma_assembly_2026_special_requests where person_id='00000000-0000-4000-8000-000000000005')<>'pending' then raise exception 'invalid verification changed pending';end if;end $$;
 
 -- Both fees require explicit administrator confirmation; client flags are not proof.
 set role authenticated;
