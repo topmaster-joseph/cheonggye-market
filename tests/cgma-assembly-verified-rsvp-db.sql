@@ -234,16 +234,51 @@ reset role;
 set role service_role;
 do $$declare u uuid:='10000000-0000-4000-8000-000000000005'; p uuid:='00000000-0000-4000-8000-000000000005'; rev bigint:=current_setting('fixture.pubrev')::bigint; shop uuid:='30000000-0000-4000-8000-000000000002';begin
  begin perform public.cgma_assembly_2026_verified_rsvp(u,p,'참석','30000000-0000-4000-8000-000000000001','fixture','01000001234',rev,clock_timestamp());raise exception 'UNEXPECTED_SUCCESS';exception when others then if sqlerrm<>'special_request_store_mismatch' then raise;end if;end;
- begin perform public.cgma_assembly_2026_verified_rsvp(u,p,'참석',shop,'fixture','01000001234',rev,clock_timestamp()-interval '30 seconds');raise exception 'UNEXPECTED_SUCCESS';exception when others then if sqlerrm<>'roster_verification_stale' then raise;end if;end;
+ begin perform public.cgma_assembly_2026_verified_rsvp(u,p,'참석',shop,'fixture','01000001234',rev,clock_timestamp()-interval '30 seconds');raise exception 'UNEXPECTED_SUCCESS';exception when others then if sqlerrm<>'membership_fees_unconfirmed' then raise;end if;end;
+end $;
+reset role;
+do $begin if (select status from private.cgma_assembly_2026_special_requests where person_id='00000000-0000-4000-8000-000000000005')<>'pending' then raise exception 'invalid verification changed pending';end if;end $$;
+
+-- Both fees require explicit administrator confirmation; client flags are not proof.
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000005',false);
+do $$declare r jsonb;begin
+ r:=public.cgma_assembly_2026_special_request('read');
+ if r->>'joiningFeeConfirmed'<>'false' or r->>'annualFeeConfirmed'<>'false' then raise exception 'unexpected paid status';end if;
+ begin perform public.cgma_assembly_2026_confirm_new_member_fees('00000000-0000-4000-8000-000000000005',(r->>'version')::bigint,true,true);raise exception 'UNEXPECTED_SUCCESS';exception when others then if sqlerrm<>'officer_required' then raise;end if;end;
+end $$;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+do $$declare q jsonb;begin
+ q:=public.cgma_assembly_2026_special_queue()->0;
+ if q->>'note'<>'신규신청자' or q->>'joiningFeeConfirmed'<>'false' then raise exception 'new applicant not marked';end if;
+ if public.cgma_roster_review_target('10000000-0000-4000-8000-000000000005','00000000-0000-4000-8000-000000000005') then raise exception 'unpaid roster review bypass';end if;
+ perform public.cgma_assembly_2026_confirm_new_member_fees((q->>'personId')::uuid,(q->>'version')::bigint,true,false);
+ if public.cgma_roster_review_target('10000000-0000-4000-8000-000000000005','00000000-0000-4000-8000-000000000005') then raise exception 'partial payment bypass';end if;
 end $$;
 reset role;
-do $$begin if (select status from private.cgma_assembly_2026_special_requests where person_id='00000000-0000-4000-8000-000000000005')<>'pending' then raise exception 'invalid verification changed pending';end if;end $$;
+set role service_role;
+do $$begin
+ begin perform public.cgma_assembly_2026_verified_rsvp('10000000-0000-4000-8000-000000000005','00000000-0000-4000-8000-000000000005','참석','30000000-0000-4000-8000-000000000002','fixture','01000001234',current_setting('fixture.pubrev')::bigint,clock_timestamp());raise exception 'UNEXPECTED_SUCCESS';exception when others then if sqlerrm<>'membership_fees_unconfirmed' then raise;end if;end;
+end $$;
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+do $$declare q jsonb;begin
+ q:=public.cgma_assembly_2026_special_queue()->0;
+ if q->>'joiningFeeConfirmed'<>'true' or q->>'annualFeeConfirmed'<>'false' then raise exception 'partial receipt state';end if;
+ perform public.cgma_assembly_2026_confirm_new_member_fees((q->>'personId')::uuid,(q->>'version')::bigint,false,true);
+ if not public.cgma_roster_review_target('10000000-0000-4000-8000-000000000005','00000000-0000-4000-8000-000000000005') then raise exception 'verified fees denied';end if;
+ if public.cgma_assembly_2026_special_queue()->0->>'status'<>'pending' then raise exception 'fees alone completed application';end if;
+end $$;
+reset role;
 set role service_role;
 select public.cgma_assembly_2026_verified_rsvp('10000000-0000-4000-8000-000000000005','00000000-0000-4000-8000-000000000005','참석','30000000-0000-4000-8000-000000000002','fixture','01000001234',current_setting('fixture.pubrev')::bigint,clock_timestamp());
 reset role;
 do $$declare rec jsonb;begin
  if (select status from private.cgma_assembly_2026_special_requests where person_id='00000000-0000-4000-8000-000000000005')<>'completed' then raise exception 'same-day request not completed';end if;
  select attendance->'00000000-0000-4000-8000-000000000005' into rec from public.cgma_assembly_2026 where id=1;
- if rec->>'choice'<>'참석' or rec->>'rosterVerified'<>'true' or rec->>'present'<>'false' or rec->>'paid'<>'false' then raise exception 'incorrect completed RSVP';end if;
+ if rec->>'choice'<>'참석' or rec->>'rosterVerified'<>'true' or rec->>'present'<>'false' or rec->>'paid'<>'false' or rec->>'note'<>'신규신청자' then raise exception 'incorrect completed RSVP';end if;
 end $$;
 select 'CGMA_SAME_DAY_ATOMIC_CONVERSION_TEST_PASS';
+
+select 'CGMA_NEW_MEMBER_FEE_GATE_TEST_PASS';
