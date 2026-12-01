@@ -4,7 +4,7 @@ const P=window.CGMA_PROGRAMS, $=id=>document.getElementById(id), E=x=>P.esc(x);
 const won=x=>Number(x||0).toLocaleString('ko-KR')+'원';
 const DAY='2026년 12월 17일(목)';
 const GIFT='쓰레기봉투 50L 1묶음';
-let s=null,active='',busy=false,authenticated=false,roster=null,rosterBusy=false;
+let s=null,active='',busy=false,authenticated=false,roster=null,rosterBusy=false,reviewAllowed=false,reviewQueue=null,reviewBusy=false;
 const rosterEnabled=()=>s?.rosterParticipationVersion===1;
 const rosterPaused=()=>s?.rosterParticipationPaused===true;
 const signupTab='참여신청';
@@ -20,6 +20,7 @@ async function load(){
   await P.whenAuthReady();authenticated=Boolean(await P.currentUser());
   s=await P.rpc('cgma_assembly_2026_read',{},{auth:authenticated});
   if(!s||!['officer','member','guest','anonymous','unverified'].includes(s.role))throw Error('invalid_response');
+  reviewAllowed=authenticated&&rosterEnabled()&&typeof P.rosterReviewAuthority==='function'&&await P.rosterReviewAuthority();
   $('message').textContent='';render();
  }catch{
   $('message').textContent='총회 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.';
@@ -130,6 +131,29 @@ function signup(){const p=s.published;
   +(a?.present?'':'<form id="rsvp" class="rsvp"><label class="choice"><input type="radio" name="choice" value="참석" required '+(a?.choice==='참석'?'checked':'')+'> 참석합니다</label><label class="choice"><input type="radio" name="choice" value="불참" '+(a?.choice==='불참'?'checked':'')+'> 참석하기 어렵습니다</label><button class="primary">'+(a?'신청 변경':'신청하기')+'</button></form>')))
   +'<p class="hint">신청은 총회 전까지 변경할 수 있습니다. 실제 참석자에게 기념품(쓰레기봉투 50L 1묶음)을 드립니다.</p>';
 }
+function rosterReviewTab(){
+ const heading='<h2>정회원 확인 관리</h2><p class="hint">명부 일치만으로 승인하지 않습니다. 등록 연락처 또는 대면으로 신청자 본인과 로그인 계정을 확인한 뒤 승인해 주세요.</p><button id="reviewRefresh" type="button">승인 대기 목록 새로고침</button>';
+ if(!reviewQueue)return heading+'<p role="status">확인 요청 목록을 불러오고 있습니다.</p>';
+ if(reviewQueue.status!=='review_queue')return heading+'<p role="status">승인 권한 또는 서비스 연결을 확인하지 못했습니다.</p>';
+ if(!reviewQueue.items.length)return heading+'<p>확인 대기 중인 요청이 없습니다.</p>';
+ return heading+reviewQueue.items.map((x,i)=>x.status!=='candidate'?'<p class="notice">요청 '+E(String(x.personId).slice(0,8))+' · 명부 또는 점포 연결 확인 필요</p>':
+ '<details class="row"><summary><span>'+E(x.store)+' · '+E(x.name)+'</span><small>'+E(x.phoneMasked)+'</small></summary>'
+ +'<form data-roster-review="'+i+'"><p>명부 번호 '+E(x.rosterNo)+' · 요청 '+E(String(x.personId).slice(0,8))+'</p>'
+ +'<label>본인 확인 방식<select name="reviewMethod" required><option value="">선택</option><option value="registered_contact">등록 연락처로 직접 확인</option><option value="in_person">대면으로 직접 확인</option></select></label>'
+ +'<label class="check"><input name="attest" type="checkbox" required> 신청자 본인과 해당 로그인 계정을 직접 확인했습니다.</label>'
+ +'<button class="primary" type="submit">정회원 연결 승인</button></form></details>').join('');
+}
+async function refreshReview(input){
+ if(!reviewAllowed||!rosterEnabled()||reviewBusy)return;
+ reviewBusy=true;
+ try{
+  if(input){const result=await P.rosterReview(input);$('message').textContent=result.status==='confirmed'?'정회원 연결을 승인했습니다.':'승인되지 않았습니다. 요청과 권한을 다시 확인해 주세요.';}
+  const latest=await P.rosterReview();
+  if(latest.status==='forbidden'||latest.status==='identity_required'){reviewAllowed=false;reviewQueue=null;active=signupTab;}
+  else reviewQueue=latest;
+ }catch{reviewQueue={status:'unavailable'};}
+ finally{reviewBusy=false;render();}
+}
 function attendance(){const rev=s.published?.revision;if(rev==null)return '<h2>참석관리</h2><p>공개 후 참여 신청이 시작됩니다.</p>';
  const current=Object.entries(s.attendance||{}).filter(([,a])=>a.revision===rev);const yes=current.filter(([,a])=>a.choice==='참석');
  const present=yes.filter(([,a])=>a.present).length,paid=yes.filter(([,a])=>a.paid).length;
@@ -155,10 +179,10 @@ function render(){
  status.textContent=chair()?'회장(최고관리자)':officer()?'임원':s.role==='member'?(rosterEnabled()?'회원 계정':'정회원'):s.role==='guest'?'상권 관계자':s.role==='unverified'?'통합 신원 확인 필요':'로그인 전';$('account').append(status);
  if(!authenticated){const a=document.createElement('a');a.className='action';a.href=P.loginUrl({selectProvider:true});a.textContent='에코디 통합 로그인';$('account').append(a);}
  else{const b=document.createElement('button');b.textContent='로그아웃';b.onclick=async()=>{try{await P.signOut();location.reload()}catch{$('message').textContent='로그아웃 실패'}};$('account').append(b);}
- const sections={'기본계획':basicPlan,'회의안건':agendaTab,'경과보고':progressTab,'예산안':budgetTab,'참여신청':signup,...(officer()?{'참석관리':attendance,'공개관리':publishTab}:{})};
+ const sections={'기본계획':basicPlan,'회의안건':agendaTab,'경과보고':progressTab,'예산안':budgetTab,'참여신청':signup,...(officer()?{'참석관리':attendance,'공개관리':publishTab}:{}),...(reviewAllowed&&rosterEnabled()?{'정회원 확인 관리':rosterReviewTab}:{})};
  if(!Object.hasOwn(sections,active)){const requested=signupRequested(new URL(location.href).searchParams.get('tab'));active=Object.hasOwn(sections,requested)?requested:'기본계획';}
  $('tabs').replaceChildren();$('tabs').dataset.count=String(Object.keys(sections).length);
- for(const name of Object.keys(sections)){const b=document.createElement('button');b.textContent=name;b.setAttribute('aria-pressed',String(active===name));b.onclick=()=>{active=name;const u=new URL(location.href);u.searchParams.set('tab',name);history.replaceState(history.state,'',u);$('message').textContent='';render()};$('tabs').append(b);}
+ for(const name of Object.keys(sections)){const b=document.createElement('button');b.textContent=name;b.setAttribute('aria-pressed',String(active===name));b.onclick=()=>{active=name;if(name==='정회원 확인 관리')reviewQueue=null;const u=new URL(location.href);u.searchParams.set('tab',name);history.replaceState(history.state,'',u);$('message').textContent='';render()};$('tabs').append(b);}
  $('content').innerHTML=sections[active]();
  const bind=(id,fn)=>{const f=$(id);if(f)f.onsubmit=e=>{e.preventDefault();fn(Object.fromEntries(new FormData(f)));}};
  bind('planForm',v=>save('draft',draftPayload({venue:v.venue,count:Number(v.count),venueConfirmed:v.venueConfirmed==='on'})));
@@ -168,6 +192,9 @@ function render(){
  bind('rsvp',v=>{if(!rosterEnabled()&&!rosterPaused())save('rsvp',v,'참여 신청을 저장했습니다.')});
  bind('rosterClaim',v=>{if(v.consent==='on')refreshRoster({store:v.store,name:v.name,phone:v.phone})});
  bind('verifiedRsvp',v=>{if(rosterEnabled()&&roster?.status==='confirmed')save('rsvp_verified',v.choice==='불참'?{choice:v.choice}:{choice:v.choice,storeId:roster.profile.storeId,name:v.name,phone:v.phone,participationType:'self'},'참여 신청을 저장했습니다.')});
+ if($('reviewRefresh'))$('reviewRefresh').onclick=()=>refreshReview();
+ document.querySelectorAll('[data-roster-review]').forEach(f=>f.onsubmit=e=>{e.preventDefault();const v=Object.fromEntries(new FormData(f));const x=reviewQueue?.items?.[Number(f.dataset.rosterReview)];if(x?.status==='candidate'&&v.attest==='on'&&['in_person','registered_contact'].includes(v.reviewMethod)){f.querySelector('button').disabled=true;refreshReview({personId:x.personId,storeId:x.storeId,version:x.version,reviewMethod:v.reviewMethod});}});
+ if(active==='정회원 확인 관리'&&reviewAllowed&&!reviewQueue&&!reviewBusy)refreshReview();
  if($('rosterRefresh'))$('rosterRefresh').onclick=()=>refreshRoster();
  if(active===signupTab&&rosterEnabled()&&authenticated&&!roster&&!rosterBusy)refreshRoster();
  document.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>{if(confirm('이 기록을 저장하시겠습니까?'))save(b.dataset.action,{person:b.dataset.person,gift:b.dataset.gift})});
