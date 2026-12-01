@@ -60,11 +60,11 @@ const server=createServer((req,res)=>{
     await open('총회예산안');assert.equal(await page.locator('table.budget').count(),0);
    }else{
     assert.ok(await page.getByText('2026년 12월 17일(목) 오후 3시~4시').isVisible());
-    await open('회의안건');assert.equal(await page.locator('ol.agenda > li').count(),7);assert.ok(await page.getByText('지난 1년간 경과보고').first().isVisible());
+    await open('회의안건');if(role==='member'){await page.getByText('정회원 확인 또는 자료 공개 상태를 확인해 주세요.').waitFor();assert.equal(await page.locator('ol.agenda > li').count(),0);}else{assert.equal(await page.locator('ol.agenda > li').count(),7);assert.ok(await page.getByText('지난 1년간 경과보고').first().isVisible());}
     await open('경과보고');
     if(role==='member'){
      assert.equal(await page.locator('ol.progress > li').count(),0);
-     assert.ok(await page.getByText('12월 17일 오후 3시 이후 회장 별도 승인으로 공개합니다.').isVisible());
+     assert.ok(await page.getByText('12월 17일 오후 3시 이후 회장 별도 승인으로 공개합니다.',{exact:false}).isVisible());
      await open('총회예산안');assert.equal(await page.locator('table.budget').count(),0);
      assert.equal(await page.getByText('595,000원').count(),0);
     }else{
@@ -173,7 +173,7 @@ const server=createServer((req,res)=>{
    await page.route('**/*',async route=>{
     const u=new URL(route.request().url());if(u.origin!==origin)return route.abort();
     if(u.pathname==='/cgma-programs.js'){
-     const data={role:'member',published,attendance:null,materialsAvailable:true,materialsReleaseVersion:1,fixtureMaterials:state==='verification_required'?{status:state}:{status:'released',publishedRevision:state==='stale'?2:3,materials:{progress:draft.progress,budgetLines:draft.budgetLines,budgetTotal:draft.budgetTotal}}};
+     const data={role:'member',published,attendance:null,materialsAvailable:true,materialsReleaseVersion:2,fixtureMaterials:state==='verification_required'?{status:state}:{status:'released',publishedRevision:state==='stale'?2:3,agenda:draft.agenda,materials:{progress:draft.progress,budgetLines:draft.budgetLines,budgetTotal:draft.budgetTotal}}};
      return route.fulfill({contentType:'application/javascript',body:'('+fixtureBootstrap.toString()+')('+JSON.stringify(data)+',"member");'});
     }
     return route.continue();
