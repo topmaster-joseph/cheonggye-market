@@ -16,7 +16,7 @@ const fixtures={
  member:{role:'member',published,attendance:{choice:'참석',approved:true,revision:3}},
  anonymous:{role:'anonymous',published:null}
 };
-function fixtureBootstrap(data,role){window.CGMA_PROGRAMS={esc:v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),whenAuthReady:async()=>{},currentUser:async()=>role==='anonymous'?null:{id:'fixture'},rpc:async fn=>{if(fn!=='cgma_assembly_2026_read')throw Error('writes disabled in fixture');return data;},route:v=>v,loginUrl:()=>'/test-login'};}
+function fixtureBootstrap(data,role,roster){window.__rosterFixtureCalls=[];window.CGMA_PROGRAMS={esc:v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),whenAuthReady:async()=>{},currentUser:async()=>role==='anonymous'?null:{id:'fixture'},rpc:async fn=>{if(fn!=='cgma_assembly_2026_read')throw Error('writes disabled in fixture');return data;},route:v=>v,loginUrl:()=>'/test-login',rosterSelf:async input=>{window.__rosterFixtureCalls.push(input===undefined?'read':'claim');return input===undefined?roster:{status:'review_pending'};}};}
 const server=createServer((req,res)=>{
  try{let p=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
  if(p.endsWith('/'))p+='index.html';
@@ -78,6 +78,51 @@ const server=createServer((req,res)=>{
     if(role==='chair'){await open('참석관리');assert.equal(await page.locator('[data-action=approve_guest]').count(),1);assert.equal(await page.locator('[data-action=gift_record]').count(),1);}
    }
    assert.deepEqual(errors,[]);await page.close();console.log('PASS',width,role);
+  }
+ }
+ // Exercise the actual gated signup UI with synthetic member responses only.
+ for(const width of [320,1280]){
+  for(const roster of [{status:'confirmed',profile:{storeId:'fixture-store',store:'시험 상가',name:'시험 회원',phone:'01000000000'}},{status:'verification_required'},{status:'review_pending'},{status:'unavailable'}]){
+   const page=await browser.newPage({viewport:{width,height:800}});
+   const errors=[];page.on('pageerror',e=>errors.push(e.message));
+   await page.route('**/*',async route=>{
+    const u=new URL(route.request().url());if(u.origin!==origin)return route.abort();
+    if(u.pathname==='/cgma-programs.js'){
+     const data={role:'member',published,attendance:null,rosterParticipationVersion:1};
+     const stub='('+fixtureBootstrap.toString()+')('+JSON.stringify(data)+',"member",'+JSON.stringify(roster)+');';
+     return route.fulfill({contentType:'application/javascript',body:stub});
+    }
+    return route.continue();
+   });
+   // The preexisting shared URL must still open the newly named tab.
+   await page.goto(origin+'/programs/assembly/2026/?tab='+encodeURIComponent('참가신청'));
+   await page.getByRole('heading',{name:'참여신청',exact:true}).waitFor();
+   assert.equal(await page.getByRole('button',{name:'참여신청',exact:true}).first().getAttribute('aria-pressed'),'true');
+   await page.waitForFunction(()=>window.__rosterFixtureCalls?.length===1);
+   assert.equal(await page.locator('#rsvp').count(),0);
+   if(roster.status==='confirmed'){
+    await page.locator('#verifiedRsvp').waitFor();
+    assert.equal(await page.locator('#verifiedRsvp input[name=store]').inputValue(),'시험 상가');
+    assert.equal(await page.locator('#verifiedRsvp input[name=name]').inputValue(),'시험 회원');
+    assert.equal(await page.locator('#verifiedRsvp input[name=phone]').inputValue(),'01000000000');
+    assert.ok(await page.locator('#verifiedRsvp input[name=store]').getAttribute('readonly')!==null);
+   }else if(roster.status==='verification_required'){
+    await page.locator('#rosterClaim').waitFor();
+    assert.equal(await page.locator('#rosterClaim input[name=name]').inputValue(),'');
+    await page.locator('#rosterClaim input[name=store]').fill('시험 상가');
+    await page.locator('#rosterClaim input[name=name]').fill('시험 회원');
+    await page.locator('#rosterClaim input[name=phone]').fill('01000000000');
+    await page.locator('#rosterClaim input[name=consent]').check();
+    await page.locator('#rosterClaim button').click();
+    await page.getByText('정회원 연결 확인 대기 중입니다.',{exact:false}).waitFor();
+    assert.equal(await page.locator('#verifiedRsvp').count(),0);
+   }else{
+    await page.locator('#rosterRefresh').waitFor();
+    assert.equal(await page.locator('#verifiedRsvp').count(),0);
+    assert.equal(await page.locator('#rosterClaim').count(),0);
+   }
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+' '+roster.status+' overflow');
+   assert.deepEqual(errors,[]);await page.close();console.log('ROSTER_UI_PASS',width,roster.status);
   }
  }
  for(const width of [320,390,768,1280]){
