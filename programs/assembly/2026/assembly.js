@@ -152,7 +152,7 @@ async function refreshRoster(input){
 
 // Special participation requests are separate from confirmed attendance.
 let specialOpen=false,special=null,specialStores=null,specialBusy=false,specialQueue=null;
-const specialType=k=>k==='proxy'?'위임 대리 참여':'당일 정회원 가입 예정';
+const specialType=k=>k==='proxy'?'위임 대리 참여':'신규 정회원 가입신청';
 function specialPanel(a){
  if(a?.choice==='참석')return '';
  const head='<h3>대리 참여 · 당일 가입 예정</h3><p class="hint">정회원의 위임 또는 당일 정회원 가입 완료를 임원이 확인한 후 참여할 수 있습니다. 확인 요청은 참석 확정이나 회원 자격 부여가 아닙니다.</p>';
@@ -160,8 +160,8 @@ function specialPanel(a){
  if(!special||!specialStores)return head+'<p>확인 요청 정보를 불러오고 있습니다.</p>';
  if(special.status==='unavailable')return head+'<p class="notice">확인 요청 서비스 연결을 확인해 주세요.</p><button id="specialOpen" type="button">다시 확인</button>';
  const options=specialStores.map(x=>'<option value="'+E(x.id)+'" '+(special.storeId===x.id?'selected':'')+'>'+E(x.name)+'</option>').join('');
- return head+(special.status==='pending'?'<p class="status">확인 요청 접수 · '+E(specialType(special.kind))+' · 임원 확인 대기</p>':'')
- +'<form id="specialForm"><label>참여 유형<select name="kind" required><option value="proxy" '+(special.kind==='proxy'?'selected':'')+'>위임 대리 참여</option><option value="same_day_member" '+(special.kind==='same_day_member'?'selected':'')+'>당일 정회원 가입 예정</option></select></label>'
+ return head+'<div class="notice"><strong>신규 가입 안내</strong><p>가입비 50,000원 · 2027년도 연회비 60,000원 · 합계 110,000원</p><p>관리자가 실제 납부 내역을 각각 확인한 뒤 정회원 가입을 처리합니다. 신청은 접수 상태로 유지됩니다. 위임 대리 참여에는 가입비가 적용되지 않습니다.</p></div>'+(special.status==='pending'?'<p class="status">확인 요청 접수 · '+E(specialType(special.kind))+' · 임원 확인 대기</p>':'')
+ +'<form id="specialForm"><label>참여 유형<select name="kind" required><option value="proxy" '+(special.kind==='proxy'?'selected':'')+'>위임 대리 참여</option><option value="same_day_member" '+(special.kind==='same_day_member'?'selected':'')+'>신규 정회원 가입신청</option></select></label>'
  +'<label>대표할 상가<select name="storeId" required><option value="">상가 선택</option>'+options+'</select></label>'
  +'<div class="fields"><label>실제 참여자 성명<input name="name" maxlength="100" required value="'+E(special.name||'')+'"></label><label>실제 참여자 연락처<input name="phone" type="tel" maxlength="24" required value="'+E(special.phone||'')+'"></label></div>'
  +'<label class="check"><input type="checkbox" name="consent" required> 확인 요청 처리에 필요한 개인정보 이용에 동의합니다.</label><button class="primary">확인 요청 접수</button></form>'
@@ -231,11 +231,12 @@ function attendance(){const rev=s.published?.revision;if(rev==null)return '<h2>�
  const current=Object.entries(s.attendance||{}).filter(([,a])=>a.revision===rev);const yes=current.filter(([,a])=>a.choice==='참석');
  const present=yes.filter(([,a])=>a.present).length,paid=yes.filter(([,a])=>a.paid).length;
  return '<h2>참석관리</h2><div class="counts"><span>참석 신청<b>'+yes.length+'</b></span><span>불참<b>'+(current.length-yes.length)+'</b></span><span>출석<b>'+present+'</b></span><span>기념품<b>'+paid+'</b></span></div>'
-  +(yes.length?yes.map(([person,a])=>'<details class="row"><summary><span>'+(a.role==='guest'?'상권 관계자':a.role==='officer'?'임원':'정회원')+' · '+E(person.slice(0,8))+'</span><small>'+(a.paid?'기념품 전달':a.present?'출석':a.approved?'신청 확정':'확인 대기')+'</small></summary><div class="actions">'
+  +(yes.length?yes.map(([person,a])=>'<details class="row"><summary><span>'+(a.role==='guest'?'상권 관계자':a.role==='officer'?'임원':'정회원')+' · '+E(person.slice(0,8))+(a.note==='신규신청자'?' · 신규신청자':'')+'</span><small>'+(a.paid?'기념품 전달':a.present?'출석':a.approved?'신청 확정':'확인 대기')+'</small></summary><div class="actions">'
    +(!a.approved?'<button data-action="approve_guest" data-person="'+E(person)+'">관계자 참석 확인</button>':'')
    +(a.approved&&!a.present?'<button data-action="checkin" data-person="'+E(person)+'">출석 확인(당일)</button>':'')
    +(a.present&&!a.paid?'<button data-action="gift_record" data-gift="'+GIFT+'" data-person="'+E(person)+'">기념품 전달 기록</button>':'')
    +'</div></details>').join(''):'<p>아직 참석 신청이 없습니다.</p>')
+  +(reviewAllowed&&rosterEnabled()?'<h3>신규 가입신청자 명단</h3><p class="hint">참석 확정 인원과 별도로 관리합니다. 비고: 신규신청자</p><button id="specialQueueRefresh">신규 신청 목록 조회</button>'+((specialQueue||[]).filter(q=>q.kind==='same_day_member').map(q=>'<p class="notice">'+E(q.store)+' · '+E(q.name)+' · '+E(q.phoneMasked)+'<br>비고: 신규신청자 · 가입비 '+(q.joiningFeeConfirmed?'확인':'미확인')+' · 연회비 '+(q.annualFeeConfirmed?'확인':'미확인')+'</p>').join('')):'')
   +'<p class="hint">전달 기록은 구매 기능이 아닙니다. 출석 확인은 총회 당일부터 가능합니다.</p>';
 }
 function publishTab(){const p=s.published;
