@@ -50,7 +50,7 @@ const server=createServer((req,res)=>{
    const fit=async label=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+' '+role+' '+label+' horizontal overflow');
    await fit('initial');
    const tabs=await page.locator('#tabs button').allTextContents();
-   const expected=['기본계획','회의안건','경과보고','예산안','참가신청',...(role==='chair'||role==='officer'?['참석관리','공개관리']:[])];
+   const expected=['기본계획','회의안건','경과보고','예산안','참여신청',...(role==='chair'||role==='officer'?['참석관리','공개관리']:[])];
    assert.deepEqual(tabs,expected,width+' '+role+' tabs');
    assert.equal(await page.getByText('개최일 설문').count(),0);assert.equal(await page.getByText('회의자료').count(),0);
    const open=async name=>{await page.getByRole('button',{name,exact:true}).click();await fit(name);};
@@ -65,7 +65,7 @@ const server=createServer((req,res)=>{
     await open('예산안');assert.equal(await page.locator('table.budget tbody tr').count(),5);
     assert.ok(await page.locator('table.budget tfoot').getByText('595,000원').isVisible());
     assert.ok(await page.getByText('수량').count()>0);
-    await open('참가신청');
+    await open('참여신청');
     if(role==='member'){assert.ok(await page.getByText('참석 신청 완료').isVisible());assert.equal(await page.locator('input[type=radio][name=choice]').count(),2);}
     if(role==='officer'){assert.ok(await page.getByText('회장 승인 후 공개합니다').isVisible());}
     if(role==='chair'||role==='officer'){
