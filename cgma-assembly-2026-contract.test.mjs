@@ -37,3 +37,5 @@ test('new participation contract is server-gated and old link is compatible',()=
 test('a paused security cutover does not offer legacy registration',()=>{assert.match(js,/rosterParticipationPaused===true/);assert.match(js,/rosterPaused\(\)\?'<p class="notice">정회원 확인 서비스가 일시 중지/);assert.match(js,/if\(!rosterEnabled\(\)&&!rosterPaused\(\)\)save\('rsvp'/);});
 
 test('materials use separate authenticated snapshot and never legacy public plan',()=>{assert.match(js,/materials\.publishedRevision===s\.published\?\.revision/);assert.match(js,/function progressTab\(\)\{const d=materialsPlan\(\)/);assert.match(js,/function budgetTab\(\)\{const d=materialsPlan\(\)/);assert.match(js,/cgma_assembly_materials_publish/);assert.match(js,/s\.materialsDue!==true/);});
+
+test('detailed agenda never renders the legacy public snapshot',()=>{assert.match(js,/function agendaTab\(\)\{const d=agendaPlan\(\)/);assert.match(js,/materials\.publishedRevision===s\.published\?\.revision/);});
