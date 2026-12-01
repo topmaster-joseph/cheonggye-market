@@ -10,7 +10,7 @@ const testSource=source.replace(sdkImport,'loadSdk()');
 const KEY='sb-renzehysxirjilvdxacv-auth-token';
 const fresh=()=>({access_token:'mock-access-token-'.repeat(5),refresh_token:'mock-refresh',expires_at:Math.floor(Date.now()/1000)+3600});
 
-function setup({href='https://cgma.or.kr/programs/ai-marketing-2026/#manage',stored=null,verifyError=false,refresh=false,rosterResponse=null}={}){
+function setup({href='https://cgma.or.kr/programs/ai-marketing-2026/#manage',stored=null,verifyError=false,refresh=false,rosterResponse=null,rsvpResponse=null}={}){
   let current=new URL(href);
   const storage=new Map();
   if(stored)storage.set(KEY,JSON.stringify(stored));
@@ -51,6 +51,7 @@ function setup({href='https://cgma.or.kr/programs/ai-marketing-2026/#manage',sto
   const fetch=async (url,opts)=>{
     calls.push({url,opts});
     if(url==='/api/control/storage/google/cheonggye-members/self'&&rosterResponse)return {status:rosterResponse.status,json:async()=>rosterResponse.data};
+    if(url.endsWith('/functions/v1/membership-api/cgma-assembly-2026-rsvp')&&rsvpResponse)return {ok:rsvpResponse.status===200,status:rsvpResponse.status,json:async()=>rsvpResponse.data};
     return {ok:true,json:async()=>true};
   };
   runInNewContext(testSource,{
@@ -160,4 +161,18 @@ test('roster response exposes only required own profile; claim sends only three 
 test('invalid response does not confirm membership',async()=>{
  const h=setup({href:'https://ekodi.kr/cgma/programs/assembly/2026/',stored:fresh(),rosterResponse:{status:200,data:{status:'confirmed',profile:{store:'only'}}}});
  assert.equal((await h.api.rosterSelf()).status,'unavailable');
+});
+
+test('verified participation saves only through the existing member broker',async()=>{
+ const h=setup({href:'https://ekodi.kr/cgma/programs/assembly/2026/',stored:fresh(),rsvpResponse:{status:200,data:{ok:true,status:'saved'}}});
+ assert.equal(await h.api.verifiedRsvp({choice:'참석',publishedRevision:7,storeId:'fixture',name:'시험 회원',phone:'01000000000',participationType:'self',role:'forged'}),true);
+ assert.equal(h.calls.length,1);
+ assert.match(h.calls[0].url,/functions\/v1\/membership-api\/cgma-assembly-2026-rsvp$/);
+ assert.deepEqual(JSON.parse(h.calls[0].opts.body),{choice:'참석',publishedRevision:7,storeId:'fixture',name:'시험 회원',phone:'01000000000',participationType:'self'});
+ assert.equal(h.calls[0].opts.cache,'no-store');
+});
+test('verified decline is minimal and conflict is not success',async()=>{
+ const h=setup({href:'https://ekodi.kr/cgma/programs/assembly/2026/',stored:fresh(),rsvpResponse:{status:409,data:{status:'store_already_registered'}}});
+ await assert.rejects(()=>h.api.verifiedRsvp({choice:'불참',publishedRevision:7,name:'private',phone:'01000000000',storeId:'private'}),e=>e.code==='store_already_registered');
+ assert.deepEqual(JSON.parse(h.calls[0].opts.body),{choice:'불참',publishedRevision:7});
 });
