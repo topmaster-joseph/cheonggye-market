@@ -120,14 +120,14 @@ set role anon;
 select set_config('request.jwt.claim.sub','',false);
 do $$declare r jsonb;begin
  r:=public.cgma_assembly_2026_read();
- if r->'published' ?| array['progress','budgetLines','budgetTotal'] then raise exception 'anonymous materials leaked';end if;
+ if r->'published' ?| array['agenda','progress','budgetLines','budgetTotal','annualFinance','count','theme','audience'] then raise exception 'anonymous materials leaked';end if;
 end $$;
 reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000005',false);
 do $$declare r jsonb;begin
  r:=public.cgma_assembly_2026_read();
- if r->'published' ?| array['progress','budgetLines','budgetTotal'] then raise exception 'member materials leaked';end if;
+ if r->'published' ?| array['agenda','progress','budgetLines','budgetTotal','annualFinance','count','theme','audience'] then raise exception 'member materials leaked';end if;
  begin perform public.cgma_assembly_materials_publish((r->'published'->>'revision')::bigint,true);raise exception 'UNEXPECTED_SUCCESS';exception when others then if sqlerrm<>'chair_required' then raise;end if;end;
 end $$;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
@@ -140,7 +140,25 @@ reset role;
 set role service_role;
 do $$declare r jsonb;begin
  r:=public.cgma_assembly_materials_member('10000000-0000-4000-8000-000000000005','00000000-0000-4000-8000-000000000005',clock_timestamp());
- if r->>'status'<>'withheld' then raise exception 'unapproved materials exposed';end if;
+ if r->>'status'<>'agenda_only' or r?'materials' or jsonb_typeof(r->'agenda') is distinct from 'array' then raise exception 'unapproved materials exposed or agenda unavailable';end if;
 end $$;
 reset role;
 select 'CGMA_MATERIALS_PRIVACY_TEST_PASS';
+
+-- Simulate time after the assembly only in the disposable DB, never hosted.
+create or replace function private.cgma_assembly_materials_ready(p_at timestamptz)
+returns boolean language sql immutable set search_path='' as $$ select true $$;
+insert into private.cgma_assembly_materials_release(id,published_revision,approved_by,approved_at,snapshot)
+select 1,(published->>'revision')::bigint,'10000000-0000-4000-8000-000000000001',clock_timestamp(),jsonb_build_object('progress',published->'progress','budgetLines',published->'budgetLines','budgetTotal',published->'budgetTotal') from public.cgma_assembly_2026 where id=1;
+set role anon;
+select set_config('request.jwt.claim.sub','',false);
+do $$declare r jsonb;begin r:=public.cgma_assembly_2026_read();if r->'published' ?| array['agenda','progress','budgetLines','budgetTotal'] or r->>'materialsAvailable'<>'true' then raise exception 'post-event public privacy failed';end if;end $$;
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000005',false);
+do $$declare r jsonb;begin r:=public.cgma_assembly_2026_read();if r->'published' ?| array['agenda','progress','budgetLines','budgetTotal'] then raise exception 'post-event direct member RPC leak';end if;end $$;
+reset role;
+set role service_role;
+do $$declare r jsonb;begin r:=public.cgma_assembly_materials_member('10000000-0000-4000-8000-000000000005','00000000-0000-4000-8000-000000000005',clock_timestamp());if r->>'status'<>'released' or not (r?'agenda' and r?'materials') then raise exception 'member release missing';end if;end $$;
+reset role;
+select 'CGMA_POST_EVENT_MEMBER_PRIVACY_TEST_PASS';
