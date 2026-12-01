@@ -108,3 +108,39 @@ select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003'
 do $$begin if public.cgma_roster_review_authority() then raise exception 'expired office retained review authority';end if;end $$;
 reset role;
 select 'CGMA_ROSTER_REVIEW_AUTHORITY_TEST_PASS';
+
+-- Separate materials publication: exact Korea-time boundary, current chair and private delivery.
+\ir ../migrations/supabase/20261201z_cgma_assembly_materials_release.sql
+\ir ../migrations/supabase/20261201z_cgma_assembly_materials_release.sql
+do $$begin
+ if private.cgma_assembly_materials_ready('2026-12-17 14:59:59+09') or not private.cgma_assembly_materials_ready('2026-12-17 15:00:00+09') then raise exception 'materials time gate';end if;
+ if has_function_privilege('authenticated','public.cgma_assembly_materials_member(uuid,uuid,timestamptz)','execute') or has_table_privilege('authenticated','private.cgma_assembly_materials_release','select') then raise exception 'material access leak';end if;
+end $$;
+set role anon;
+select set_config('request.jwt.claim.sub','',false);
+do $$declare r jsonb;begin
+ r:=public.cgma_assembly_2026_read();
+ if r->'published' ?| array['progress','budgetLines','budgetTotal'] then raise exception 'anonymous materials leaked';end if;
+end $$;
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000005',false);
+do $$declare r jsonb;begin
+ r:=public.cgma_assembly_2026_read();
+ if r->'published' ?| array['progress','budgetLines','budgetTotal'] then raise exception 'member materials leaked';end if;
+ begin perform public.cgma_assembly_materials_publish((r->'published'->>'revision')::bigint,true);raise exception 'UNEXPECTED_SUCCESS';exception when others then if sqlerrm<>'chair_required' then raise;end if;end;
+end $$;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+do $$declare r jsonb;begin
+ r:=public.cgma_assembly_2026_read();
+ if not (r->'draft'?'progress') then raise exception 'officer draft missing';end if;
+ begin perform public.cgma_assembly_materials_publish((r->'published'->>'revision')::bigint,true);raise exception 'UNEXPECTED_SUCCESS';exception when others then if sqlerrm<>'chair_required' then raise;end if;end;
+end $$;
+reset role;
+set role service_role;
+do $$declare r jsonb;begin
+ r:=public.cgma_assembly_materials_member('10000000-0000-4000-8000-000000000005','00000000-0000-4000-8000-000000000005',clock_timestamp());
+ if r->>'status'<>'withheld' then raise exception 'unapproved materials exposed';end if;
+end $$;
+reset role;
+select 'CGMA_MATERIALS_PRIVACY_TEST_PASS';
