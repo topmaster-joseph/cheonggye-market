@@ -180,9 +180,29 @@ async function signedInUI(s){
   if(!$('applicantPhone').value&&s.user.phone)$('applicantPhone').value=s.user.phone;
   try{
     const access=await loadSiteAccess();
-    if(access.status==='active'||access.status==='pre_registered')await authorizedUI();
+    sharedJoin=await sharedJoinCall('read');
+    const newApplicant=sharedJoin.enabled&&sharedJoin.kind==='same_day_member';
+    const accountAllowed=access.status==='active'||access.status==='pre_registered';
+    if(accountAllowed&&newApplicant){
+      // An account's access registry is not by itself proof of paid CGMA membership.
+      // Keep new applicants pending until both receipts, active account and fresh
+      // verified roster link refer to the same store. Existing members without a
+      // new application keep their prior account workflow.
+      let confirmed=false;
+      if(access.status==='active'&&['pending','completed'].includes(sharedJoin.status)&&sharedJoin.joiningFeeConfirmed===true&&sharedJoin.annualFeeConfirmed===true&&sharedJoin.storeId&&location.origin==='https://ekodi.kr'){
+        try{
+          const response=await fetch('/api/control/storage/google/cheonggye-members/self',{headers:{authorization:'Bearer '+s.access_token},credentials:'same-origin',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(12000)});
+          const proof=await response.json();
+          confirmed=response.ok&&proof?.status==='confirmed'&&proof.profile?.storeId===sharedJoin.storeId;
+        }catch{}
+      }
+      if(confirmed){await authorizedUI();return;}
+      unregisteredUI(s,{status:'pending'});
+      status('accessRequestStatus','가입 접수 기록 있음 · 가입비 '+(sharedJoin.joiningFeeConfirmed?'확인':'미확인')+' · 2027년도 연회비 '+(sharedJoin.annualFeeConfirmed?'확인':'미확인')+' · 정회원 명부 및 관리자 승인 확인 대기');
+      return;
+    }
+    if(accountAllowed)await authorizedUI();
     else {
-      sharedJoin=await sharedJoinCall('read');
       unregisteredUI(s,access);
       if(sharedJoin.enabled){
         const waiting=['pending','completed'].includes(sharedJoin.status)&&sharedJoin.kind==='same_day_member';
