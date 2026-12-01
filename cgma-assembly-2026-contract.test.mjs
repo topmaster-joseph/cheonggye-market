@@ -27,9 +27,11 @@ test('new participation contract is server-gated and old link is compatible',()=
  assert.match(js,/value==='참가신청'\?signupTab:value/);
  assert.match(js,/P\.loginUrl\(\{selectProvider:true\}\)/);
  assert.match(js,/정회원 확인 완료 · 등록정보를 자동으로 입력했습니다/);
- assert.match(js,/if\(!rosterEnabled\(\)\)save\('rsvp'/);
+ assert.match(js,/if\(!rosterEnabled\(\)&&!rosterPaused\(\)\)save\('rsvp'/);
  assert.match(js,/rosterEnabled\(\)&&roster\?\.status==='confirmed'\)save\('rsvp_verified'/);
  assert.match(js,/1인 1상가/);
  assert.match(js,/총회 당일 정회원 가입 완료 후/);
  assert.doesNotMatch(js,/localStorage|sessionStorage/);
 });
+
+test('a paused security cutover does not offer legacy registration',()=>{assert.match(js,/rosterParticipationPaused===true/);assert.match(js,/rosterPaused\(\)\?'<p class="notice">정회원 확인 서비스가 일시 중지/);assert.match(js,/if\(!rosterEnabled\(\)&&!rosterPaused\(\)\)save\('rsvp'/);});
