@@ -325,3 +325,22 @@ do $$begin
  if not exists(select 1 from private.cgma_assembly_2026_special_requests where person_id='00000000-0000-4000-8000-000000000006' and status='pending' and not assembly_requested) then raise exception 'receipts granted membership or attendance';end if;
 end $$;
 select 'CGMA_SHARED_GENERAL_JOIN_TEST_PASS';
+
+-- Joining fees and general membership remain intact when event intent changes.
+create or replace function private.cgma_assembly_special_open(p_at timestamptz) returns boolean language sql immutable set search_path='' as $$ select true $$;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000006',false);
+do $$declare r jsonb; v bigint;begin
+ r:=public.cgma_assembly_2026_special_request('read');v:=(r->>'version')::bigint;
+ r:=public.cgma_assembly_2026_special_request('attendance_intent',jsonb_build_object('attend',true,'version',v,'publishedRevision',current_setting('fixture.pubrev')::bigint));
+ if r->>'assemblyRequested'<>'true' or r->>'status'<>'pending' then raise exception 'intent not recorded';end if;
+ r:=public.cgma_assembly_2026_special_request('read');
+ if r->>'joiningFeeConfirmed'<>'true' or r->>'annualFeeConfirmed'<>'true' then raise exception 'receipt lost';end if;
+ begin perform public.cgma_assembly_2026_special_request('attendance_intent',jsonb_build_object('attend',false,'version',v,'publishedRevision',current_setting('fixture.pubrev')::bigint));raise exception 'UNEXPECTED_SUCCESS';exception when others then if sqlerrm<>'stale_request' then raise;end if;end;
+ perform public.cgma_assembly_2026_special_request('attendance_intent',jsonb_build_object('attend',false,'version',r->'version','publishedRevision',current_setting('fixture.pubrev')::bigint));
+ r:=public.cgma_new_member_application('read');
+ if r->>'assemblyRequested'<>'false' or r->>'status'<>'pending' or r->>'joiningFeeConfirmed'<>'true' or r->>'annualFeeConfirmed'<>'true' then raise exception 'cancel mutated membership';end if;
+end $$;
+reset role;
+do $$begin if exists(select 1 from before_general_join b,public.cgma_assembly_2026 s where b.attendance is distinct from s.attendance or b.revision<>s.revision) then raise exception 'intent mutated attendance';end if;end $$;
+select 'CGMA_MEMBERSHIP_ATTENDANCE_INTENT_TEST_PASS';
