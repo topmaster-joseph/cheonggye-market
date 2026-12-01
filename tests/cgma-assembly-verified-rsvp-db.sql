@@ -291,3 +291,37 @@ select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001'
 do $$begin if public.cgma_new_member_access_review_ready('10000000-0000-4000-8000-000000000006') then raise exception 'missing receipt via paused release';end if;end $$;
 reset role;
 select 'CGMA_LEGACY_ACCESS_FEE_GATE_TEST_PASS';
+
+-- General membership intake must work outside the assembly deadline.
+-- These users/stores and all receipt records are synthetic disposable fixtures.
+update private.cgma_assembly_2026_roster_release set enabled=true where id=1;
+create or replace function private.cgma_assembly_special_open(p_at timestamptz) returns boolean language sql immutable set search_path='' as $$ select false $$;
+create temporary table before_general_join as select attendance,revision from public.cgma_assembly_2026 where id=1;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000006',false);
+do $$declare r jsonb; payload jsonb:=jsonb_build_object('name','fixture new owner','phone','01000005678','storeName','fixture proposed new shop','consent',true,'joiningFeeConfirmed',true,'annualFeeConfirmed',true);begin
+ r:=public.cgma_new_member_application('submit',payload);
+ if r->>'status'<>'pending' then raise exception 'general intake failed after assembly';end if;
+ r:=public.cgma_new_member_application('read');
+ if r->>'assemblyRequested'<>'false' or r->>'joiningFeeConfirmed'<>'false' or r->>'annualFeeConfirmed'<>'false' or r->>'storeId' is not null then raise exception 'general intake granted authority or published shop';end if;
+ if public.cgma_new_member_application('submit',payload)->>'alreadyPending'<>'true' then raise exception 'duplicate general request';end if;
+ begin perform public.cgma_new_member_application('submit',payload||jsonb_build_object('storeName','different shop'));raise exception 'UNEXPECTED_SUCCESS';exception when others then if sqlerrm<>'existing_request_review_required' then raise;end if;end;
+end $$;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+do $$declare q jsonb;begin
+ select value into q from jsonb_array_elements(public.cgma_assembly_2026_special_queue()) where value->>'personId'='00000000-0000-4000-8000-000000000006';
+ if q->>'note'<>'신규신청자' or q->>'assemblyRequested'<>'false' or q->>'store'<>'fixture proposed new shop' then raise exception 'general queue missing';end if;
+ begin perform public.cgma_assembly_2026_confirm_new_member_fees((q->>'personId')::uuid,(q->>'version')::bigint,true,true);raise exception 'UNEXPECTED_SUCCESS';exception when others then if sqlerrm<>'store_confirmation_required' then raise;end if;end;
+ begin perform public.cgma_new_member_resolve_store((q->>'personId')::uuid,(q->>'version')::bigint,'30000000-0000-4000-8000-000000000003');raise exception 'UNEXPECTED_SUCCESS';exception when others then if sqlerrm<>'store_not_eligible' then raise;end if;end;
+ perform public.cgma_new_member_resolve_store((q->>'personId')::uuid,(q->>'version')::bigint,'30000000-0000-4000-8000-000000000001');
+ select value into q from jsonb_array_elements(public.cgma_assembly_2026_special_queue()) where value->>'personId'='00000000-0000-4000-8000-000000000006';
+ perform public.cgma_assembly_2026_confirm_new_member_fees((q->>'personId')::uuid,(q->>'version')::bigint,true,true);
+ if not public.cgma_new_member_access_review_ready('10000000-0000-4000-8000-000000000006') then raise exception 'general application verified receipt gate';end if;
+end $$;
+reset role;
+do $$begin
+ if exists(select 1 from before_general_join b,public.cgma_assembly_2026 s where b.attendance is distinct from s.attendance or b.revision<>s.revision) then raise exception 'general member request mutated assembly';end if;
+ if (select count(*) from public.stores)<>3 then raise exception 'application automatically created a store';end if;
+ if not exists(select 1 from private.cgma_assembly_2026_special_requests where person_id='00000000-0000-4000-8000-000000000006' and status='pending' and not assembly_requested) then raise exception 'receipts granted membership or attendance';end if;
+end $$;
+select 'CGMA_SHARED_GENERAL_JOIN_TEST_PASS';
