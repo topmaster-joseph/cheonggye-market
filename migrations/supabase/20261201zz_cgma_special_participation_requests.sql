@@ -51,6 +51,13 @@ begin
  select * into old from private.cgma_assembly_2026_special_requests where person_id=who for update;
  if old.person_id is not null and (p->'version' is distinct from to_jsonb(old.version)) then raise exception 'stale_request';end if;
  if old.person_id is null and p?'version' then raise exception 'stale_request';end if;
+ -- Attendance intent is independent from membership review and receipt records.
+ if p_action='attendance_intent' then
+  if old.person_id is null or old.kind<>'same_day_member' or old.status not in ('pending','completed') or jsonb_typeof(p->'attend') is distinct from 'boolean' then raise exception 'invalid_request';end if;
+  if s.attendance->who::text->>'choice'='참석' then raise exception 'attendance_locked';end if;
+  update private.cgma_assembly_2026_special_requests set assembly_requested=(p->>'attend')::boolean,version=version+1,updated_at=at where person_id=who;
+  return jsonb_build_object('status',old.status,'assemblyRequested',(p->>'attend')::boolean);
+ end if;
  if old.joining_fee_confirmed_at is not null or old.annual_fee_confirmed_at is not null then raise exception 'fee_record_locked';end if;
  if p_action='withdraw' then
   if old.person_id is null or old.status<>'pending' then raise exception 'invalid_request';end if;
