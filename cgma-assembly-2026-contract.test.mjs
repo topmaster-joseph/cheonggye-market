@@ -61,3 +61,11 @@ test('new applicant screen requires active account, both receipts and matching f
  assert.match(member,/if\(confirmed\)\{await authorizedUI\(\);return;\}/);
  assert.match(member,/정회원 명부 및 관리자 승인 확인 대기/);
 });
+
+test('independent account approval is required in new member presentation',()=>{
+ const member=read('./member.js'),sql=read('./migrations/supabase/20261202_cgma_new_member_account_approval.sql');
+ assert.match(member,/sharedJoin\.accountApproved===true/);
+ assert.match(sql,/cgma_new_member_account_approvals/);
+ assert.match(sql,/cgma_review_api_required/);
+ assert.match(sql,/membership_approval_required/);
+});
