@@ -347,3 +347,44 @@ end $$;
 reset role;
 do $$begin if exists(select 1 from before_general_join b,public.cgma_assembly_2026 s where b.attendance is distinct from s.attendance or b.revision<>s.revision) then raise exception 'intent mutated attendance';end if;end $$;
 select 'CGMA_MEMBERSHIP_ATTENDANCE_INTENT_TEST_PASS';
+
+-- Minimal disposable schema for the existing account-review integration.
+create table public.site_access_requests(id uuid primary key,user_id uuid not null,email text not null,site_key text not null,tenant_id uuid,requested_role text not null,status text not null,reviewed_by uuid,reviewed_at timestamptz);
+create table public.site_access_registry(email text,site_key text,tenant_id uuid,role text,status text);
+create table public.tenant_members(user_id uuid,tenant_id uuid,role text,status text);
+grant select,insert,update,delete on public.site_access_requests to authenticated,service_role;
+\ir ../migrations/supabase/20261202_cgma_new_member_account_approval.sql
+\ir ../migrations/supabase/20261202_cgma_new_member_account_approval.sql
+insert into public.site_access_registry values('fixture8@example.invalid','cgma','c1b26bcc-05f8-4392-b665-ec5c44008e91','member','active');
+insert into public.tenant_members values('10000000-0000-4000-8000-000000000008','c1b26bcc-05f8-4392-b665-ec5c44008e91','member','active');
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000008',false);
+do $$begin
+ if public.cgma_new_member_application('read')->>'accountApproved'<>'false' then raise exception 'fees and registry alone approved';end if;
+ begin insert into public.site_access_requests values('80000000-0000-4000-8000-000000000008','10000000-0000-4000-8000-000000000008','fixture8@example.invalid','cgma','c1b26bcc-05f8-4392-b665-ec5c44008e91','member','approved','10000000-0000-4000-8000-000000000001',clock_timestamp());raise exception 'UNEXPECTED_SUCCESS';exception when others then if sqlerrm<>'cgma_review_api_required' then raise;end if;end;
+ -- Non-CGMA records continue to use the existing policy.
+ insert into public.site_access_requests values('80000000-0000-4000-8000-000000000009','10000000-0000-4000-8000-000000000008','fixture8@example.invalid','other','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','member','pending',null,null);
+ update public.site_access_requests set status='rejected' where id='80000000-0000-4000-8000-000000000009';
+end $$;
+reset role;
+set role service_role;
+do $$begin
+ begin perform public.cgma_assembly_materials_member('10000000-0000-4000-8000-000000000008','00000000-0000-4000-8000-000000000008',clock_timestamp());raise exception 'UNEXPECTED_SUCCESS';exception when others then if sqlerrm<>'verification_required' then raise;end if;end;
+ begin perform public.cgma_assembly_2026_verified_rsvp('10000000-0000-4000-8000-000000000008','00000000-0000-4000-8000-000000000008','참석','30000000-0000-4000-8000-000000000001','fixture new owner','01000005678',current_setting('fixture.pubrev')::bigint,clock_timestamp());raise exception 'UNEXPECTED_SUCCESS';exception when others then if sqlerrm<>'membership_approval_required' then raise;end if;end;
+ insert into public.site_access_requests values('80000000-0000-4000-8000-000000000008','10000000-0000-4000-8000-000000000008','fixture8@example.invalid','cgma','c1b26bcc-05f8-4392-b665-ec5c44008e91','member','pending',null,null);
+ begin update public.site_access_requests set status='approved',reviewed_by='10000000-0000-4000-8000-000000000008',reviewed_at=clock_timestamp() where id='80000000-0000-4000-8000-000000000008';raise exception 'UNEXPECTED_SUCCESS';exception when others then if sqlerrm<>'officer_required' then raise;end if;end;
+ update public.site_access_requests set status='approved',reviewed_by='10000000-0000-4000-8000-000000000001',reviewed_at=clock_timestamp() where id='80000000-0000-4000-8000-000000000008';
+end $$;
+reset role;
+set role authenticated;
+do $$declare r jsonb;begin
+ r:=public.cgma_new_member_application('read');
+ if r->>'accountApproved'<>'true' or r->>'status'<>'pending' or r->>'assemblyRequested'<>'false' then raise exception 'approved account changed event application';end if;
+ begin update public.site_access_requests set status='pending' where id='80000000-0000-4000-8000-000000000008';raise exception 'UNEXPECTED_SUCCESS';exception when others then if sqlerrm<>'cgma_review_api_required' then raise;end if;end;
+end $$;
+reset role;
+update public.tenant_members set status='inactive' where user_id='10000000-0000-4000-8000-000000000008';
+set role authenticated;
+do $$begin if public.cgma_new_member_application('read')->>'accountApproved'<>'false' then raise exception 'revoked membership retained access';end if;end $$;
+reset role;
+select 'CGMA_INDEPENDENT_ACCOUNT_APPROVAL_TEST_PASS';
