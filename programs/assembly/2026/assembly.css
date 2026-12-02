@@ -32,3 +32,25 @@ ol.progress{list-style:none;padding:0;margin:0}ol.progress li{display:grid;grid-
 table.settle{width:100%;border-collapse:collapse;font-size:14px}table.settle th,table.settle td{border-bottom:1px solid #e6ede7;padding:7px 6px;text-align:left;vertical-align:top}table.settle thead th{font-size:12px;color:#526b60;white-space:nowrap;background:#f5f8f5}table.settle td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}table.settle tfoot th,table.settle tfoot td{font-weight:800;border-top:2px solid #173e34}
 @media (max-width:520px){table.settle{font-size:13px}table.settle th,table.settle td{padding:6px 4px}}
 .rsvp label:not(.choice){display:flex;flex-direction:column;gap:4px;font-size:14px;color:#526b60}.rsvp input:not([type=radio]){min-height:44px;padding:0 12px;border:1px solid #cfe0d4;border-radius:8px;font:inherit;font-size:16px}.muted{color:#8a9b93}table.roster td:first-child{width:3.5em}
+
+/* 화면 그대로 수정(임원) */
+.edit-toggle{margin:14px 0 0}.edit-toggle button{min-height:44px;padding:0 16px;border:1px dashed #087252;border-radius:10px;background:#f1f7f3;color:#174837;font:inherit;font-weight:800;cursor:pointer}
+.ce{display:inline-block;min-width:3em;min-height:1.4em;padding:2px 6px;margin:1px 0;border-radius:6px;outline:1px dashed #9cc4ad;background:#fbfdfb;cursor:text}
+.ce:focus{outline:2px solid #087252;background:#fff}.ce:empty::before{content:attr(data-ph);color:#9aa9a2}
+.ce.wide,.ce.title,.ce.detail{display:block}.ce.title{font-weight:800}.ce.detail{color:#3e5a4f;font-size:14px}
+ol.editing li{position:relative}ol.agenda.editing li{padding-right:4px}.agenda-head select{min-height:32px;border:1px solid #cfe0d4;border-radius:6px;font:inherit;font-size:13px}
+.row-tools{display:inline-flex;gap:4px;margin-left:auto}.row-tools button{min-width:36px;min-height:32px;border:1px solid #cfe0d4;border-radius:6px;background:#fff;font:inherit;font-size:13px;cursor:pointer}.row-tools button.danger,.row-tools button[data-armed="true"]{color:#b42318}.row-tools button[data-armed="true"]{background:#fef3f2;font-weight:800}
+ol.progress.editing li{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:start}
+.inline-num{width:5em;min-height:34px;padding:0 6px;border:1px solid #cfe0d4;border-radius:6px;font:inherit;text-align:right}.inline-num.wide{width:7em}.inline-check{font-size:14px;margin-left:6px;white-space:nowrap}
+table.budget.editing td,table.budget.editing th{vertical-align:middle}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.savebar{position:sticky;bottom:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:16px -4px 0;padding:10px 12px;border:1px solid #b9d9c8;border-radius:12px;background:#fff;box-shadow:0 -4px 16px rgba(23,62,52,.12)}.savebar span{flex:1 1 200px;font-size:13px;color:#526b60}.savebar button{min-height:44px;padding:0 16px;border:1px solid #cfe0d4;border-radius:10px;background:#fff;font:inherit;font-weight:700;cursor:pointer}.savebar button.primary{background:#174837;border-color:#174837;color:#fff}
+button[data-armed="true"]{background:#fef3f2;color:#b42318;border-color:#f3b8b1}
+@media (max-width:520px){ol.progress.editing li{grid-template-columns:1fr}.row-tools{margin-left:0}}
+/* 편집 중인 예산표: 휴대폰에서도 수량·단가 칸을 그 자리에서 보이게 */
+table.budget.editing tbody td:nth-of-type(2),table.budget.editing tbody td:nth-of-type(3){display:revert}
+@media (max-width:760px){
+ table.budget.editing tbody tr{grid-template-columns:auto auto minmax(0,1fr);grid-template-areas:"item item item" "basis basis basis" "qty unit amount" "tools tools tools"}
+ table.budget.editing tbody td:nth-of-type(2){display:block;grid-area:qty}table.budget.editing tbody td:nth-of-type(3){display:block;grid-area:unit}
+ table.budget.editing tbody td:nth-of-type(4){align-self:center}table.budget.editing tbody td:nth-of-type(5){grid-area:tools}
+ table.budget.editing tbody td:nth-of-type(2)::before{content:"수량 ";font-size:12px;color:#526b60}table.budget.editing tbody td:nth-of-type(3)::before{content:"단가 ";font-size:12px;color:#526b60}
+}

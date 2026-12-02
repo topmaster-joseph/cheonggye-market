@@ -71,8 +71,12 @@ const server=createServer((req,res)=>{
     if(role==='member'){assert.ok(await page.getByText('참석 신청 완료').isVisible());assert.equal(await page.locator('input[type=radio][name=choice]').count(),2);}
     if(role==='officer'){assert.ok(await page.getByText('회장 승인 후 공개합니다').isVisible());}
     if(role==='chair'||role==='officer'){
-     await open('기본계획');await page.locator('details.edit summary').click();assert.equal(await page.locator('input[name=venue]').inputValue(),'비비큐 무안청계점');assert.equal(await page.locator('input[name=date],select[name=date]').count(),0);await fit('plan edit');
-     await open('예산안');await page.locator('details.edit summary').click();assert.match(await page.locator('textarea[name=lines]').inputValue(),/참석 기념품 \| .+ \| 50 \| 7900/);
+     // 화면 그대로 수정: 글상자 형식 없이 보이는 자리에서 편집, 하단 저장 막대.
+     assert.equal(await page.locator('textarea').count(),0);
+     await open('기본계획');await page.locator('#editStart').click();assert.equal((await page.locator('[data-f=venue]').textContent()).trim(),'비비큐 무안청계점');assert.equal(await page.locator('input[name=date],select[name=date],[data-f=date]').count(),0);assert.ok(await page.locator('.savebar #editSave').isVisible());await fit('plan edit');await page.locator('#editCancel').click();
+     await open('회의안건');await page.locator('#editStart').click();assert.equal(await page.locator('[data-list=agenda] [data-row]').count(),7);await page.locator('[data-add=agenda]').click();assert.equal(await page.locator('[data-list=agenda] [data-row]').count(),8);await fit('agenda edit');await page.locator('#editCancel').click();
+     await open('예산안');await page.locator('#editStart').click();const gift=page.locator('[data-list=budget] [data-row]').filter({hasText:'참석 기념품'});assert.equal(await gift.locator('[data-f=qty]').inputValue(),'50');assert.equal(await gift.locator('[data-f=unit]').inputValue(),'7900');
+     await gift.locator('[data-f=qty]').fill('40');assert.ok((await page.locator('[data-total]').textContent()).includes('원'));await fit('budget edit');await page.locator('#editCancel').click();
      await open('공개관리');
      assert.equal(await page.locator('#publish').count(),role==='chair'?1:0,role+' publish button');
      if(role==='officer')assert.ok(await page.getByText('회장 계정으로 로그인하면').isVisible());
