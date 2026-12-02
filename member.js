@@ -189,7 +189,7 @@ async function signedInUI(s){
       // verified roster link refer to the same store. Existing members without a
       // new application keep their prior account workflow.
       let confirmed=false;
-      if(access.status==='active'&&['pending','completed'].includes(sharedJoin.status)&&sharedJoin.joiningFeeConfirmed===true&&sharedJoin.annualFeeConfirmed===true&&sharedJoin.storeId&&location.origin==='https://ekodi.kr'){
+      if(access.status==='active'&&['pending','completed'].includes(sharedJoin.status)&&sharedJoin.joiningFeeConfirmed===true&&sharedJoin.annualFeeConfirmed===true&&sharedJoin.accountApproved===true&&sharedJoin.storeId&&location.origin==='https://ekodi.kr'){
         try{
           const response=await fetch('/api/control/storage/google/cheonggye-members/self',{headers:{authorization:'Bearer '+s.access_token},credentials:'same-origin',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(12000)});
           const proof=await response.json();
