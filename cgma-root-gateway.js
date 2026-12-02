@@ -154,6 +154,19 @@ async function delegatedBoardResponse(request, env) {
   } });
 }
 
+// 정회원 수입·지출 열람 화면(ekodi.kr/cgma/member/accounting)은 EKODI Shared Site가 제공한다.
+// 로그인한 정회원 토큰으로만 자료를 조회하므로 페이지 자체는 그대로 위임한다.
+const MEMBER_ACCOUNTING_PATH = `${PREFIX}/member/accounting`;
+function isMemberAccountingPath(pathname) {
+  return pathname === MEMBER_ACCOUNTING_PATH || pathname === MEMBER_ACCOUNTING_PATH + '/';
+}
+async function delegatedMemberAccountingResponse(request, env) {
+  if (!['GET','HEAD'].includes(request.method)) return new Response('Method Not Allowed', { status: 405, headers: { allow: 'GET, HEAD' } });
+  if (!env?.EKODI_SHARED?.fetch) return new Response('CGMA member accounting unavailable', { status: 503, headers: { 'cache-control': 'no-store' } });
+  try { return await env.EKODI_SHARED.fetch(request); }
+  catch { return new Response('CGMA member accounting unavailable', { status: 502, headers: { 'cache-control': 'no-store' } }); }
+}
+
 function isOwnerAdminPath(pathname) {
   const path = String(pathname || '');
   if (path === `${PREFIX}/admin` || path === `${PREFIX}/admin/`) return false;
@@ -362,6 +375,7 @@ export default {
     const url = new URL(request.url);
     if (!isCgmaPath(url.pathname)) return new Response('Not Found', { status: 404 });
     if (isAccountingNoticePath(url.pathname)) return delegatedAccountingNoticeResponse(request,env);
+    if (isMemberAccountingPath(url.pathname)) return delegatedMemberAccountingResponse(request, env);
     if (isAiEducationPath(url.pathname)) return delegatedAiEducationResponse(request, env);
     if (isMotorFestivalPath(url.pathname)) return delegatedMotorFestivalResponse(request, env);
     if (isBoardPath(url.pathname)) return delegatedBoardResponse(request, env);
