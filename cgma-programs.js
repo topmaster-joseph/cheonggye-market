@@ -80,7 +80,8 @@ async function rpc(fn,body,{auth=false,timeout=12000}={}){
       body:JSON.stringify(body||{})
     });
     const data=await res.json().catch(()=>null);
-    if(!res.ok)throw Object.assign(new Error('http_'+res.status),{code:res.status===401?'login_required':'unavailable'});
+    // Keep the server's short reason (e.g. already_registered) so pages can show a precise message.
+    if(!res.ok)throw Object.assign(new Error('http_'+res.status+(data&&typeof data.message==='string'?':'+data.message.slice(0,80):'')),{code:res.status===401?'login_required':'unavailable',reason:data&&typeof data.message==='string'?data.message.slice(0,80):''});
     return data;
   }finally{clearTimeout(timer)}
 }
