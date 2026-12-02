@@ -23,8 +23,8 @@ const server=createServer((req,res)=>{
  const file=resolve(root,'.'+p);
  if(!file.startsWith(root+sep))throw Error('outside root');
  const types={html:'text/html; charset=utf-8',js:'application/javascript; charset=utf-8',css:'text/css; charset=utf-8'};
- res.writeHead(200,{'content-type':types[file.split('.').pop()]||'application/octet-stream'});res.end(readFileSync(file));}
- catch{res.writeHead(404);res.end('not found');}
+ const body=readFileSync(file);res.writeHead(200,{'content-type':types[file.split('.').pop()]||'application/octet-stream'});res.end(body);}
+ catch{if(res.headersSent)return res.end();res.writeHead(404);res.end('not found');}
 });
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -50,14 +50,16 @@ const server=createServer((req,res)=>{
    const fit=async label=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+' '+role+' '+label+' horizontal overflow');
    await fit('initial');
    const tabs=await page.locator('#tabs button').allTextContents();
-   const expected=['기본계획','회의안건','경과보고','예산안','참가신청',...(role==='chair'||role==='officer'?['참석관리','공개관리']:[])];
+   // 누구나: 개요·안건·참가신청 / 정회원·임원: 전체 + 참석자명단(신청순 연번·상호·이름)
+   const expected=role==='anonymous'?['기본계획','회의안건','참가신청']:['기본계획','회의안건','경과보고','예산안','참가신청','참석자명단',...(role==='chair'||role==='officer'?['참석관리','공개관리']:[])];
    assert.deepEqual(tabs,expected,width+' '+role+' tabs');
    assert.equal(await page.getByText('개최일 설문').count(),0);assert.equal(await page.getByText('회의자료').count(),0);
    const open=async name=>{await page.getByRole('button',{name,exact:true}).click();await fit(name);};
    if(role==='anonymous'){
     assert.ok(await page.getByText('회장 승인 후 공개합니다').first().isVisible());
     assert.equal(await page.getByText('비비큐 무안청계점').count(),0);
-    await open('예산안');assert.equal(await page.locator('table.budget').count(),0);
+    assert.equal(await page.getByRole('button',{name:'예산안',exact:true}).count(),0);assert.equal(await page.getByRole('button',{name:'경과보고',exact:true}).count(),0);
+    await open('참가신청');assert.ok(await page.getByText('회장 승인 후 공개합니다').first().isVisible());
    }else{
     assert.ok(await page.getByText('2026년 12월 17일(목) 오후 3시~4시').isVisible());
     await open('회의안건');assert.equal(await page.locator('ol.agenda > li').count(),7);assert.ok(await page.getByText('지난 1년간 경과보고').first().isVisible());
