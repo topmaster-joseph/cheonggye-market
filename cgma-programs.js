@@ -176,7 +176,7 @@ async function verifiedRsvp(input){
     const res=await fetch(SUPABASE+'/functions/v1/membership-api/cgma-assembly-2026-rsvp',{method:'POST',headers:{apikey:KEY,authorization:'Bearer '+t,'content-type':'application/json'},cache:'no-store',credentials:'omit',signal:ctrl.signal,body:JSON.stringify(body)});
     const data=await res.json().catch(()=>null);
     if(!res.ok||data?.ok!==true||data.status!=='saved'){
-      const allowed=['verification_required','store_already_registered','stale_revision','attendance_locked','invalid_input','identity_required','pending_proxy_request','special_request_store_mismatch','application_closed'];
+      const allowed=['verification_required','store_already_registered','stale_revision','attendance_locked','invalid_input','identity_required','pending_proxy_request','special_request_store_mismatch','application_closed','membership_fees_unconfirmed','membership_approval_required'];
       const code=allowed.includes(data?.status)?data.status:'unavailable';
       throw Object.assign(new Error(code),{code});
     }
