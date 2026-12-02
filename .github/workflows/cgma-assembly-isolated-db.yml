@@ -8,6 +8,12 @@ on:
       - 'tests/cgma-assembly-confirmed-db.sql'
       - 'migrations/supabase/20261130c_cgma_assembly_2026_progress_gift.sql'
       - 'tests/cgma-assembly-progress-db.sql'
+      - 'migrations/supabase/20261201_cgma_assembly_verified_rsvp.sql'
+      - 'tests/cgma-assembly-verified-rsvp-db.sql'
+      - 'migrations/supabase/20261201_cgma_roster_reviewer_authority.sql'
+      - 'migrations/supabase/20261201z_cgma_assembly_materials_release.sql'
+      - 'migrations/supabase/20261201zz_cgma_special_participation_requests.sql'
+      - 'migrations/supabase/20261202_cgma_new_member_account_approval.sql'
       - 'programs/assembly/2026/**'
       - '.github/workflows/cgma-assembly-isolated-db.yml'
 permissions:
@@ -40,3 +46,5 @@ jobs:
           psql -h 127.0.0.1 -p 5432 -U postgres -d cgma_assembly_confirmed -v ON_ERROR_STOP=1 -f tests/cgma-assembly-confirmed-db.sql
           createdb -h 127.0.0.1 -p 5432 -U postgres cgma_assembly_progress
           psql -h 127.0.0.1 -p 5432 -U postgres -d cgma_assembly_progress -v ON_ERROR_STOP=1 -f tests/cgma-assembly-progress-db.sql
+          createdb -h 127.0.0.1 -p 5432 -U postgres cgma_assembly_verified
+          psql -h 127.0.0.1 -p 5432 -U postgres -d cgma_assembly_verified -v ON_ERROR_STOP=1 -f tests/cgma-assembly-verified-rsvp-db.sql

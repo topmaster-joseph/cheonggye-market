@@ -35,7 +35,7 @@ const authReady=(async()=>{
     const {data,error}=await sb.auth.verifyOtp({token_hash:tokenHash,type:hash.get('ekodi_type')||'email'});
     if(error||!data?.session?.access_token)throw new Error('invalid_auth_handoff');
   }catch{
-    authReturnError='통합 로그인 연결이 완료되지 않았습니다. Google 로그인을 다시 시도해 주세요.';
+    authReturnError='통합 로그인 연결이 완료되지 않았습니다. 통합 로그인을 다시 시도해 주세요.';
   }
 })();
 
@@ -91,15 +91,99 @@ async function isAdmin(){
   adminCheck=adminCheck||rpc('cgma_is_site_admin',{},{auth:true}).then(v=>v===true).catch(()=>false);
   return adminCheck;
 }
-function loginUrl(){
+function loginUrl({selectProvider=false}={}){
   const back=new URL(location.href);
   if(back.hash==='#manage'){
     // The auth hub overwrites the hash; keep the intended view in the URL query.
     back.hash='';
     back.searchParams.set(RETURN_KEY,'manage');
   }else if(back.hash.startsWith('#ekodi_token='))back.hash='';
-  return 'https://ekodi.kr/auth/?site=cgma&direct=1&return_to='+encodeURIComponent(back.href);
+  return 'https://ekodi.kr/auth/?site=cgma'+(selectProvider?'':'&direct=1')+'&return_to='+encodeURIComponent(back.href);
 }
+// Assembly-specific self-service uses the existing refreshed EKODI session.
+async function rosterSelf(input){
+  if(location.origin!=='https://ekodi.kr')return {status:'unavailable'};
+  const t=await sessionToken();if(!t)return {status:'identity_required'};
+  const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),12000);
+  const method=input===undefined?'GET':'POST';
+  try{
+    const headers={authorization:'Bearer '+t};
+    if(method==='POST')headers['content-type']='application/json';
+    const res=await fetch('/api/control/storage/google/cheonggye-members/self',{
+      method,headers,cache:'no-store',credentials:'same-origin',signal:ctrl.signal,
+      ...(method==='POST'?{body:JSON.stringify({store:input.store,name:input.name,phone:input.phone})}:{})
+    });
+    const data=await res.json().catch(()=>null);
+    const expected={confirmed:200,verification_required:200,review_pending:method==='POST'?202:200,identity_required:401,invalid_input:400,already_linked:409,retry_later:429,unavailable:503};
+    if(!data||res.status!==expected[data.status])return {status:'unavailable'};
+    if(data.status==='confirmed'){
+      const p=data.profile;
+      if(method!=='GET'||!p||!['storeId','store','name','phone'].every(k=>typeof p[k]==='string'&&p[k].length))return {status:'unavailable'};
+      return {status:'confirmed',profile:{storeId:p.storeId,store:p.store,name:p.name,phone:p.phone}};
+    }
+    return {status:data.status};
+  }catch{return {status:'unavailable'}}finally{clearTimeout(timer)}
+}
+
+// The reviewer is checked by the authoritative account-specific office RPC.
+async function rosterReviewAuthority(){
+  if(location.origin!=='https://ekodi.kr')return false;
+  try{return await rpc('cgma_roster_review_authority',{},{auth:true})===true;}catch{return false;}
+}
+async function rosterReview(input){
+  if(location.origin!=='https://ekodi.kr')return {status:'unavailable'};
+  const t=await sessionToken();if(!t)return {status:'identity_required'};
+  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),20000);
+  try{
+    const method=input===undefined?'GET':'POST',headers={authorization:'Bearer '+t};
+    if(method==='POST')headers['content-type']='application/json';
+    const res=await fetch('/api/control/storage/google/cheonggye-members/self/review',{
+      method,headers,cache:'no-store',credentials:'same-origin',signal:ctrl.signal,
+      ...(method==='POST'?{body:JSON.stringify({personId:input.personId,storeId:input.storeId,version:input.version,reviewMethod:input.reviewMethod})}:{})
+    });
+    const data=await res.json().catch(()=>null);
+    if(method==='GET'&&res.ok&&data?.status==='review_queue'&&Array.isArray(data.items)&&data.items.length<=100)return data;
+    const expected={confirmed:200,identity_required:401,forbidden:403,invalid_input:400,conflict:409,review_required:409,unavailable:503};
+    return data&&Object.hasOwn(expected,data.status)&&res.status===expected[data.status]?{status:data.status}:{status:'unavailable'};
+  }catch{return {status:'unavailable'}}finally{clearTimeout(timer);}
+}
+
+// Member materials must come from the fresh authenticated broker, never the public plan.
+async function assemblyMaterials(){
+  if(location.origin!=='https://ekodi.kr')return {status:'unavailable'};
+  const t=await sessionToken();if(!t)return {status:'identity_required'};
+  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),20000);
+  try{
+    const res=await fetch(SUPABASE+'/functions/v1/membership-api/cgma-assembly-2026-materials',{method:'GET',headers:{apikey:KEY,authorization:'Bearer '+t},cache:'no-store',credentials:'omit',signal:ctrl.signal});
+    const d=await res.json().catch(()=>null);
+    if(res.ok&&d?.status==='agenda_only'&&Number.isSafeInteger(d.publishedRevision)&&Array.isArray(d.agenda))return {status:'agenda_only',publishedRevision:d.publishedRevision,agenda:d.agenda};
+    if(res.ok&&d?.status==='released'&&Number.isSafeInteger(d.publishedRevision)&&Array.isArray(d.agenda)&&Array.isArray(d.materials?.progress)&&Array.isArray(d.materials?.budgetLines)&&Number.isFinite(d.materials?.budgetTotal))return {status:'released',publishedRevision:d.publishedRevision,agenda:d.agenda,materials:d.materials};
+    if(res.ok&&d?.status==='withheld')return {status:'withheld'};
+    if(res.status===401)return {status:'identity_required'};
+    if(res.status===403)return {status:'verification_required'};
+    return {status:'unavailable'};
+  }catch{return {status:'unavailable'}}finally{clearTimeout(timer);}
+}
+
+// Only the existing authenticated server broker may perform a verified RSVP.
+// Do not use the browser-callable legacy write RPC for verified participation.
+async function verifiedRsvp(input){
+  if(location.origin!=='https://ekodi.kr')throw Object.assign(new Error('unavailable'),{code:'unavailable'});
+  const t=await sessionToken();if(!t)throw Object.assign(new Error('login_required'),{code:'login_required'});
+  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),20000);
+  try{
+    const body=input.choice==='불참'?{choice:input.choice,publishedRevision:input.publishedRevision}:{choice:input.choice,publishedRevision:input.publishedRevision,storeId:input.storeId,name:input.name,phone:input.phone,participationType:input.participationType};
+    const res=await fetch(SUPABASE+'/functions/v1/membership-api/cgma-assembly-2026-rsvp',{method:'POST',headers:{apikey:KEY,authorization:'Bearer '+t,'content-type':'application/json'},cache:'no-store',credentials:'omit',signal:ctrl.signal,body:JSON.stringify(body)});
+    const data=await res.json().catch(()=>null);
+    if(!res.ok||data?.ok!==true||data.status!=='saved'){
+      const allowed=['verification_required','store_already_registered','stale_revision','attendance_locked','invalid_input','identity_required','pending_proxy_request','special_request_store_mismatch','application_closed','membership_fees_unconfirmed','membership_approval_required'];
+      const code=allowed.includes(data?.status)?data.status:'unavailable';
+      throw Object.assign(new Error(code),{code});
+    }
+    return true;
+  }finally{clearTimeout(timer);}
+}
+
 // Shared Google-auth status for the public education registration header.
 // Only the Supabase Auth service can confirm a signed-in user; tokens alone do not
 // grant any education roster or CGMA administration rights.
@@ -310,7 +394,7 @@ async function hub(el){
   if(location.hash==='#manage')bar.scrollIntoView({block:'start'});
 }
 
-window.CGMA_PROGRAMS=Object.freeze({rpc,token,isAdmin,loginUrl,currentUser,signOut,whenAuthReady:()=>authReady,authError:()=>authReturnError,route,esc});
+window.CGMA_PROGRAMS=Object.freeze({rpc,token,isAdmin,loginUrl,rosterSelf,rosterReviewAuthority,rosterReview,assemblyMaterials,verifiedRsvp,currentUser,signOut,whenAuthReady:()=>authReady,authError:()=>authReturnError,route,esc});
 function boot(){
   expireStatic();
   const strip=document.getElementById('cgmaProgramsStrip');if(strip)homeStrip(strip);
