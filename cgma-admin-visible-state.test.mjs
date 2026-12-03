@@ -91,7 +91,7 @@ test('CGMA public/admin/customer interfaces use the live canonical EKODI API ori
   assert.match(client,/const API='https:\/\/ekodi\.kr'/);
   assert.match(clientHtml,/connect-src https:\/\/ekodi\.kr /);
   assert.match(clientHtml,/client\.js\?v=20261103-canonical-api-v1/);
-  assert.match(publicHtml,/cgma-i18n\.js\?v=20261103-canonical-api-v1/);
+  assert.doesNotMatch(publicHtml,/cgma-i18n\.js/);
   for(const file of [source,i18n,client,clientHtml]){
     assert.doesNotMatch(file,/api\.ekodi\.kr/);
   }

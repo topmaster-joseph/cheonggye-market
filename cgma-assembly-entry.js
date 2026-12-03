@@ -12,18 +12,16 @@
     if(!result||(!result.published&&result.role!=='officer'))return;
     if(root.querySelector('[data-assembly-entry]'))return;
     const p=result.published;
-    const section=document.createElement('p');
+    // 한 장의 카드(전체가 링크): 제목 · 일시·장소 · 안내·참가신청. 모바일에서도 줄바꿈이 어긋나지 않게 위아래로 쌓는다.
+    const section=document.createElement('a');
     section.dataset.assemblyEntry='2026';
-    const a=document.createElement('a');
-    a.className='cgp-admin-link';
-    a.href=P.route('/programs/assembly/2026/');
-    a.textContent=p?'제3회 청계면상인회 정기총회 · 안내 및 참가신청':'제3회 정기총회 · 임원 작업본(공개 전)';
-    section.append(a);
-    if(p){
-      const span=document.createElement('span');
-      span.textContent=' 12월 17일(목) '+p.start+'~'+p.end;
-      section.append(span);
-    }
+    section.className='cgp-assembly';
+    section.href=P.route('/programs/assembly/2026/');
+    const tag=document.createElement('span');tag.className='cgp-assembly-tag';tag.textContent=p?'정기총회 · 참가신청 중':'임원 작업본(공개 전)';
+    const name=document.createElement('strong');name.textContent='제3회 청계면상인회 정기총회';
+    const when=document.createElement('small');when.textContent=p?'12월 17일(목) '+p.start+'~'+p.end+(p.venue?' · '+p.venue+(p.venueConfirmed?'':'(예정)'):''):'공개 전 작업본입니다';
+    const go=document.createElement('span');go.className='cgp-assembly-go';go.textContent=p?'안내·참가신청 →':'작업본 보기 →';
+    section.append(tag,name,when,go);
     const title=root.querySelector('h1,h2');
     if(title)title.insertAdjacentElement('afterend',section);else root.prepend(section);
   }catch{/* The assembly must never appear publicly on an unavailable or unapproved response. */}

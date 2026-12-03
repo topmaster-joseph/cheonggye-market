@@ -17,12 +17,10 @@ test('homepage exposes compact progressive services',()=>{
   assert.ok(index.includes('cgma-home-nav.js?v=20261130-header-v3'));
 });
 
-test('language picker is icon-free and pill-shaped',()=>{
-  const picker=index.match(/<label class="language-picker"[\s\S]*?<\/label>/)?.[0]||'';
-  assert.ok(picker);
-  assert.equal(picker.includes('🌐'),false);
-  assert.ok(css.includes('.header .language-picker'));
-  assert.ok(css.includes('border-radius:999px'));
+test('association site has no language picker (Korean only, 2026-12-02 owner decision)',()=>{
+  assert.equal(index.includes('language-picker'),false);
+  assert.equal(index.includes('id="siteLanguage"'),false);
+  assert.equal(index.includes('cgma-i18n.js'),false);
 });
 
 test('membership apply stays hidden until sign-in',()=>{

@@ -382,8 +382,9 @@ jobs:
           grep -Fq 'data-ekodi-channel-id="UC001JT9opxVBt9z_h-tsx8A"' index.html
           grep -Fq 'media-meeting-adapter.js?v=3-locale-priority' index.html
           grep -Fq 'media-meeting-adapter.js' index.html
-          grep -Fq 'cgma-i18n.js' index.html
-          grep -Fq 'cgma-i18n.js?v=20261103-canonical-api-v1' index.html
+          # 2026-12-02 owner decision: the association site is Korean-only, no language picker on the home page.
+          ! grep -Fq 'cgma-i18n.js' index.html
+          ! grep -Fq 'id="siteLanguage"' index.html
           grep -Fq 'const VERSION=10;' cgma-i18n.js
           grep -Fq "ekodiI18nState='ready'" cgma-i18n.js
           grep -Fq "unpublished?'fallback-unpublished':'fallback-pending'" cgma-i18n.js
