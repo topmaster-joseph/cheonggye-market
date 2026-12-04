@@ -31,6 +31,80 @@ const editing=()=>officer()&&editMode===active;
 // Officers work on the draft; everyone else only ever sees the chair-approved publication.
 const plan=()=>officer()?s.draft:s.published;
 
+// 당일 진행(라이브): 총회 당일에는 누구나 첫 화면에서 생중계와 진행 순서를 본다.
+// 진행 순서는 공개된 회의안건 시간대로 자동 표시하고, 임원이 「지금 순서」를 직접 넘기면 그 값을 따른다.
+// 생중계 주소·상태·안내는 임원이 회장 승인 없이 바로 바꾼다(당일 실시간 운영).
+const LIVE_TAB='당일 진행';
+let liveTimer=null;
+const nowKst=()=>{const q=new URL(location.href).searchParams.get('now');const m=q&&/^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})$/.exec(q);
+ if(m)return {date:m[1],min:+m[2]*60+ +m[3]};const n=new Date(Date.now()+9*36e5);return {date:n.toISOString().slice(0,10),min:n.getUTCHours()*60+n.getUTCMinutes()};};
+const toMin=t=>{const m=/(\d{1,2}):(\d{2})/.exec(String(t||''));return m?+m[1]*60+ +m[2]:null;};
+const span=t=>{const x=String(t||'').split(/[~\-–]/);return [toMin(x[0]),toMin(x[1])];};
+const liveState=()=>(s&&s.live&&typeof s.live==='object')?s.live:{};
+const pubAgenda=()=>((s?.published?.agenda)||[]).filter(a=>a&&typeof a==='object');
+function phase(){const p=s?.published;if(!p)return 'none';const n=nowKst(),st=liveState().status;
+ if(st==='live')return 'live';if(st==='ended')return 'ended';
+ if(n.date<p.date)return 'upcoming';if(n.date>p.date)return 'ended';
+ if(st==='before')return 'today';const a=toMin(p.start),b=toMin(p.end);
+ return n.min<a?'today':n.min<b+30?'live':'ended';}
+function currentIndex(){const c=liveState().current;const list=pubAgenda();
+ if(Number.isInteger(c)&&c>=0&&c<list.length)return c;
+ const ph=phase();if(ph==='ended')return list.length;if(ph!=='live')return -1;
+ const n=nowKst().min;let idx=-1;list.forEach((a,i)=>{const [x,y]=span(a.time);if(x!=null&&n>=x&&(y==null||n<y))idx=i;});
+ if(idx<0){const first=span(list[0]?.time)[0];if(first!=null&&n<first)return -1;const last=span(list[list.length-1]?.time)[1];if(last!=null&&n>=last)return list.length;}
+ return idx;}
+const showLiveTab=()=>{const p=s?.published;if(officer())return true;if(!p)return false;const n=nowKst();
+ return n.date===p.date||liveState().status==='live'||(n.date>p.date&&Boolean(liveState().streamUrl));};
+const isEventDay=()=>{const p=s?.published;return Boolean(p)&&(nowKst().date===p.date||liveState().status==='live');};
+function embedUrl(u){let x;try{x=new URL(u)}catch{return null}if(x.protocol!=='https:')return null;const h=x.hostname.replace(/^www\.|^m\./,'');let id='';
+ if(h==='youtu.be')id=x.pathname.slice(1).split('/')[0];
+ else if(h==='youtube.com'||h==='youtube-nocookie.com'){const seg=x.pathname.split('/').filter(Boolean);
+  if(seg[0]==='watch')id=x.searchParams.get('v')||'';else if(['live','embed','shorts'].includes(seg[0]))id=seg[1]||'';
+  else if(seg[0]==='channel'&&seg[2]==='live'&&/^[\w-]{10,40}$/.test(seg[1]))return 'https://www.youtube.com/embed/live_stream?channel='+seg[1]+'&autoplay=1&mute=1&playsinline=1';}
+ return /^[\w-]{6,20}$/.test(id)?'https://www.youtube.com/embed/'+id+'?autoplay=1&mute=1&playsinline=1&rel=0':null;}
+function liveTab(){const p=s.published;
+ if(!p)return '<h2>'+LIVE_TAB+'</h2>'+notPublished+(officer()?liveControls():'');
+ const l=liveState(),ph=phase(),cur=currentIndex(),list=pubAgenda();
+ const badge={live:'<span class="live-dot" aria-hidden="true"></span>지금 진행 중',today:'오늘 '+E(p.start)+' 시작',upcoming:E(DAY)+' '+E(p.start)+' 시작 예정',ended:'총회를 마쳤습니다'}[ph]||'';
+ const url=String(l.streamUrl||''),emb=url?embedUrl(url):null;
+ const video=emb?'<div class="live-video"><iframe src="'+E(emb)+'" title="정기총회 생중계" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>'
+  :url?'<p class="live-link"><a class="action" href="'+E(url)+'" target="_blank" rel="noopener">'+(ph==='ended'?'다시보기':'생중계 보기')+' ↗</a></p>'
+  :'<div class="live-video empty"><p>'+(ph==='ended'?'총회를 마쳤습니다. 다시보기 영상이 준비되면 이곳에 표시합니다.':'생중계 화면은 총회 시작 전에 이곳에 열립니다.')+'</p></div>';
+ const now=cur>=0&&cur<list.length?list[cur]:null;
+ let html='<section class="live-hero phase-'+ph+'" aria-live="polite"><p class="live-badge">'+badge+'</p><h2>'+E(p.title||'제3회 청계면상인회 정기총회')+'</h2>'
+  +'<p class="live-meta">'+DAY+' '+E(p.start)+'~'+E(p.end)+(p.venue?' · '+venueText(p):'')+'</p>'
+  +(l.notice?'<p class="live-notice">'+E(l.notice)+'</p>':'')+video
+  +(now?'<p class="live-now"><small>지금 순서</small><strong>'+E(now.title)+'</strong>'+(now.time?'<span>'+E(now.time)+'</span>':'')+'</p>':'')+'</section>'
+  +'<h3 class="subhead">진행 순서</h3><ol class="agenda live-order">'
+  +list.map((a,i)=>{const stt=i<cur?'done':i===cur?'now':'next';return '<li class="'+stt+'"'+(stt==='now'?' aria-current="step"':'')+'><div class="agenda-head"><span class="time">'+E(a.time)+'</span><span class="kind kind-'+(a.kind==='심의·의결'?'vote':a.kind==='보고'?'report':'run')+'">'+E(a.kind)+'</span>'+(stt==='now'?'<span class="now-tag">지금</span>':stt==='done'?'<span class="done-tag">완료</span>':'')+'</div><strong>'+E(a.title)+'</strong>'+(a.detail?'<p>'+E(a.detail)+'</p>':'')+'</li>';}).join('')
+  +'</ol><p class="hint">진행 순서는 시간에 맞춰 자동으로 표시되며, 현장 진행에 따라 바뀔 수 있습니다. 화면은 30초마다 새로 고칩니다.</p>';
+ return html+(officer()?liveControls():'');}
+function liveControls(){const l=liveState(),list=pubAgenda(),c=Number.isInteger(l.current)?l.current:null,st=l.status||'auto';
+ const sb=(v,t)=>'<button type="button" data-live-status="'+v+'" aria-pressed="'+(st===v)+'">'+t+'</button>';
+ return '<section class="live-controls" aria-label="임원 당일 진행"><h3>임원 · 당일 진행 관리 <small>저장 즉시 모두에게 반영</small></h3>'
+  +'<form id="liveUrlForm" class="live-row"><label>생중계 주소<input name="streamUrl" type="url" inputmode="url" placeholder="https://www.youtube.com/live/…" value="'+E(l.streamUrl||'')+'"></label><button type="submit">주소 저장</button></form>'
+  +'<p class="hint">유튜브 라이브 주소(youtube.com/live/…, youtu.be/…)는 이 화면 안에서 바로 재생됩니다. 그 밖의 주소는 「생중계 보기」 버튼으로 연결합니다.</p>'
+  +'<div class="live-row"><span>진행 상태</span>'+sb('auto','자동(시간 기준)')+sb('before','시작 전')+sb('live','진행 중')+sb('ended','종료')+'</div>'
+  +'<div class="live-row"><span>지금 순서</span><button type="button" data-live-step="-1"'+(list.length?'':' disabled')+'>◀ 이전</button><strong class="live-cur">'+(c==null?'시간 기준 자동':E((c+1)+'. '+(list[c]?.title||'')))+'</strong><button type="button" data-live-step="1"'+(list.length?'':' disabled')+'>다음 ▶</button><button type="button" data-live-auto'+(c==null?' disabled':'')+'>자동으로</button></div>'
+  +'<form id="liveNoticeForm" class="live-row"><label>안내 한 줄<input name="notice" maxlength="200" placeholder="예: 잠시 후 개회합니다" value="'+E(l.notice||'')+'"></label><button type="submit">안내 저장</button></form></section>';}
+async function liveSave(patch,done){if(busy)return;busy=true;document.querySelectorAll('.live-controls button').forEach(b=>b.disabled=true);
+ try{const next=await P.rpc('cgma_assembly_2026_live_set',{p:patch},{auth:true});if(!next?.role)throw Error('invalid_response');s=next;render();$('message').textContent=done||'반영했습니다.';}
+ catch(e){const m=String(e?.message||'');$('message').textContent=m.includes('invalid_stream_url')?'생중계 주소는 https:// 로 시작하는 전체 주소를 넣어 주세요.':m.includes('invalid_notice')?'안내 문구는 200자 이내로, < > 기호 없이 입력해 주세요.':'반영하지 못했습니다. 임원 로그인 상태를 확인한 뒤 다시 시도해 주세요.';render();}
+ finally{busy=false;document.querySelectorAll('.live-controls button').forEach(b=>b.disabled=false);}}
+function bindLive(){
+ const uf=$('liveUrlForm');if(uf)uf.onsubmit=e=>{e.preventDefault();liveSave({streamUrl:String(new FormData(uf).get('streamUrl')||'').trim()},'생중계 주소를 반영했습니다.');};
+ const nf=$('liveNoticeForm');if(nf)nf.onsubmit=e=>{e.preventDefault();liveSave({notice:String(new FormData(nf).get('notice')||'').trim()},'안내를 반영했습니다.');};
+ document.querySelectorAll('[data-live-status]').forEach(b=>b.onclick=()=>liveSave({status:b.dataset.liveStatus},'진행 상태를 반영했습니다.'));
+ document.querySelectorAll('[data-live-step]').forEach(b=>b.onclick=()=>{const n=pubAgenda().length;if(!n)return;const base=Number.isInteger(liveState().current)?liveState().current:Math.max(-1,Math.min(currentIndex(),n-1));
+  liveSave({current:Math.max(0,Math.min(n-1,base+Number(b.dataset.liveStep)))},'지금 순서를 바꿨습니다.');});
+ const au=document.querySelector('[data-live-auto]');if(au)au.onclick=()=>liveSave({current:null},'시간 기준 자동 표시로 바꿨습니다.');
+ clearInterval(liveTimer);liveTimer=null;
+ if(active===LIVE_TAB)liveTimer=setInterval(async()=>{
+  if(document.hidden||busy||document.activeElement?.closest?.('.live-controls'))return;
+  try{const next=await P.rpc('cgma_assembly_2026_read',{},{auth:authenticated});if(next?.role){s=next;if(active===LIVE_TAB)render();}}catch{/* 다음 주기에 다시 시도 */}
+ },30000);
+}
+
 async function load(){
  $('content').textContent='';$('tabs').replaceChildren();
  try{
@@ -199,14 +273,17 @@ function render(){
  status.textContent=chair()?'회장(최고관리자)':officer()?'임원':s.role==='member'?'정회원':s.role==='guest'?'상권 관계자':s.role==='unverified'?'통합 신원 확인 필요':'로그인 전';$('account').append(status);
  if(!authenticated){const a=document.createElement('a');a.className='action';a.href=P.loginUrl();a.textContent='에코디 통합 로그인';$('account').append(a);}
  else{const b=document.createElement('button');b.textContent='로그아웃';b.onclick=async()=>{try{await P.signOut();location.reload()}catch{$('message').textContent='로그아웃 실패'}};$('account').append(b);}
- const sections=memberView()?{'기본계획':basicPlan,'회의안건':agendaTab,'경과보고':progressTab,'예산안':budgetTab,'참가신청':signup,'참석자명단':roster,...(officer()?{'참석관리':attendance,'공개관리':publishTab}:{})}
+ let sections=memberView()?{'기본계획':basicPlan,'회의안건':agendaTab,'경과보고':progressTab,'예산안':budgetTab,'참가신청':signup,'참석자명단':roster,...(officer()?{'참석관리':attendance,'공개관리':publishTab}:{})}
   :{'기본계획':basicPlan,'회의안건':agendaTab,'참가신청':signup};
- if(!sections[active]){const requested=new URL(location.href).searchParams.get('tab');active=sections[requested]?requested:'기본계획';}
+ // 총회 당일(또는 생중계 중)에는 「당일 진행」을 맨 앞에 두고 처음 화면으로 연다. 임원은 준비를 위해 항상 볼 수 있다.
+ if(showLiveTab()){if(isEventDay())sections={[LIVE_TAB]:liveTab,...sections};else sections[LIVE_TAB]=liveTab;}
+ if(!sections[active]){const requested=new URL(location.href).searchParams.get('tab');active=sections[requested]?requested:isEventDay()&&sections[LIVE_TAB]?LIVE_TAB:'기본계획';}
  $('tabs').replaceChildren();$('tabs').dataset.count=String(Object.keys(sections).length);
  for(const name of Object.keys(sections)){const b=document.createElement('button');b.textContent=name;b.setAttribute('aria-pressed',String(active===name));b.onclick=()=>{active=name;const u=new URL(location.href);u.searchParams.set('tab',name);history.replaceState(history.state,'',u);$('message').textContent='';render()};$('tabs').append(b);}
  $('content').innerHTML=sections[active]();
  const bind=(id,fn)=>{const f=$(id);if(f)f.onsubmit=e=>{e.preventDefault();fn(Object.fromEntries(new FormData(f)));}};
  bindInlineEdit();
+ bindLive();
  bind('rsvp',v=>{if(v.choice==='참석'&&(!String(v.store||'').trim()||!String(v.name||'').trim())){$('message').textContent='참석 신청은 상호와 이름을 입력해 주세요.';return;}save('rsvp',v,'참가 신청을 저장했습니다.');});
  bind('publicRsvp',async v=>{if(busy)return;busy=true;document.querySelectorAll('#content button').forEach(b=>b.disabled=true);
   try{const r=await P.rpc('cgma_assembly_2026_public_rsvp',{p:{store:String(v.store).trim(),name:String(v.name).trim()}},{auth:false});if(!r?.ok)throw Error('invalid_response');publicDone=r;s.attendingCount=Number(s.attendingCount||0)+1;$('message').textContent='참석 신청이 접수되었습니다.';render();}

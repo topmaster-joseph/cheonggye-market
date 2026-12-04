@@ -67,3 +67,4 @@
 .cgp-assembly small{grid-area:when;font-size:14px;color:#526570;word-break:keep-all}
 .cgp-assembly-go{grid-area:go;display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;background:#087252;color:#fff;font-weight:800;font-size:15px;white-space:nowrap}
 @media (max-width:520px){.cgp-assembly{grid-template-columns:1fr;grid-template-areas:'tag' 'name' 'when' 'go'}.cgp-assembly-go{justify-content:center;margin-top:8px}}
+.cgp-assembly.is-live{border-left-color:#e0332b;background:#fff6f4}.cgp-assembly.is-live .cgp-assembly-tag{color:#c42a22}.cgp-assembly.is-live .cgp-assembly-go{background:#e0332b;border-color:#e0332b;color:#fff}

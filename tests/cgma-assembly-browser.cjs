@@ -16,7 +16,7 @@ const fixtures={
  member:{role:'member',published,attendance:{choice:'참석',approved:true,revision:3}},
  anonymous:{role:'anonymous',published:null}
 };
-function fixtureBootstrap(data,role){window.CGMA_PROGRAMS={esc:v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),whenAuthReady:async()=>{},currentUser:async()=>role==='anonymous'?null:{id:'fixture'},rpc:async fn=>{if(fn!=='cgma_assembly_2026_read')throw Error('writes disabled in fixture');return data;},route:v=>v,loginUrl:()=>'/test-login'};}
+function fixtureBootstrap(data,role){window.CGMA_PROGRAMS={esc:v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),whenAuthReady:async()=>{},currentUser:async()=>role==='anonymous'?null:{id:'fixture'},rpc:async(fn,args)=>{if(fn==='cgma_assembly_2026_live_set'&&data.role==='officer'){data={...data,live:{...(data.live||{}),...args.p}};return data;}if(fn!=='cgma_assembly_2026_read')throw Error('writes disabled in fixture');return data;},route:v=>v,loginUrl:()=>'/test-login'};}
 const server=createServer((req,res)=>{
  try{let p=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
  if(p.endsWith('/'))p+='index.html';
@@ -45,13 +45,13 @@ const server=createServer((req,res)=>{
     }
     return route.continue();
    });
-   await page.goto(origin+'/programs/assembly/2026/');
+   await page.goto(origin+'/programs/assembly/2026/?now=2026-12-04T12:00');
    await page.locator('#tabs button').first().waitFor();
    const fit=async label=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+' '+role+' '+label+' horizontal overflow');
    await fit('initial');
    const tabs=await page.locator('#tabs button').allTextContents();
    // 누구나: 개요·안건·참가신청 / 정회원·임원: 전체 + 참석자명단(신청순 연번·상호·이름)
-   const expected=role==='anonymous'?['기본계획','회의안건','참가신청']:['기본계획','회의안건','경과보고','예산안','참가신청','참석자명단',...(role==='chair'||role==='officer'?['참석관리','공개관리']:[])];
+   const expected=role==='anonymous'?['기본계획','회의안건','참가신청']:['기본계획','회의안건','경과보고','예산안','참가신청','참석자명단',...(role==='chair'||role==='officer'?['참석관리','공개관리','당일 진행']:[])];
    assert.deepEqual(tabs,expected,width+' '+role+' tabs');
    assert.equal(await page.getByText('개최일 설문').count(),0);assert.equal(await page.getByText('회의자료').count(),0);
    const open=async name=>{await page.getByRole('button',{name,exact:true}).click();await fit(name);};
@@ -141,6 +141,54 @@ const server=createServer((req,res)=>{
   console.log('MEETING_OPT_IN_PASS',width);
   assert.deepEqual(errors,[]);await page.close();console.log('HOME_HEADER_PASS',width);
  }
+
+ // 총회 당일: 누구나 「당일 진행」이 첫 탭으로 열리고, 생중계와 시간 기준 진행 순서를 본다. 임원은 바로 반영되는 관리 칸을 쓴다.
+ const liveFix={streamUrl:'https://www.youtube.com/live/abc123def45',status:'auto',current:null,notice:'잠시 후 개회합니다'};
+ for(const width of [320,390,1280]){
+  for(const role of ['anonymous','member','chair']){
+   const data={...fixtures[role==='anonymous'?'member':role],role:role==='anonymous'?'anonymous':fixtures[role].role,published,live:liveFix};
+   if(role==='anonymous'){delete data.roster;data.published={...published};delete data.published.progress;delete data.published.budgetLines;}
+   const page=await browser.newPage({viewport:{width,height:800}});
+   const errors=[];page.on('pageerror',e=>errors.push(e.message));
+   await page.route('**/*',async route=>{const u=new URL(route.request().url());
+    if(u.hostname==='www.youtube.com')return route.fulfill({contentType:'text/html',body:'<p>video</p>'});
+    if(u.origin!==origin)return route.abort();
+    if(u.pathname==='/cgma-programs.js')return route.fulfill({contentType:'application/javascript',body:'('+fixtureBootstrap.toString()+')('+JSON.stringify(data)+','+JSON.stringify(role)+');'});
+    return route.continue();});
+   await page.goto(origin+'/programs/assembly/2026/?now=2026-12-17T15:12');
+   await page.locator('.live-hero').waitFor();
+   const tabs=await page.locator('#tabs button').allTextContents();
+   assert.equal(tabs[0],'당일 진행',width+' '+role+' live tab first');
+   assert.equal(await page.locator('#tabs button').first().getAttribute('aria-pressed'),'true');
+   assert.match(await page.locator('.live-video iframe').getAttribute('src'),/^https:\/\/www\.youtube\.com\/embed\/abc123def45\?/);
+   assert.ok((await page.locator('.live-badge').textContent()).includes('지금 진행 중'));
+   assert.ok((await page.locator('.live-notice').textContent()).includes('잠시 후 개회합니다'));
+   assert.equal(await page.locator('.live-order li').count(),published.agenda.length);
+   assert.equal(await page.locator('.live-order li.done').count(),2,width+' '+role+' done by time');
+   assert.ok((await page.locator('.live-order li.now strong').textContent()).includes(published.agenda[2].title));
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+' '+role+' live overflow');
+   assert.equal(await page.locator('.live-controls').count(),role==='chair'?1:0);
+   if(role==='chair'){
+    await page.getByRole('button',{name:'다음 ▶',exact:true}).click();
+    await page.locator('.live-order li.done').nth(2).waitFor();
+    assert.ok((await page.locator('.live-order li.now strong').textContent()).includes(published.agenda[3].title),'manual next');
+    await page.getByRole('button',{name:'종료',exact:true}).click();
+    await page.getByText('총회를 마쳤습니다').first().waitFor();
+    await page.getByRole('button',{name:'자동(시간 기준)',exact:true}).click();
+    await page.getByRole('button',{name:'자동으로',exact:true}).click();
+    assert.equal(await page.locator('.live-order li.done').count(),2,'back to time-based');
+   }
+   assert.deepEqual(errors,[]);await page.close();
+  }
+  console.log('ASSEMBLY_LIVE_DAY_PASS',width);
+ }
+ // 총회 전날: 비로그인 방문자에게는 「당일 진행」이 없다.
+ {const page=await browser.newPage({viewport:{width:390,height:800}});
+  const data={role:'anonymous',published,live:liveFix};
+  await page.route('**/*',async route=>{const u=new URL(route.request().url());if(u.origin!==origin)return route.abort();
+   if(u.pathname==='/cgma-programs.js')return route.fulfill({contentType:'application/javascript',body:'('+fixtureBootstrap.toString()+')('+JSON.stringify(data)+',"anonymous");'});return route.continue();});
+  await page.goto(origin+'/programs/assembly/2026/?now=2026-12-16T15:12');await page.locator('#tabs button').first().waitFor();
+  assert.deepEqual(await page.locator('#tabs button').allTextContents(),['기본계획','회의안건','참가신청']);await page.close();}
  console.log('CGMA_ASSEMBLY_BROWSER_FIXTURE_PASS');
  }finally{if(browser)await browser.close();server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;server.close();});

@@ -21,7 +21,11 @@ test('assembly page source is present and distinct from the home page', () => {
   const js = readFileSync('programs/assembly/2026/assembly.js', 'utf8');
   assert.match(js, /2026년 12월 17일\(목\)/);
   assert.match(js, /'참가신청':signup/);
-  assert.doesNotMatch(page + js, /getUserMedia|<iframe/);
+  // 카메라·마이크·화상회의는 없다. 당일 생중계만 유튜브 embed 주소로 재생한다(2026-12-04 소유자 요청).
+  assert.doesNotMatch(page + js, /getUserMedia|meet\.jit\.si/);
+  assert.doesNotMatch(page, /<iframe/);
+  assert.equal((js.match(/<iframe/g) || []).length, 1);
+  assert.match(js, /'https:\/\/www\.youtube\.com\/embed\/'\+id/);
 });
 
 test('_redirects has no catch-all rewrite to index.html', () => {

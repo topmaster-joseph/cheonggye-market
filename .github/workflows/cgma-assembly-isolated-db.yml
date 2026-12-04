@@ -10,6 +10,8 @@ on:
       - 'migrations/supabase/20261202_cgma_assembly_2026_open_signup.sql'
       - 'tests/cgma-assembly-open-signup-db.sql'
       - 'tests/cgma-assembly-progress-db.sql'
+      - 'migrations/supabase/20261204_cgma_assembly_2026_live.sql'
+      - 'tests/cgma-assembly-live-db.sql'
       - 'programs/assembly/2026/**'
       - '.github/workflows/cgma-assembly-isolated-db.yml'
 permissions:
@@ -44,3 +46,5 @@ jobs:
           psql -h 127.0.0.1 -p 5432 -U postgres -d cgma_assembly_progress -v ON_ERROR_STOP=1 -f tests/cgma-assembly-progress-db.sql
           createdb -h 127.0.0.1 -p 5432 -U postgres cgma_assembly_open_signup
           psql -h 127.0.0.1 -p 5432 -U postgres -d cgma_assembly_open_signup -v ON_ERROR_STOP=1 -f tests/cgma-assembly-open-signup-db.sql
+          createdb -h 127.0.0.1 -p 5432 -U postgres cgma_assembly_live
+          psql -h 127.0.0.1 -p 5432 -U postgres -d cgma_assembly_live -v ON_ERROR_STOP=1 -f tests/cgma-assembly-live-db.sql
