@@ -18,18 +18,26 @@
     Promise.all([fetch(apiPath,{cache:'no-store'}).then(r=>r.ok?r.json():{setting:fallbackSetting}).catch(()=>({setting:fallbackSetting})),verifyPreview]).then(([data,previewAllowed])=>{const setting=data?.setting;if(!setting||setting.mode==='normal'){document.documentElement.classList.remove('cgma-presentation-pending');return;}if(previewAllowed){showAdminPreview();return}if(previewRequested)sessionStorage.removeItem('cgma_admin_preview_token');showPresentation(setting)}).catch(error=>{console.warn('CGMA presentation mode',error);showPresentation(fallbackSetting)});
   }
 
+  const footerLinks=[['상인회 소개','/#about'],['상권지도','/#market-map'],['일정','/#schedule'],['공지·자료','/#resources'],['행사·참여','/#cgmaProgramsStrip'],['회원·가입','/#login']];
   const footerMarkup = `
-    <div class="ekodi-footer-brand">
-      <span class="ekodi-footer-mark" aria-hidden="true">청</span>
-      <div><strong>청계면상인회</strong><small>CHEONGGYE MERCHANTS</small></div>
-    </div>
-    <div class="ekodi-footer-context">
-      <strong>목포대 후문과 청계면을 잇는 생활상권</strong>
-      <p>전라남도 무안군 청계면 · 목포대 후문 상권</p>
-      <p><a href="mailto:cgma4989@gmail.com">cgma4989@gmail.com</a> · <a href="tel:01035018542">010-3501-8542</a> · <a href="${internal('/admin')}">관리자 운영관리</a></p>
-    </div>
-    <div class="ekodi-footer-ekodi"><span>EKODI</span><p>사람과 지역을 잇는 연결형 플랫폼</p></div>
-    <p class="ekodi-footer-copy">© 2026 청계면상인회. All rights reserved.</p>`;
+    <div class="ekodi-footer-inner">
+      <div class="ekodi-footer-brand">
+        <div class="ekodi-footer-name"><span class="ekodi-footer-mark" aria-hidden="true">청</span><div><strong>청계면상인회</strong><small>CHEONGGYE MERCHANTS</small></div></div>
+        <p>목포대 후문과 청계면을 잇는 생활상권</p>
+      </div>
+      <div class="ekodi-footer-col">
+        <h2>연락처</h2>
+        <p>전라남도 무안군 청계면 · 목포대 후문 상권</p>
+        <p><a href="mailto:cgma4989@gmail.com">cgma4989@gmail.com</a></p>
+        <p><a href="tel:01035018542">010-3501-8542</a></p>
+      </div>
+      <nav class="ekodi-footer-col ekodi-footer-links" aria-label="바로가기">
+        <h2>바로가기</h2>
+        <ul>${footerLinks.map(([label,path])=>`<li><a href="${internal(path)}">${label}</a></li>`).join('')}</ul>
+      </nav>
+      <div class="ekodi-footer-ekodi"><span>EKODI</span><p>사람과 지역을 잇는 연결형 플랫폼</p></div>
+      <div class="ekodi-footer-bottom"><p class="ekodi-footer-copy">© 2026 청계면상인회. All rights reserved.</p><a href="${internal('/admin')}">관리자 운영관리</a></div>
+    </div>`;
   document.querySelectorAll('[data-ekodi-footer]').forEach((footer) => {
     footer.classList.add('ekodi-common-footer');
     footer.innerHTML = footerMarkup;
@@ -49,13 +57,20 @@
   })();
   const style = document.createElement('style');
   style.textContent = `
-    .ekodi-common-footer{background:#0d2f28!important;color:#fff!important;padding:44px max(24px,7vw) 24px!important;display:grid!important;grid-template-columns:1.05fr 1.45fr .8fr!important;gap:32px!important;align-items:start!important}
-    .ekodi-footer-brand{display:flex;align-items:center;gap:12px}.ekodi-footer-mark{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#d7f04a;color:#143f35;font-weight:900}
-    .ekodi-footer-brand strong{display:block}.ekodi-footer-brand small{display:block;margin-top:2px;font-size:9px;letter-spacing:.13em;color:#9cb2ab}
-    .ekodi-footer-context strong{font-size:14px}.ekodi-common-footer p{margin:6px 0!important;color:#a9bcb6!important;font-size:12px!important}.ekodi-common-footer a{color:inherit!important}
-    .ekodi-footer-ekodi{text-align:right}.ekodi-footer-ekodi span{font-weight:900;letter-spacing:.16em;color:#d7f04a}.ekodi-footer-copy{grid-column:1/-1;border-top:1px solid #315149;padding-top:16px;margin-top:8px!important}
-    @media(max-width:760px){.ekodi-common-footer{grid-template-columns:1fr!important;gap:22px!important}.ekodi-footer-ekodi{text-align:left}.ekodi-footer-copy{grid-column:1!important}}
+    .ekodi-common-footer{background:#0d2f28!important;color:#fff!important;padding:44px max(20px,calc((100% - 1180px) / 2)) 22px!important;display:block!important}
+    .ekodi-footer-inner{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:1.25fr 1.2fr 1.15fr .8fr;gap:28px 36px;align-items:start}
+    .ekodi-footer-name{display:flex;align-items:center;gap:12px}.ekodi-footer-mark{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#d7f04a;color:#143f35;font-weight:900}
+    .ekodi-footer-name strong{display:block;font-size:16px}.ekodi-footer-name small{display:block;margin-top:2px;font-size:9px;letter-spacing:.13em;color:#9cb2ab}
+    .ekodi-common-footer p{margin:6px 0!important;color:#a9bcb6!important;font-size:12.5px!important;line-height:1.6}.ekodi-common-footer a{color:inherit!important;text-decoration:none}.ekodi-common-footer a:hover{color:#d7f04a!important}
+    .ekodi-footer-brand p{margin-top:12px!important}
+    .ekodi-footer-col h2{margin:0 0 10px;font-size:12px;font-weight:800;letter-spacing:.08em;color:#d7f04a}
+    .ekodi-footer-links ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px}.ekodi-footer-links a{font-size:12.5px;color:#a9bcb6!important}
+    .ekodi-footer-ekodi{text-align:right}.ekodi-footer-ekodi span{font-weight:900;letter-spacing:.16em;color:#d7f04a}
+    .ekodi-footer-bottom{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-top:1px solid #315149;padding-top:14px;margin-top:4px}.ekodi-footer-bottom a{font-size:12px;color:#7f968f!important}.ekodi-footer-copy{margin:0!important}
+    @media(max-width:900px){.ekodi-footer-inner{grid-template-columns:1fr 1fr}.ekodi-footer-ekodi{text-align:left}}
+    @media(max-width:560px){.ekodi-footer-inner{grid-template-columns:1fr;gap:22px}}
     .ekodi-common-footer .ekodi-footer-traffic{grid-column:1/-1}
+    .ekodi-common-footer .ekodi-footer-traffic{max-width:1180px;margin-left:auto;margin-right:auto}
     .language-picker{display:inline-flex;align-items:center;gap:5px;border:1px solid rgba(20,63,53,.28);border-radius:999px;padding:5px 8px;background:rgba(255,255,255,.35)}
     .language-picker select{max-width:94px;border:0;background:transparent;color:#143f35;font:inherit;font-size:.78rem;font-weight:700;outline:0;cursor:pointer}`;
   document.head.appendChild(style);
