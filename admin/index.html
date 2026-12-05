@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="../admin-control.css?v=20260908-review-due-queue-v16">
   <link rel="stylesheet" href="../admin-resources.css?v=20261205-lang-tabs-v1">
   <link rel="stylesheet" href="../admin-ip-archive.css?v=20261102-v2">
-  <link rel="stylesheet" href="../admin-navigation.css?v=20261205-layout-v2">
+  <link rel="stylesheet" href="../admin-navigation.css?v=20261205-mobile-tabs-v3">
   <style>[hidden]{display:none!important}@media(max-width:800px){.admin-side{position:fixed;top:0;left:0;right:0;padding-top:calc(10px + env(safe-area-inset-top,0px))}}</style>
 <style>
 #festivalManager .festival-table{width:100%;min-width:850px;border-collapse:collapse;font-size:13px;text-align:left}
@@ -59,6 +59,7 @@ html.cgma-embedded-workbench .admin-control-tower.admin-tab-hidden{display:none!
     <main class="admin-main" id="dashboard">
       <div class="admin-title-row"><div><span class="admin-kicker">청계면상인회 / 관리자</span><h1 id="adminViewTitle">심사·승인</h1><p id="adminContextBreadcrumb" class="admin-context-breadcrumb">심사·승인 / 정회원 신청 승인</p></div><div class="admin-title-actions"><a class="admin-view-link" href="../">사용자 화면에서 관리 ↗</a></div></div>
       <p class="access-state" id="accessState"></p>
+      <div class="admin-tabbar">
       <div class="admin-toolbar">
         <div class="admin-workspace-tabs" role="tablist" aria-label="관리자 전용 영역">
           <button type="button" role="tab" data-admin-tab="review" aria-selected="true">심사·승인</button>
@@ -68,6 +69,7 @@ html.cgma-embedded-workbench .admin-control-tower.admin-tab-hidden{display:none!
 
       </div>
       <nav class="admin-subtabs" id="adminSubtabs" role="tablist" aria-label="세부 관리 업무"></nav>
+      </div>
       <nav class="admin-outbound-links" aria-label="사용자 화면 업무 바로가기"><a href="../programs/#manage">행사·활동 등록·관리 ↗</a><a href="../programs/ai-marketing-2026/manage/">AI 교육 신청현황 ↗</a><a href="../member/">정회원 신청 화면 ↗</a></nav>
       <section class="admin-metrics" aria-label="현재 업무 현황">
         <article class="admin-metric" data-admin-metric="merchant"><span>공개 점포</span><b id="merchantCount">…</b><p>상권지도·명부 공개 점포</p></article>

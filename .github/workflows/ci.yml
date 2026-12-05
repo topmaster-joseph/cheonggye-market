@@ -231,7 +231,7 @@ jobs:
           grep -Fq 'data-admin-tab="settings"' admin/index.html
           grep -Fq 'admin-dashboard.js?v=20261205-layout-v2' admin/index.html
           grep -Fq 'admin-language-management.js?v=20261205-lang-tabs-v1' admin/index.html
-          grep -Fq 'admin-navigation.css?v=20261205-layout-v2' admin/index.html
+          grep -Fq 'admin-navigation.css?v=20261205-mobile-tabs-v3' admin/index.html
           grep -Fq 'id="adminSubtabs"' admin/index.html
           grep -Fq 'cgma-embedded-workbench' admin/index.html
           grep -Fq 'api/admin-session' cgma-inline-management.js
