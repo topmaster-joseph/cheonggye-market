@@ -51,8 +51,8 @@ html.cgma-embedded-workbench .admin-control-tower.admin-tab-hidden{display:none!
         <a href="#controlTower" data-admin-group="oversight">상권 운영 현황</a>
         <a href="#petitionManager" data-admin-group="oversight">민원·동의 접수</a>
         <a href="#ipArchive" data-admin-group="oversight">지식재산권 자료실</a>
-        <span class="admin-nav-label">제한 설정</span>
-        <a href="#languageManager" data-admin-group="settings">다국어 게시 검증</a>
+        <span class="admin-nav-label">사이트 설정</span>
+        <a href="#languageManager" data-admin-group="settings">다국어 번역·게시</a>
       </nav>
 
     </aside>
@@ -63,7 +63,7 @@ html.cgma-embedded-workbench .admin-control-tower.admin-tab-hidden{display:none!
         <div class="admin-workspace-tabs" role="tablist" aria-label="관리자 전용 영역">
           <button type="button" role="tab" data-admin-tab="review" aria-selected="true">심사·승인</button>
           <button type="button" role="tab" data-admin-tab="oversight" aria-selected="false">운영 감독</button>
-          <button type="button" role="tab" data-admin-tab="settings" aria-selected="false">제한 설정</button>
+          <button type="button" role="tab" data-admin-tab="settings" aria-selected="false">사이트 설정</button>
         </div>
 
       </div>
@@ -251,7 +251,7 @@ html.cgma-embedded-workbench .admin-control-tower.admin-tab-hidden{display:none!
   <script src="../admin-ip-sharing.js?v=20261102-v1"></script>
   <script src="../admin-petition.js?v=20260906-control-plane"></script>
   <script src="../admin-education-survey.js?v=20261017-ranked-v3"></script>
-  <script src="../admin-dashboard.js?v=20261103-authreturn-v2"></script>
+  <script src="../admin-dashboard.js?v=20261205-site-settings-v1"></script>
   <script>
     const client=window.supabase.createClient('https://renzehysxirjilvdxacv.supabase.co','sb_publishable_0QjB0WzZbjrd-FJ5D5cR7A_xUkXyOY_');
     const route=value=>window.CGMA_ROUTE?.route(value)||value;

@@ -229,7 +229,7 @@ jobs:
           grep -Fq 'data-admin-tab="review"' admin/index.html
           grep -Fq 'data-admin-tab="oversight"' admin/index.html
           grep -Fq 'data-admin-tab="settings"' admin/index.html
-          grep -Fq 'admin-dashboard.js?v=20261103-authreturn-v2' admin/index.html
+          grep -Fq 'admin-dashboard.js?v=20261205-site-settings-v1' admin/index.html
           grep -Fq 'admin-language-management.js?v=20261103-visible-state-v1' admin/index.html
           grep -Fq 'admin-navigation.css?v=20261102-ux1' admin/index.html
           grep -Fq 'id="adminSubtabs"' admin/index.html
