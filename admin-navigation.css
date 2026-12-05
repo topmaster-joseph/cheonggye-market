@@ -76,3 +76,33 @@ html.cgma-embedded-workbench .admin-outbound-links{display:none!important}
 @media(min-width:801px) and (max-width:1199px){html .admin-shell .admin-brand small{letter-spacing:.04em;font-size:.68rem}}
 @media(max-width:800px){html .admin-shell .admin-brand small{display:none}}
 .admin-tower-head>div>small,.tower-review-due-head small{display:none}
+/* 2026-12-05 mobile: one compact tab block instead of three stacked/scrolling menus. */
+.admin-tabbar{display:contents}
+@media(max-width:800px){
+ html .admin-shell{padding-top:0!important}
+ html .admin-shell .admin-side{position:static!important;height:auto!important;padding:calc(.6rem + env(safe-area-inset-top,0px)) .9rem .6rem!important;overflow:visible!important}
+ html .admin-shell .admin-brand{height:auto;display:flex;align-items:baseline;gap:.5rem}
+ html .admin-shell .admin-brand br{display:none}
+ html .admin-shell .admin-side nav{display:none!important}
+ .admin-main{padding-top:.6rem}
+ .admin-context-breadcrumb{display:none}
+ .admin-main h1{font-size:1.3rem;margin:.1rem 0}
+ .admin-tabbar{display:block;position:sticky;top:0;z-index:50;margin:.5rem -.85rem 0;padding:.5rem .85rem .55rem;background:#f4f0e6;border-bottom:1px solid rgba(20,63,53,.12);box-shadow:0 6px 12px -10px rgba(20,63,53,.35)}
+ .admin-tabbar .admin-toolbar{margin:0}
+ html .admin-tabbar .admin-workspace-tabs{grid-template-columns:repeat(3,minmax(0,1fr));margin:0}
+ html .admin-tabbar .admin-workspace-tabs button{font-size:.86rem;padding:.6rem .2rem}
+ html .admin-tabbar .admin-subtabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(6.5rem,1fr));gap:.3rem;overflow:visible;padding:.45rem 0 0;border-bottom:0}
+ html .admin-tabbar .admin-subtabs button{white-space:normal;text-align:center;font-size:.8rem;padding:.5rem .4rem;background:#fff;border:1px solid #dfe6e2}
+ html .admin-tabbar .admin-subtabs button.is-active{background:#e6efe9;border-color:#9dbfae}
+ html .admin-tabbar .admin-subtabs.is-single{display:none}
+}
+/* 2026-12-05 declutter: group names live in the left menu (desktop) or the tab block (mobile) only once. */
+.admin-main h1#adminViewTitle,.admin-context-breadcrumb{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+html .admin-shell .admin-brand small,#authorityLabel{display:none}
+/* privacy/retention notes (.admin-section-note) stay visible except the language note */
+.admin-resource-head p,.admin-tower-head p,.admin-member-section-title p,#languageManager .admin-section-note,.admin-metric p,#languageAdminStatus:not(.error){display:none}
+.admin-member-section-title small{display:none}
+.admin-side nav a.admin-nav-external{font-size:.8rem;opacity:.85}
+@media(min-width:801px){.admin-tabbar{display:none}}
+.admin-title-row .admin-kicker{display:none}
+@media(min-width:801px){.admin-outbound-links .admin-outbound-full{display:none}}
