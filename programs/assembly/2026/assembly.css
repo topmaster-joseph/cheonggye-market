@@ -54,3 +54,33 @@ table.budget.editing tbody td:nth-of-type(2),table.budget.editing tbody td:nth-o
  table.budget.editing tbody td:nth-of-type(4){align-self:center}table.budget.editing tbody td:nth-of-type(5){grid-area:tools}
  table.budget.editing tbody td:nth-of-type(2)::before{content:"수량 ";font-size:12px;color:#526b60}table.budget.editing tbody td:nth-of-type(3)::before{content:"단가 ";font-size:12px;color:#526b60}
 }
+/* 당일 진행(라이브) */
+.live-hero{border-radius:12px;background:#0f3b2f;color:#fff;padding:14px;margin:-2px 0 14px}
+.live-hero h2{color:#fff;margin:4px 0 2px;font-size:clamp(18px,3.4vw,22px)}
+.live-meta{font-size:14px;color:#cfe2d8}
+.live-badge{display:inline-flex;align-items:center;gap:7px;margin:0;padding:3px 10px;border-radius:999px;background:#d7f04a;color:#143f35;font-size:13px;font-weight:800}
+.phase-live .live-badge{background:#e0332b;color:#fff}
+.phase-ended .live-badge{background:#cfe2d8;color:#143f35}
+.live-dot{width:8px;height:8px;border-radius:50%;background:#fff;animation:livepulse 1.4s infinite}
+@keyframes livepulse{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.live-dot{animation:none}}
+.live-notice{margin:10px 0 0;padding:8px 10px;border-radius:8px;background:rgba(215,240,74,.16);color:#f2f9d0;font-weight:700}
+.live-video{position:relative;margin:12px auto 0;aspect-ratio:16/9;width:100%;max-width:820px;border-radius:10px;overflow:hidden;background:#071f18}
+.live-video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.live-video.empty{display:grid;place-items:center;padding:16px;text-align:center;color:#a9c4b8;font-size:14px}
+.live-link{margin-top:12px}.live-link .action{background:#d7f04a;color:#143f35}
+.live-now{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:12px 0 0;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.08)}
+.live-now small{color:#d7f04a;font-weight:800}.live-now strong{font-size:17px}.live-now span{font-size:13px;color:#cfe2d8}
+.live-order li.done{opacity:.55}
+.live-order li.now{background:#f1f8e0;border-radius:8px;border-top-color:transparent;box-shadow:inset 3px 0 0 #e0332b}
+.live-order li.now::before{background:#e0332b}
+.now-tag{padding:1px 7px;border-radius:999px;background:#e0332b;color:#fff;font-weight:800}
+.done-tag{padding:1px 7px;border-radius:999px;background:#e6ede7;color:#526b60}
+.live-controls{margin-top:18px;padding:12px;border:1px dashed #9fbfae;border-radius:10px;background:#f7faf6}
+.live-controls h3{margin:0 0 8px;font-size:15px}.live-controls h3 small{font-weight:500;color:#526b60;font-size:12px}
+.live-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0}
+.live-row>span{min-width:72px;font-size:13px;font-weight:800;color:#355d4f}
+.live-row label{flex:1 1 240px;margin:0;font-size:13px;font-weight:700}
+form.live-row{display:flex}
+.live-row button{min-height:40px}
+.live-cur{flex:1 1 140px;text-align:center;font-size:14px}
