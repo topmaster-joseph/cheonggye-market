@@ -110,5 +110,16 @@ try{
   report(map.status===200&&mt.includes('<loc>https://cgma.or.kr/</loc>'),'cgma.or.kr sitemap.xml',`status=${map.status}`);
 }catch(error){report(false,'cgma.or.kr representative address',`error=${error.message}`)}
 
+// Owner decision 2026-12-06: cgma.or.kr is the outside address of ekodi.kr/cgma.
+// EKODI-owned surfaces on cgma.or.kr must come from ekodi.kr (alias header), legacy console stays reachable.
+try{
+  const admin=await fetch(`https://cgma.or.kr/admin/?proof=${Date.now()}`,{cache:'no-store',redirect:'manual'}),ah=await admin.text();
+  report(admin.status===200&&admin.headers.get('x-ekodi-cgma-alias')==='ekodi.kr'&&ah.includes('workspace-admin.js'),'cgma.or.kr/admin served by ekodi.kr/cgma/admin',`status=${admin.status} alias=${admin.headers.get('x-ekodi-cgma-alias')||'-'}`);
+  const script=await fetch(`https://cgma.or.kr/workspace-admin.js?proof=${Date.now()}`,{cache:'no-store'}),st=await script.text();
+  report(script.status===200&&st.includes("HOST_ALIAS_PREFIX=({'cgma.or.kr':'/cgma'})"),'cgma.or.kr admin runtime is alias-aware',`status=${script.status}`);
+  const ops=await fetch(`https://cgma.or.kr/operations-admin/?proof=${Date.now()}`,{cache:'no-store',redirect:'manual'});
+  report([200,308].includes(ops.status),'cgma.or.kr legacy operations console reachable',`status=${ops.status}`);
+}catch(error){report(false,'cgma.or.kr alias surfaces',`error=${error.message}`)}
+
 console.log(`RESULT ${failures===0?'ALL_PASS':`FAILURES=${failures}`}`);
 process.exitCode=failures?1:0;
