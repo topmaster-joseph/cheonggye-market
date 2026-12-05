@@ -96,3 +96,13 @@ html.cgma-embedded-workbench .admin-outbound-links{display:none!important}
  html .admin-tabbar .admin-subtabs button.is-active{background:#e6efe9;border-color:#9dbfae}
  html .admin-tabbar .admin-subtabs.is-single{display:none}
 }
+/* 2026-12-05 declutter: group names live in the left menu (desktop) or the tab block (mobile) only once. */
+.admin-main h1#adminViewTitle,.admin-context-breadcrumb{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+html .admin-shell .admin-brand small,#authorityLabel{display:none}
+/* privacy/retention notes (.admin-section-note) stay visible except the language note */
+.admin-resource-head p,.admin-tower-head p,.admin-member-section-title p,#languageManager .admin-section-note,.admin-metric p,#languageAdminStatus:not(.error){display:none}
+.admin-member-section-title small{display:none}
+.admin-side nav a.admin-nav-external{font-size:.8rem;opacity:.85}
+@media(min-width:801px){.admin-tabbar{display:none}}
+.admin-title-row .admin-kicker{display:none}
+@media(min-width:801px){.admin-outbound-links .admin-outbound-full{display:none}}

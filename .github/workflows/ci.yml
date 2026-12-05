@@ -231,14 +231,14 @@ jobs:
           grep -Fq 'data-admin-tab="settings"' admin/index.html
           grep -Fq 'admin-dashboard.js?v=20261205-layout-v2' admin/index.html
           grep -Fq 'admin-language-management.js?v=20261205-lang-tabs-v1' admin/index.html
-          grep -Fq 'admin-navigation.css?v=20261205-mobile-tabs-v3' admin/index.html
+          grep -Fq 'admin-navigation.css?v=20261205-declutter-v4' admin/index.html
           grep -Fq 'id="adminSubtabs"' admin/index.html
           grep -Fq 'cgma-embedded-workbench' admin/index.html
           grep -Fq 'api/admin-session' cgma-inline-management.js
           grep -Fq 'res.ok&&grant.allowed===true' cgma-inline-management.js
           grep -Fq 'position:fixed!important' admin-control.css
           grep -Fq '.admin-side nav{overflow:hidden!important}' admin-control.css
-          grep -Fq 'admin-control-tower.js?v=20260908-review-due-queue-v16' admin/index.html
+          grep -Fq 'admin-control-tower.js?v=20261205-declutter-v4' admin/index.html
           grep -Fq 'admin-control.css?v=20260908-review-due-queue-v16' admin/index.html
           grep -Fq 'padding-top:0!important' admin-control.css
           grep -Fq 'height:100dvh' admin-control.css

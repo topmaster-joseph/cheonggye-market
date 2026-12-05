@@ -15,7 +15,7 @@ test('CGMA retains only three administrator oversight groups and delegates daily
   assert.match(html,/cgma-embedded-workbench/);
   assert.match(html,/admin-dashboard\.js\?v=20261205-layout-v2/);
   assert.match(html,/id="adminSubtabs"/);
-  assert.match(html,/admin-navigation\.css\?v=20261205-mobile-tabs-v3/);
+  assert.match(html,/admin-navigation\.css\?v=20261205-declutter-v4/);
   assert.doesNotMatch(js,/quickAddNotice|addNoticeBtn/);
   assert.match(js,/show\(panels\.includes\(embeddedId\)\?embeddedId:null\)/);
 });
