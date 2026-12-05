@@ -10,6 +10,10 @@ test('cgma.or.kr tenant surfaces map to ekodi.kr/cgma, platform roots to ekodi.k
   assert.equal(aliasTarget('/workspace-admin.js'),'https://ekodi.kr/workspace-admin.js');
   assert.equal(aliasTarget('/api/i18n/v1/admin/status'),'https://ekodi.kr/api/i18n/v1/admin/status');
   assert.equal(aliasTarget('/cgma/admin/assets/x.js'),'https://ekodi.kr/cgma/admin/assets/x.js');
+  assert.equal(aliasTarget('/storage/api/control/storage/google/cheonggye-members'),'https://ekodi.kr/storage/api/control/storage/google/cheonggye-members');
+  assert.equal(aliasTarget('/api/finance/v1/x'),'https://ekodi.kr/api/finance/v1/x');
+  assert.equal(aliasTarget('/api/cgma/edocs'),'https://ekodi.kr/api/cgma/edocs');
+  assert.equal(aliasTarget('/tenant-finance-admin.js'),'https://ekodi.kr/tenant-finance-admin.js');
 });
 
 test('Pages-owned content and Pages APIs stay local',()=>{
@@ -34,4 +38,12 @@ test('proxy strips cookies both ways, marks loop, and blocks re-entry',async()=>
   assert.equal(res.headers.get('set-cookie'),null);
   const loop=await proxyAlias(new Request('https://cgma.or.kr/admin',{headers:{'x-ekodi-cgma-alias':'1'}}),'https://ekodi.kr/cgma/admin',async()=>{throw new Error('must not fetch')});
   assert.equal(loop.status,508);
+});
+
+test('every Pages Function under functions/api stays local on cgma.or.kr',async()=>{
+  const {readdirSync}=await import('node:fs');
+  for(const file of readdirSync(new URL('./functions/api/',import.meta.url))){
+    const name=file.replace(/\.js$/,'');
+    assert.equal(aliasTarget(`/api/${name}`),null,`/api/${name} must stay on Pages`);
+  }
 });
