@@ -49,12 +49,14 @@ export async function onRequest(context) {
     return Response.redirect(target.toString(), 308);
   }
 
+  // Legacy Pages console lives at /operations-admin/ (cgma.or.kr/admin is the EKODI site admin).
+  // ekodi.kr/cgma/operations-admin/?inline=1 (EKODI 통합 관리자 iframe)도 게이트웨이를 거쳐 pages.dev로 오므로
+  // 호스트와 무관하게 같은 관리자 HTML을 준다. Functions가 있으면 _redirects 200 재작성이 적용되지 않는다.
+  if (isOperationsAdminPath(url.pathname) && context.env?.ASSETS) {
+    const rest = url.pathname.replace(/^\/operations-admin/, '') || '/';
+    return context.env.ASSETS.fetch(new Request(new URL('/admin' + rest + url.search, url.origin).toString(), context.request));
+  }
   if (host === PUBLIC_HOST) {
-    if (isOperationsAdminPath(url.pathname) && context.env?.ASSETS) {
-      // Legacy Pages console now lives at /operations-admin/ (cgma.or.kr/admin is the EKODI site admin).
-      const rest = url.pathname.replace(/^\/operations-admin/, '') || '/';
-      return context.env.ASSETS.fetch(new Request(new URL('/admin' + rest + url.search, url.origin).toString(), context.request));
-    }
     const target = aliasTarget(url.pathname, url.search);
     if (target) return proxyAlias(context.request, target);
   }
