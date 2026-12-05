@@ -121,6 +121,8 @@ jobs:
         run: node --test cgma-not-found-fallback.test.mjs
       - name: Notice deep links render the home document
         run: node --test cgma-notice-deeplink.test.mjs
+      - name: Verify cgma.or.kr → ekodi.kr/cgma host alias
+        run: node --test cgma-host-alias.test.mjs
       - name: Test CGMA programs hub, single menu and fail-closed user-page management
         run: node --test cgma-programs.test.mjs
       - name: Test CGMA central auth handoff, manage deep link and expired-session refresh

@@ -1,5 +1,7 @@
 name = "cheonggye-market"
 compatibility_date = "2026-07-29"
+# cgma.or.kr alias layer fetches ekodi.kr: route same-account zones through their Workers.
+compatibility_flags = ["global_fetch_strictly_public"]
 pages_build_output_dir = "."
 
 [[d1_databases]]
