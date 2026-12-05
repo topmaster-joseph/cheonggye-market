@@ -229,9 +229,9 @@ jobs:
           grep -Fq 'data-admin-tab="review"' admin/index.html
           grep -Fq 'data-admin-tab="oversight"' admin/index.html
           grep -Fq 'data-admin-tab="settings"' admin/index.html
-          grep -Fq 'admin-dashboard.js?v=20261205-site-settings-v1' admin/index.html
-          grep -Fq 'admin-language-management.js?v=20261103-visible-state-v1' admin/index.html
-          grep -Fq 'admin-navigation.css?v=20261102-ux1' admin/index.html
+          grep -Fq 'admin-dashboard.js?v=20261205-layout-v2' admin/index.html
+          grep -Fq 'admin-language-management.js?v=20261205-lang-tabs-v1' admin/index.html
+          grep -Fq 'admin-navigation.css?v=20261205-layout-v2' admin/index.html
           grep -Fq 'id="adminSubtabs"' admin/index.html
           grep -Fq 'cgma-embedded-workbench' admin/index.html
           grep -Fq 'api/admin-session' cgma-inline-management.js
@@ -394,7 +394,7 @@ jobs:
           grep -Fq "publishedReady=new Set(['ko-KR'])" cgma-i18n.js
           grep -Fq "apply(isReady(initial)?initial:'ko-KR',{save:true,emit:true})" cgma-i18n.js
           grep -Fq 'id="languageManager"' admin/index.html
-          grep -Fq 'admin-language-management.js?v=20261103-visible-state-v1' admin/index.html
+          grep -Fq 'admin-language-management.js?v=20261205-lang-tabs-v1' admin/index.html
           grep -Fq "const API='https://ekodi.kr/api/i18n/v1/admin'" admin-language-management.js
           grep -Fq "const SERVICE='cgma'" admin-language-management.js
           grep -Fq 'publicationStatus' admin-language-management.js
