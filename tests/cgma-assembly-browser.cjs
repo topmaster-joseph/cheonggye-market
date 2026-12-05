@@ -65,6 +65,9 @@ const server=createServer((req,res)=>{
     await open('회의안건');assert.equal(await page.locator('ol.agenda > li').count(),7);assert.ok(await page.getByText('지난 1년간 경과보고').first().isVisible());
     await open('경과보고');assert.equal(await page.locator('ol.progress > li').count(),8);assert.equal(await page.locator('ol.progress > li.todo').count(),1);assert.equal(await page.getByText('상품권').count(),0);
     await open('예산안');assert.equal(await page.locator('table.budget tbody tr').count(),5);
+    assert.deepEqual(await page.locator('[data-budget-view]').allTextContents(),['총회 예산','2026년 예산','2026년 결산','2027년 예산']);
+    await page.locator('[data-budget-view="2026b"]').click();await page.locator('h3.subhead',{hasText:'2026년 예산'}).waitFor();
+    await page.locator('[data-budget-view="assembly"]').click();await page.locator('table.budget').waitFor();
     assert.ok(await page.locator('table.budget tfoot').getByText('595,000원').isVisible());
     assert.ok(await page.getByText('수량').count()>0);
     await open('참가신청');
