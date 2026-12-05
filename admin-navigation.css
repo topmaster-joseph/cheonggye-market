@@ -57,3 +57,22 @@ html.cgma-embedded-workbench .admin-outbound-links{display:none!important}
  .admin-metric{min-height:0}
  .admin-side nav a.is-active{box-shadow:inset 0 -3px 0 var(--admin-lime)}
 }
+/* 2026-12-05 readability pass — applies to every left-menu panel. */
+.admin-main h1{font-size:clamp(1.45rem,2.4vw,2.1rem)}
+.admin-subtabs.is-single{padding:0;border-bottom:0}
+.admin-subtabs.is-single button{display:none}
+.admin-resource-head small{display:none}
+.admin-resource-head h2{font-size:clamp(1.2rem,1.8vw,1.55rem);margin:0 0 .2rem}
+.admin-resource-head p{font-size:.86rem;color:#5c6b66;max-width:62rem}
+.admin-resource-panel{max-width:1280px}
+@media(min-width:801px) and (max-width:1199px){
+ html .admin-shell .admin-side{width:220px}
+ html .admin-shell .admin-main{margin-left:220px;padding:1.1rem clamp(.9rem,2.2vw,1.6rem) 2.5rem}
+ html .admin-shell .admin-side nav a{font-size:.84rem;padding:.5rem .6rem}
+}
+@media(min-width:1600px){.admin-main{max-width:1560px}}
+/* main sits beside a fixed sidebar: width must be the remaining space, not 100% + margin (was overflowing right). */
+@media(min-width:801px){html .admin-shell .admin-main{width:auto;max-width:none;margin-right:0}html .admin-shell .admin-main>*{max-width:1400px}}
+@media(min-width:801px) and (max-width:1199px){html .admin-shell .admin-brand small{letter-spacing:.04em;font-size:.68rem}}
+@media(max-width:800px){html .admin-shell .admin-brand small{display:none}}
+.admin-tower-head>div>small,.tower-review-due-head small{display:none}

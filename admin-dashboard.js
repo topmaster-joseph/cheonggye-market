@@ -49,6 +49,7 @@ function renderSubtabs(id,group){
   if(!subnav)return;
   const items=groups[group]?.items||[[id,owner[id].label]];
   subnav.replaceChildren(...items.map(([key,label])=>makeTab(key,label)));
+  subnav.classList.toggle('is-single',items.length<2); // one item = left menu already says it
   subnav.querySelectorAll('[role="tab"]').forEach(tab=>{
     const active=tab.dataset.adminPanel===id;
     tab.setAttribute('aria-selected',String(active));
