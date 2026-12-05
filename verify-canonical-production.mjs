@@ -119,7 +119,7 @@ try{
   const src=(sh.match(/src="(\/workspace-admin\.js[^"]*)"/)||[])[1]||'';
   report(section.status===200&&section.headers.get('x-ekodi-cgma-alias')==='ekodi.kr'&&Boolean(src),'cgma.or.kr/admin/member = ekodi.kr site admin',`status=${section.status} script=${src||'-'}`);
   if(src){const script=await fetch(new URL(src,'https://cgma.or.kr'),{cache:'no-store'}),st=await script.text();
-    report(script.status===200&&st.includes("'cgma.or.kr':'/cgma'"),'cgma.or.kr site admin runtime is alias-aware',`status=${script.status} bytes=${st.length}`);}
+    report(script.status===200&&/["']cgma\.or\.kr["']\s*:\s*["']\/cgma["']/.test(st),'cgma.or.kr site admin runtime is alias-aware',`status=${script.status} bytes=${st.length}`);}
   const ops=await fetch(`https://cgma.or.kr/operations-admin/?proof=${Date.now()}`,{cache:'no-store',redirect:'manual'});
   report([200,308].includes(ops.status),'cgma.or.kr legacy operations console reachable',`status=${ops.status}`);
 }catch(error){report(false,'cgma.or.kr alias surfaces',`error=${error.message}`)}
