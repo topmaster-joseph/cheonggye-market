@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="../admin-control.css?v=20260908-review-due-queue-v16">
   <link rel="stylesheet" href="../admin-resources.css?v=20261205-lang-tabs-v1">
   <link rel="stylesheet" href="../admin-ip-archive.css?v=20261102-v2">
-  <link rel="stylesheet" href="../admin-navigation.css?v=20261205-declutter-v4">
+  <link rel="stylesheet" href="../admin-navigation.css?v=20261206-embedded-v5">
   <style>[hidden]{display:none!important}@media(max-width:800px){.admin-side{position:fixed;top:0;left:0;right:0;padding-top:calc(10px + env(safe-area-inset-top,0px))}}</style>
 <style>
 #festivalManager .festival-table{width:100%;min-width:850px;border-collapse:collapse;font-size:13px;text-align:left}
@@ -263,7 +263,7 @@ html.cgma-embedded-workbench .admin-control-tower.admin-tab-hidden{display:none!
   <script src="../admin-education-survey.js?v=20261017-ranked-v3"></script>
   <script src="../admin-dashboard.js?v=20261205-layout-v2"></script>
   <script>
-    const client=window.supabase.createClient('https://renzehysxirjilvdxacv.supabase.co','sb_publishable_0QjB0WzZbjrd-FJ5D5cR7A_xUkXyOY_');
+    const client=window.supabase?.createClient?window.supabase.createClient('https://renzehysxirjilvdxacv.supabase.co','sb_publishable_0QjB0WzZbjrd-FJ5D5cR7A_xUkXyOY_'):null;
     const route=value=>window.CGMA_ROUTE?.route(value)||value;
     const RETURN_PANEL='cgma_return_panel';
     const adminNav=()=>window.CGMA_ADMIN_NAV;
@@ -299,11 +299,41 @@ html.cgma-embedded-workbench .admin-control-tower.admin-tab-hidden{display:none!
       try{const {error}=await client.auth.verifyOtp({token_hash:tokenHash,type:hash.get('ekodi_type')||'email'});if(error)throw error;return {present:true,ok:true}}
       catch(error){console.error('CGMA admin auth handoff',error);return {present:true,ok:false}}
     }
+    // Embedded in the EKODI site admin (ekodi.kr/cgma/admin/<menu> or cgma.or.kr/admin/<menu>):
+    // the parent page shares its EKODI session, so each left-menu item shows this panel directly.
+    const EMBEDDED=new URLSearchParams(location.search).get('inline')==='1'&&Boolean(window.parent)&&window.parent!==window;
+    async function embeddedSession(){
+      const section=new URLSearchParams(location.search).get('section')||'';
+      return new Promise(resolve=>{
+        const timer=setTimeout(()=>resolve(''),10000);
+        window.addEventListener('message',event=>{
+          if(event.origin!==location.origin||event.source!==window.parent)return;
+          if(event.data?.type==='ekodi:cgma-admin:session'&&typeof event.data.accessToken==='string'&&event.data.accessToken){clearTimeout(timer);resolve(event.data.accessToken)}
+        });
+        window.parent.postMessage({type:'ekodi:cgma-admin:ready',section},location.origin);
+      });
+    }
+    function reportEmbeddedHeight(){
+      if(!EMBEDDED)return;
+      const send=()=>window.parent.postMessage({type:'ekodi:cgma-admin:height',height:Math.ceil(document.documentElement.scrollHeight)},location.origin);
+      try{new ResizeObserver(send).observe(document.body)}catch{}
+      send();
+    }
     (async()=>{
+      if(EMBEDDED){
+        const embeddedToken=await embeddedSession();
+        if(!embeddedToken)return deny('통합 관리자 화면에서 로그인 정보를 받지 못했습니다. 새로고침해 주세요.');
+        return startAdmin({access_token:embeddedToken});
+      }
+      if(!client)return deny('로그인 모듈을 불러오지 못했습니다. 새로고침해 주세요.');
       const handoff=await consumeHandoff();
       if(handoff.present&&!handoff.ok)return deny('통합인증 연결이 만료되었거나 이미 사용되었습니다. 다시 로그인해 주세요.');
-      const {data}=await client.auth.getSession(),session=data.session,token=session?.access_token;
-      if(!token)return deny('먼저 EKODI에 로그인해 주세요.');
+      const {data}=await client.auth.getSession(),session=data.session;
+      if(!session?.access_token)return deny('먼저 EKODI에 로그인해 주세요.');
+      return startAdmin(session);
+    })();
+    async function startAdmin(session){
+      const token=session?.access_token;
       try{
         const response=await fetch(route('/api/admin-session'),{headers:{Authorization:`Bearer ${token}`}}),result=await response.json();
         if(!response.ok||!result.allowed)return deny('이 계정은 청계면상인회 관리자로 지정되어 있지 않습니다.');
@@ -326,8 +356,9 @@ html.cgma-embedded-workbench .admin-control-tower.admin-tab-hidden{display:none!
         import('../member-admin.js?v=20260906-unified-admin-shell-v1').then(()=>{
           window.CGMA_MEMBER_REVIEW?.start(session,result);
         }).catch(error=>console.error('CGMA member review module',error));
+        reportEmbeddedHeight();
       }catch(error){console.error(error);return deny('권한 확인 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.')}
-    })();
+    }
     function deny(message){
       document.querySelector('#adminApp').hidden=true;document.querySelector('#adminLoading').hidden=true;document.querySelector('#adminDenied').hidden=false;
       document.querySelector('#deniedMessage').textContent=message;

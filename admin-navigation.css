@@ -106,3 +106,9 @@ html .admin-shell .admin-brand small,#authorityLabel{display:none}
 @media(min-width:801px){.admin-tabbar{display:none}}
 .admin-title-row .admin-kicker{display:none}
 @media(min-width:801px){.admin-outbound-links .admin-outbound-full{display:none}}
+/* Embedded in the EKODI site admin: show only the selected panel. */
+html.cgma-embedded-workbench .admin-side,html.cgma-embedded-workbench .admin-title-row,html.cgma-embedded-workbench .admin-tabbar,html.cgma-embedded-workbench .access-state,html.cgma-embedded-workbench .admin-metrics{display:none!important}
+html.cgma-embedded-workbench .admin-shell{display:block;padding-top:0!important;min-height:0}
+html.cgma-embedded-workbench .admin-shell .admin-main{margin:0!important;padding:0!important;width:auto!important;max-width:none!important}
+html.cgma-embedded-workbench .admin-resource-panel{margin-top:0;max-width:none}
+html.cgma-embedded-workbench body{background:#fff}
