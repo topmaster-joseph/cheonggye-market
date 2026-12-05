@@ -7,13 +7,13 @@ const css=await fs.readFile(new URL('./admin-control.css',import.meta.url),'utf8
 const js=await fs.readFile(new URL('./admin-dashboard.js',import.meta.url),'utf8');
 
 test('CGMA retains only three administrator oversight groups and delegates daily edits to the public page',()=>{
-  for(const label of ['심사·승인','운영 감독','제한 설정'])assert.match(html,new RegExp('>'+label+'<'));
+  for(const label of ['심사·승인','운영 감독','사이트 설정'])assert.match(html,new RegExp('>'+label+'<'));
   for(const group of ['review','oversight','settings'])assert.match(html,new RegExp('data-admin-tab="'+group+'"'));
   assert.doesNotMatch(html,/id="quickAddMerchant"|id="quickAddNotice"|id="addNoticeBtn"/);
   assert.match(html,/id="openNoticeBoard"/);
   assert.doesNotMatch(html,/id="noticeAdminForm"|id="noticeAdminList"/);
   assert.match(html,/cgma-embedded-workbench/);
-  assert.match(html,/admin-dashboard\.js\?v=20261103-authreturn-v2/);
+  assert.match(html,/admin-dashboard\.js\?v=20261205-site-settings-v1/);
   assert.match(html,/id="adminSubtabs"/);
   assert.match(html,/admin-navigation\.css\?v=20261102-ux1/);
   assert.doesNotMatch(js,/quickAddNotice|addNoticeBtn/);

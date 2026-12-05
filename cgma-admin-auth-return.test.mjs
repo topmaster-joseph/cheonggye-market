@@ -162,5 +162,5 @@ test('admin auth remains tenant-bound and callback does not write authorization 
   assert.match(authScript,/client\.auth\.verifyOtp/);
   assert.match(authScript,/history\.replaceState/);
   assert.doesNotMatch(authScript,/localStorage\.setItem|sessionStorage\.setItem/);
-  assert.match(html,/admin-dashboard\.js\?v=20261103-authreturn-v2/);
+  assert.match(html,/admin-dashboard\.js\?v=20261205-site-settings-v1/);
 });
