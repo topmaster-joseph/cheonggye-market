@@ -104,7 +104,7 @@ jobs:
       - name: Test CGMA progressive homepage and navigation
         run: node --test cgma-home-progressive.test.mjs
       - name: Test compact admin dashboard contract and exact central auth return
-        run: node --test cgma-admin-dashboard.test.mjs cgma-admin-visible-state.test.mjs cgma-admin-auth-return.test.mjs
+        run: node --test cgma-admin-dashboard.test.mjs cgma-admin-visible-state.test.mjs cgma-admin-auth-return.test.mjs cgma-admin-embedded-session.test.mjs
       - name: Verify Cloudflare Pages health probes and guarded admin links
         run: node --test cgma-pages-health.test.mjs
       - name: Test inline management session without third-party SDK
@@ -233,7 +233,7 @@ jobs:
           grep -Fq 'data-admin-tab="settings"' admin/index.html
           grep -Fq 'admin-dashboard.js?v=20261205-layout-v2' admin/index.html
           grep -Fq 'admin-language-management.js?v=20261205-lang-tabs-v1' admin/index.html
-          grep -Fq 'admin-navigation.css?v=20261205-declutter-v4' admin/index.html
+          grep -Fq 'admin-navigation.css?v=20261206-embedded-v5' admin/index.html
           grep -Fq 'id="adminSubtabs"' admin/index.html
           grep -Fq 'cgma-embedded-workbench' admin/index.html
           grep -Fq 'api/admin-session' cgma-inline-management.js

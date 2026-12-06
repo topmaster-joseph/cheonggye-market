@@ -1,4 +1,4 @@
-import { aliasTarget, isOperationsAdminPath, proxyAlias } from './_shared/cgma-host-alias.js';
+import { aliasTarget, proxyAlias } from './_shared/cgma-host-alias.js';
 const LEGACY_PUBLIC_HOST = 'cgma.ekodi.kr';
 const PUBLIC_HOST = 'cgma.or.kr';
 const PUBLIC_WWW_HOST = 'www.cgma.or.kr';
@@ -50,11 +50,6 @@ export async function onRequest(context) {
   }
 
   if (host === PUBLIC_HOST) {
-    if (isOperationsAdminPath(url.pathname) && context.env?.ASSETS) {
-      // Legacy Pages console now lives at /operations-admin/ (cgma.or.kr/admin is the EKODI site admin).
-      const rest = url.pathname.replace(/^\/operations-admin/, '') || '/';
-      return context.env.ASSETS.fetch(new Request(new URL('/admin' + rest + url.search, url.origin).toString(), context.request));
-    }
     const target = aliasTarget(url.pathname, url.search);
     if (target) return proxyAlias(context.request, target);
   }

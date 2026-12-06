@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="../admin-control.css?v=20260908-review-due-queue-v16">
   <link rel="stylesheet" href="../admin-resources.css?v=20261205-lang-tabs-v1">
   <link rel="stylesheet" href="../admin-ip-archive.css?v=20261102-v2">
-  <link rel="stylesheet" href="../admin-navigation.css?v=20261205-declutter-v4">
+  <link rel="stylesheet" href="../admin-navigation.css?v=20261206-embedded-v5">
   <style>[hidden]{display:none!important}@media(max-width:800px){.admin-side{position:fixed;top:0;left:0;right:0;padding-top:calc(10px + env(safe-area-inset-top,0px))}}</style>
 <style>
 #festivalManager .festival-table{width:100%;min-width:850px;border-collapse:collapse;font-size:13px;text-align:left}
@@ -294,7 +294,9 @@ html.cgma-embedded-workbench .admin-control-tower.admin-tab-hidden{display:none!
     // 토큰은 부모 창이 postMessage로 넘기며 URL·저장소에 남기지 않는다. 권한은 아래 /api/admin-session이 그대로 검증한다.
     async function embeddedSession(){
       const url=new URL(location.href);
-      const enabled=url.origin==='https://ekodi.kr' && url.pathname==='/cgma/operations-admin/' && url.searchParams.get('inline')==='1';
+      // cgma.or.kr is the outside address of ekodi.kr/cgma (2026-12-06): both origins embed the same console.
+      const EMBED_ORIGINS=new Set(['https://ekodi.kr','https://cgma.or.kr']);
+      const enabled=EMBED_ORIGINS.has(url.origin) && url.pathname==='/cgma/operations-admin/' && url.searchParams.get('inline')==='1';
       if(!enabled)throw new Error('CGMA_EMBEDDED_ORIGIN_REQUIRED');
       const section=url.searchParams.get('section');
       const allowed=new Set(['memberReview','festivalManager','controlTower','petitionManager','ipArchive','educationSurveyManager']);
@@ -303,7 +305,7 @@ html.cgma-embedded-workbench .admin-control-tower.admin-tab-hidden{display:none!
       return new Promise((resolve,reject)=>{
         const timer=setTimeout(()=>{window.removeEventListener('message',receive);reject(new Error('CGMA_EMBEDDED_AUTH_TIMEOUT'));},12000);
         function receive(event){
-          if(event.source!==window.parent||event.origin!=='https://ekodi.kr')return;
+          if(event.source!==window.parent||event.origin!==url.origin)return;
           if(event.data?.type!=='ekodi:cgma-admin:session')return;
           const accessToken=event.data.accessToken;
           clearTimeout(timer);window.removeEventListener('message',receive);
@@ -311,12 +313,12 @@ html.cgma-embedded-workbench .admin-control-tower.admin-tab-hidden{display:none!
           resolve({access_token:accessToken});
         }
         window.addEventListener('message',receive);
-        window.parent.postMessage({type:'ekodi:cgma-admin:ready',section},'https://ekodi.kr');
+        window.parent.postMessage({type:'ekodi:cgma-admin:ready',section},url.origin);
       });
     }
     function reportEmbeddedHeight(){
       if(!document.documentElement.classList.contains('cgma-embedded-workbench'))return;
-      const report=()=>window.parent.postMessage({type:'ekodi:cgma-admin:height',height:Math.min(5000,Math.max(260,document.body.scrollHeight))},'https://ekodi.kr');
+      const report=()=>window.parent.postMessage({type:'ekodi:cgma-admin:height',height:Math.min(5000,Math.max(260,document.body.scrollHeight))},location.origin);
       if(typeof ResizeObserver==='function')new ResizeObserver(report).observe(document.body);
       requestAnimationFrame(report);
     }

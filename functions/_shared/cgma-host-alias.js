@@ -29,13 +29,20 @@ const PLATFORM_ROOTS = [
   /^\/workspace-admin\.(?:css|js)$/,
   /^\/workspace-api\//,
   /^\/marketing-connect-api(?:\/|$)/,
-  /^\/api\/(?:affiliate|confirmations|control|customers|i18n|mail|notifications|public|workspace-documents)(?:\/|$)/,
+  /^\/storage\//,
+  /^\/tenant-finance-admin\.js$/,
 ];
+// Pages Functions own these /api endpoints on cgma.or.kr; every other /api path is EKODI's.
+const PAGES_API = new Set(['admin-market-interventions','admin-session','admin-store-health','ai-education-responses','ai-education-share','ai-education-stats','festival-booths-admin','festival-booths','festival-coupon-merchants-admin','festival-coupon-merchants','ip-archive','ip-share','ip-shares','merchants','news','notices','parking-petition','resources','schedule','site-mode','store-events','store-experiments']);
+function isPlatformApi(path) {
+  const m = /^\/api\/([^/?#]+)/.exec(path);
+  return Boolean(m) && !PAGES_API.has(m[1].replace(/\.js$/, ''));
+}
 
 export function aliasTarget(pathname, search = '') {
   const path = String(pathname || '/');
   if (TENANT_DELEGATED.some(re => re.test(path))) return `${INTERNAL_ORIGIN}${INTERNAL_PREFIX}${path}${search}`;
-  if (PLATFORM_ROOTS.some(re => re.test(path))) return `${INTERNAL_ORIGIN}${path}${search}`;
+  if (PLATFORM_ROOTS.some(re => re.test(path)) || isPlatformApi(path)) return `${INTERNAL_ORIGIN}${path}${search}`;
   return null;
 }
 
