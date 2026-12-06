@@ -1,4 +1,4 @@
-import { aliasTarget, proxyAlias } from './_shared/cgma-host-alias.js';
+import { aliasTarget, isOperationsAdminPath, proxyAlias } from './_shared/cgma-host-alias.js';
 const LEGACY_PUBLIC_HOST = 'cgma.ekodi.kr';
 const PUBLIC_HOST = 'cgma.or.kr';
 const PUBLIC_WWW_HOST = 'www.cgma.or.kr';
@@ -49,6 +49,12 @@ export async function onRequest(context) {
     return Response.redirect(target.toString(), 308);
   }
 
+  // The 상인회 console embedded by the EKODI site admin (/operations-admin/ and, through the
+  // ekodi.kr/cgma gateway or the cgma.or.kr alias, /cgma/operations-admin/). Served from the
+  // /admin/ asset on every host; the _redirects rewrite alone answered 404 in production (2026-12-06).
+  if (isOperationsAdminPath(url.pathname) && context.env?.ASSETS) {
+    return context.env.ASSETS.fetch(new Request(new URL('/admin/' + url.search, url.origin).toString(), context.request));
+  }
   if (host === PUBLIC_HOST) {
     const target = aliasTarget(url.pathname, url.search);
     if (target) return proxyAlias(context.request, target);
