@@ -23,3 +23,8 @@ test('gift is a 50L waste-bag bundle and the past-year progress report is listed
  assert.doesNotMatch(js,/상품권|청계패스|온누리/);assert.match(js,/const GIFT='쓰레기봉투 50L 1묶음'/);assert.match(js,/<ol class="progress">/);});
 
 test('officer prep checklist is shared through an officer-only RPC (no browser storage)',()=>{assert.match(js,/P\.rpc\('cgma_assembly_2026_prep'/);assert.doesNotMatch(js,/localStorage/);const m=read('./migrations/supabase/20261206_cgma_assembly_2026_prep_checklist.sql');assert.match(m,/raise exception 'officer_required'/);assert.match(m,/revoke all on function public\.cgma_assembly_2026_prep\(text,boolean\) from public,anon,authenticated/);assert.doesNotMatch(m,/to anon/);});
+
+test('officer can set one attendee status directly, with audit and no anon access',()=>{const m=readFileSync(new URL('./migrations/supabase/20261207_cgma_assembly_2026_attendance_set.sql',import.meta.url),'utf8');
+ assert.match(m,/officer_required/);assert.match(m,/stale_revision/);assert.match(m,/event_not_started/);assert.match(m,/for update/);assert.match(m,/cgma_admin_audit/);
+ assert.match(m,/revoke all on function public\.cgma_assembly_2026_attendance_set\(jsonb\) from public,anon,authenticated/);
+ const js=readFileSync(new URL('./programs/assembly/2026/assembly.js',import.meta.url),'utf8');assert.match(js,/cgma_assembly_2026_attendance_set/);assert.match(js,/data-set-person/);});
