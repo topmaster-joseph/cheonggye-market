@@ -1,4 +1,4 @@
-import { aliasTarget, proxyAlias } from './_shared/cgma-host-alias.js';
+import { aliasTarget, isOperationsAdminPath, proxyAlias } from './_shared/cgma-host-alias.js';
 const LEGACY_PUBLIC_HOST = 'cgma.ekodi.kr';
 const PUBLIC_HOST = 'cgma.or.kr';
 const PUBLIC_WWW_HOST = 'www.cgma.or.kr';
