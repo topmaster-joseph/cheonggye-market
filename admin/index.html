@@ -263,7 +263,7 @@ html.cgma-embedded-workbench .admin-control-tower.admin-tab-hidden{display:none!
   <script src="../admin-education-survey.js?v=20261017-ranked-v3"></script>
   <script src="../admin-dashboard.js?v=20261205-layout-v2"></script>
   <script>
-    const client=window.supabase?.createClient?window.supabase.createClient('https://renzehysxirjilvdxacv.supabase.co','sb_publishable_0QjB0WzZbjrd-FJ5D5cR7A_xUkXyOY_'):null;
+    const client=window.supabase.createClient('https://renzehysxirjilvdxacv.supabase.co','sb_publishable_0QjB0WzZbjrd-FJ5D5cR7A_xUkXyOY_');
     const route=value=>window.CGMA_ROUTE?.route(value)||value;
     const RETURN_PANEL='cgma_return_panel';
     const adminNav=()=>window.CGMA_ADMIN_NAV;
@@ -290,6 +290,38 @@ html.cgma-embedded-workbench .admin-control-tower.admin-tab-hidden{display:none!
     }
     const authUrl=()=>`https://ekodi.kr/auth/?site=cgma&direct=1&return_to=${encodeURIComponent(returnUrl())}`;
     const loginLink=document.querySelector('#adminLoginLink');if(loginLink)loginLink.href=authUrl();
+    // EKODI 통합 관리자(ekodi.kr/cgma/admin/*)가 같은 출처 iframe(/cgma/operations-admin/?inline=1&section=…)으로 이 화면을 띄운다.
+    // 토큰은 부모 창이 postMessage로 넘기며 URL·저장소에 남기지 않는다. 권한은 아래 /api/admin-session이 그대로 검증한다.
+    async function embeddedSession(){
+      const url=new URL(location.href);
+      // cgma.or.kr is the outside address of ekodi.kr/cgma (2026-12-06): both origins embed the same console.
+      const EMBED_ORIGINS=new Set(['https://ekodi.kr','https://cgma.or.kr']);
+      const enabled=EMBED_ORIGINS.has(url.origin) && url.pathname==='/cgma/operations-admin/' && url.searchParams.get('inline')==='1';
+      if(!enabled)throw new Error('CGMA_EMBEDDED_ORIGIN_REQUIRED');
+      const section=url.searchParams.get('section');
+      const allowed=new Set(['memberReview','festivalManager','controlTower','petitionManager','ipArchive','educationSurveyManager']);
+      if(!allowed.has(section)||window.parent===window)throw new Error('CGMA_EMBEDDED_SECTION_FORBIDDEN');
+      document.documentElement.classList.add('cgma-embedded-workbench');
+      return new Promise((resolve,reject)=>{
+        const timer=setTimeout(()=>{window.removeEventListener('message',receive);reject(new Error('CGMA_EMBEDDED_AUTH_TIMEOUT'));},12000);
+        function receive(event){
+          if(event.source!==window.parent||event.origin!==url.origin)return;
+          if(event.data?.type!=='ekodi:cgma-admin:session')return;
+          const accessToken=event.data.accessToken;
+          clearTimeout(timer);window.removeEventListener('message',receive);
+          if(typeof accessToken!=='string'||accessToken.length<16||accessToken.length>8192){reject(new Error('CGMA_EMBEDDED_TOKEN_INVALID'));return;}
+          resolve({access_token:accessToken});
+        }
+        window.addEventListener('message',receive);
+        window.parent.postMessage({type:'ekodi:cgma-admin:ready',section},url.origin);
+      });
+    }
+    function reportEmbeddedHeight(){
+      if(!document.documentElement.classList.contains('cgma-embedded-workbench'))return;
+      const report=()=>window.parent.postMessage({type:'ekodi:cgma-admin:height',height:Math.min(5000,Math.max(260,document.body.scrollHeight))},location.origin);
+      if(typeof ResizeObserver==='function')new ResizeObserver(report).observe(document.body);
+      requestAnimationFrame(report);
+    }
     async function consumeHandoff(){
       const hash=new URLSearchParams(location.hash.replace(/^#/,'')),tokenHash=hash.get('ekodi_token');
       if(!tokenHash){restoreReturnPanel();return {present:false,ok:true}};
@@ -299,47 +331,24 @@ html.cgma-embedded-workbench .admin-control-tower.admin-tab-hidden{display:none!
       try{const {error}=await client.auth.verifyOtp({token_hash:tokenHash,type:hash.get('ekodi_type')||'email'});if(error)throw error;return {present:true,ok:true}}
       catch(error){console.error('CGMA admin auth handoff',error);return {present:true,ok:false}}
     }
-    // Embedded in the EKODI site admin (ekodi.kr/cgma/admin/<menu> or cgma.or.kr/admin/<menu>):
-    // the parent page shares its EKODI session, so each left-menu item shows this panel directly.
-    const EMBEDDED=new URLSearchParams(location.search).get('inline')==='1'&&Boolean(window.parent)&&window.parent!==window;
-    async function embeddedSession(){
-      const section=new URLSearchParams(location.search).get('section')||'';
-      return new Promise(resolve=>{
-        const timer=setTimeout(()=>resolve(''),10000);
-        window.addEventListener('message',event=>{
-          if(event.origin!==location.origin||event.source!==window.parent)return;
-          if(event.data?.type==='ekodi:cgma-admin:session'&&typeof event.data.accessToken==='string'&&event.data.accessToken){clearTimeout(timer);resolve(event.data.accessToken)}
-        });
-        window.parent.postMessage({type:'ekodi:cgma-admin:ready',section},location.origin);
-      });
-    }
-    function reportEmbeddedHeight(){
-      if(!EMBEDDED)return;
-      const send=()=>window.parent.postMessage({type:'ekodi:cgma-admin:height',height:Math.ceil(document.documentElement.scrollHeight)},location.origin);
-      try{new ResizeObserver(send).observe(document.body)}catch{}
-      send();
-    }
     (async()=>{
-      if(EMBEDDED){
-        const embeddedToken=await embeddedSession();
-        if(!embeddedToken)return deny('통합 관리자 화면에서 로그인 정보를 받지 못했습니다. 새로고침해 주세요.');
-        return startAdmin({access_token:embeddedToken});
+      const inline=new URLSearchParams(location.search).get('inline')==='1'&&location.pathname==='/cgma/operations-admin/';
+      let session;
+      if(inline){try{session=await embeddedSession()}catch(error){console.warn('CGMA embedded authentication',error.message);return deny('통합 관리자 인증 연결에 실패했습니다.')}}
+      else{
+        const handoff=await consumeHandoff();
+        if(handoff.present&&!handoff.ok)return deny('통합인증 연결이 만료되었거나 이미 사용되었습니다. 다시 로그인해 주세요.');
+        const {data}=await client.auth.getSession();session=data.session;
       }
-      if(!client)return deny('로그인 모듈을 불러오지 못했습니다. 새로고침해 주세요.');
-      const handoff=await consumeHandoff();
-      if(handoff.present&&!handoff.ok)return deny('통합인증 연결이 만료되었거나 이미 사용되었습니다. 다시 로그인해 주세요.');
-      const {data}=await client.auth.getSession(),session=data.session;
-      if(!session?.access_token)return deny('먼저 EKODI에 로그인해 주세요.');
-      return startAdmin(session);
-    })();
-    async function startAdmin(session){
       const token=session?.access_token;
+      if(!token)return deny('먼저 EKODI에 로그인해 주세요.');
       try{
         const response=await fetch(route('/api/admin-session'),{headers:{Authorization:`Bearer ${token}`}}),result=await response.json();
         if(!response.ok||!result.allowed)return deny('이 계정은 청계면상인회 관리자로 지정되어 있지 않습니다.');
         document.querySelector('#adminDenied').hidden=true;document.querySelector('#adminLoading').hidden=true;document.querySelector('#adminApp').hidden=false;
         const authorityLabel=result.authority==='platform'?'EKODI 최고관리자 위임':'청계면상인회 관리자';
         const accessState=document.querySelector('#accessState');accessState.textContent=`현재 권한: ${authorityLabel}`;accessState.title=`${result.email||'로그인 계정'} · ${authorityLabel} · 청계면상인회 조회 및 수정 가능`;
+        if(inline)reportEmbeddedHeight();
         window.CGMA_ADMIN_OVERVIEW?.start(session);
         window.CGMA_CONTROL_TOWER?.start(session);
         window.CGMA_MERCHANT_ADMIN?.start(session);
@@ -356,9 +365,8 @@ html.cgma-embedded-workbench .admin-control-tower.admin-tab-hidden{display:none!
         import('../member-admin.js?v=20260906-unified-admin-shell-v1').then(()=>{
           window.CGMA_MEMBER_REVIEW?.start(session,result);
         }).catch(error=>console.error('CGMA member review module',error));
-        reportEmbeddedHeight();
       }catch(error){console.error(error);return deny('권한 확인 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.')}
-    }
+    })();
     function deny(message){
       document.querySelector('#adminApp').hidden=true;document.querySelector('#adminLoading').hidden=true;document.querySelector('#adminDenied').hidden=false;
       document.querySelector('#deniedMessage').textContent=message;
