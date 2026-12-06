@@ -194,12 +194,35 @@ function bindInlineEdit(){
  content.querySelectorAll('[data-list="budget"] input').forEach(i=>i.oninput=recalcBudget);
  content.querySelectorAll('[contenteditable]').forEach(el=>el.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!el.classList.contains('detail')){e.preventDefault();}});
 }
+// 준비점검(임원): 현수막·기념품·순서지 등 준비물 점검표 + 기본 규격·예산 + 관련 자료 링크를 한 화면에.
+// 체크 상태는 임원끼리 공유(서버 cgma_assembly_2026_prep, 임원만).
+let prepChecks=null;
+const prepState=()=>Object.fromEntries(Object.entries(prepChecks||{}).map(([k,v])=>[k,Boolean(v?.done)]));
+async function loadPrep(){if(prepChecks)return;try{const r=await P.rpc('cgma_assembly_2026_prep',{p_key:null,p_done:null});prepChecks=r?.checklist||{};if(active==='준비점검')render();}catch{prepChecks={};}}
+function prepTab(){const d=plan()||{},st=prepState(),n=Math.max(Number(s.attendingCount||0),Number(d.count||0))||40,extra=Math.ceil(n*1.1);
+ const venue=E(d.venue||'청계면 도시재생센터'),title=E(d.title||'2026년 제3회 청계면상인회 정기총회');
+ const item=(id,label,detail='')=>'<li><label><input type="checkbox" data-prep="'+id+'"'+(st[id]?' checked':'')+'> <span>'+label+'</span></label>'+(detail?'<small>'+detail+'</small>':'')+'</li>';
+ const card=(h,specs,checks)=>'<section class="prep-card"><h3>'+h+'</h3>'+(specs?'<dl class="prep-spec">'+specs.map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>').join('')+'</dl>':'')+'<ul class="prep-check">'+checks.join('')+'</ul></section>';
+ const done=Object.values(st).filter(Boolean).length;
+ return (prepChecks?'':'<p class="hint">점검 상태를 불러오는 중입니다…</p>')+'<h2>준비 점검표</h2><p class="hint">임원 전용 · 체크하면 임원 모두에게 같이 보입니다. 준비 완료 '+done+'개 · 참석 예상 '+n+'명(여유 포함 '+extra+'부/개)</p>'
+ +'<div class="prep-grid">'
+ +card('① 현수막',[['권장 규격','실내 무대 상단 <b>4,000×700mm</b> 또는 5,000×700mm · 건물 외벽/게시대는 5,000×900mm (걸 자리 가로 길이를 먼저 실측)'],['문구(안)','<b>'+title+'</b><br>일시 '+DAY+' 15:00 · 장소 '+venue+'<br>주최 청계면상인회'],['글자','제목은 세로의 약 40%(700mm 기준 25~30cm), 보조줄은 그 절반 이하 · 문구는 15자 안팎으로 짧게'],['파일','인쇄소 요구에 맞춰 1/10 크기(예: 400×70mm) AI/PDF, 글자 윤곽선 처리'],['예산(참고)','출력 m당 약 8천원선 + 디자인 1~3만원 → 5m 1장 약 5~8만원 (업체 견적 확인필요)']],
+   [item('banner-size','설치 위치 가로 길이 실측'),item('banner-text','문구 확정(행사명·일시·장소·주최)'),item('banner-quote','인쇄소 견적·납기 확인(행사 3일 전 수령)'),item('banner-hang','설치 도구(끈·케이블타이·테이프) 준비')])
+ +card('② 참석 기념품',[['품목','쓰레기봉투 50리터 1묶음 (참석 정회원 1인 1묶음)'],['수량','참석 신청 '+Number(s.attendingCount||0)+'명 → 여유 포함 <b>'+extra+'묶음</b> 준비 권장'],['예산','예산안 \'기념품\' 항목 범위 안에서 집행 · 지난 6월 총회 집행 632,000원(환급 410,800원) 참고'],['전달','참석자명단의 \'기념품 전달\' 표시로 중복 지급 방지']],
+   [item('gift-count','최종 수량 확정(신청 마감 후)'),item('gift-buy','구입·영수증 보관(수입·지출 관리에 기록)'),item('gift-place','당일 배부 위치·담당자 지정')])
+ +card('③ 순서지(회의 자료)',[['규격','A4 1장 양면(또는 A4 접지 A5 4쪽) · 흑백 가능'],['내용','표지(행사명·일시·장소) → 회의 순서 → 경과보고 → 2026년 결산 → 2027년 예산(안) → 안건'],['수량','<b>'+extra+'부</b> (참석 예상 + 10%)'],['예산','자체 출력 시 소모품비(운영비) · 업체 의뢰 시 부당 수백원선(확인필요)']],
+   [item('prog-draft','순서·안건 최종 확정'),item('prog-budget','결산·예산 숫자를 수입·지출 관리와 대조'),item('prog-print','출력·접지 완료')])
+ +card('④ 현장 운영',null,[item('ops-sign','참석자 명부(서명지)·명찰'),item('ops-av','마이크·음향·노트북/프로젝터 점검'),item('ops-live','라이브방송·사진 촬영 담당 지정'),item('ops-food','다과·식사 준비('+E(d.meal||'계획 확인')+')'),item('ops-proof','통장사본(최종잔액) 출력해 결산 보고에 첨부'),item('ops-seat','좌석 배치·안내 표지')])
+ +'</div><section class="prep-card prep-links"><h3>관련 자료 바로가기</h3><ul>'
+ +'<li><a href="?tab=예산안">총회 예산안(2026 결산·2027 예산)</a></li><li><a href="?tab=참석자명단">참석자 명단</a></li><li><a href="?tab=회의안건">회의안건</a></li><li><a href="?tab=경과보고">경과보고</a></li>'
+ +'<li><a href="/cgma/admin/accounting?tab=accounts" target="_blank" rel="noopener">수입·지출 관리 · 통장사본</a></li><li><a href="/cgma/admin/member" target="_blank" rel="noopener">정회원 · 신청 승인</a></li>'
+ +'<li><a href="https://foxcg.com/banner-design-guide/" target="_blank" rel="noopener">현수막 규격·파일 만드는 법(참고, 2026)</a></li></ul></section>';}
 function render(){
  $('account').replaceChildren();const status=document.createElement('small');
  status.textContent=chair()?'회장(최고관리자)':officer()?'임원':s.role==='member'?'정회원':s.role==='guest'?'상권 관계자':s.role==='unverified'?'통합 신원 확인 필요':'로그인 전';$('account').append(status);
  if(!authenticated){const a=document.createElement('a');a.className='action';a.href=P.loginUrl();a.textContent='에코디 통합 로그인';$('account').append(a);}
  else{const b=document.createElement('button');b.textContent='로그아웃';b.onclick=async()=>{try{await P.signOut();location.reload()}catch{$('message').textContent='로그아웃 실패'}};$('account').append(b);}
- const sections=memberView()?{'기본계획':basicPlan,'회의안건':agendaTab,'경과보고':progressTab,'예산안':budgetTab,'참가신청':signup,'참석자명단':roster,...(officer()?{'참석관리':attendance,'공개관리':publishTab}:{})}
+ const sections=memberView()?{'기본계획':basicPlan,'회의안건':agendaTab,'경과보고':progressTab,'예산안':budgetTab,'참가신청':signup,'참석자명단':roster,...(officer()?{'참석관리':attendance,'준비점검':prepTab,'공개관리':publishTab}:{})}
   :{'기본계획':basicPlan,'회의안건':agendaTab,'참가신청':signup};
  if(!sections[active]){const requested=new URL(location.href).searchParams.get('tab');active=sections[requested]?requested:'기본계획';}
  $('tabs').replaceChildren();$('tabs').dataset.count=String(Object.keys(sections).length);
@@ -207,6 +230,8 @@ function render(){
  $('content').innerHTML=sections[active]();
  const bind=(id,fn)=>{const f=$(id);if(f)f.onsubmit=e=>{e.preventDefault();fn(Object.fromEntries(new FormData(f)));}};
  bindInlineEdit();
+ if(active==='준비점검')loadPrep();
+ document.querySelectorAll('[data-prep]').forEach(c=>c.onchange=async()=>{c.disabled=true;try{const r=await P.rpc('cgma_assembly_2026_prep',{p_key:c.dataset.prep,p_done:c.checked});prepChecks=r?.checklist||prepChecks;$('message').textContent='';}catch{c.checked=!c.checked;$('message').textContent='점검 상태를 저장하지 못했습니다.';}finally{c.disabled=false}});
  bind('rsvp',v=>{if(v.choice==='참석'&&(!String(v.store||'').trim()||!String(v.name||'').trim())){$('message').textContent='참석 신청은 상호와 이름을 입력해 주세요.';return;}save('rsvp',v,'참가 신청을 저장했습니다.');});
  bind('publicRsvp',async v=>{if(busy)return;busy=true;document.querySelectorAll('#content button').forEach(b=>b.disabled=true);
   try{const r=await P.rpc('cgma_assembly_2026_public_rsvp',{p:{store:String(v.store).trim(),name:String(v.name).trim()}},{auth:false});if(!r?.ok)throw Error('invalid_response');publicDone=r;s.attendingCount=Number(s.attendingCount||0)+1;$('message').textContent='참석 신청이 접수되었습니다.';render();}
