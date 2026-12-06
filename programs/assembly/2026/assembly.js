@@ -51,6 +51,23 @@ async function save(action,p,done){
  }catch{$('message').textContent='저장하지 못했습니다. 로그인 권한과 최신 상태를 확인한 뒤 다시 시도해 주세요.';}
  finally{busy=false;document.querySelectorAll('#content button').forEach(b=>b.disabled=false);}
 }
+// 일괄 변경: 서버 쓰기 RPC는 한 사람씩 처리하므로, 선택한 사람 중 해당 단계에 있는 사람만 차례로 저장한다.
+const BULK_STAGE={approve_guest:a=>!a.approved,checkin:a=>a.approved&&!a.present,gift_record:a=>a.present&&!a.paid};
+async function bulkSave(action,persons){
+ if(busy)return;const ok=BULK_STAGE[action];const rev=s.published?.revision;
+ const targets=persons.filter(p=>{const a=s.attendance?.[p];return a&&a.revision===rev&&a.choice==='참석'&&ok(a);});
+ const skipped=persons.length-targets.length;
+ if(!targets.length){$('message').textContent='선택한 사람 중 이 변경을 적용할 대상이 없습니다.';return;}
+ busy=true;document.querySelectorAll('#content button,#content input,#content select').forEach(b=>b.disabled=true);
+ let done=0,fail=0;
+ for(const person of targets){
+  $('message').textContent='일괄 변경 중… '+(done+fail+1)+' / '+targets.length;
+  try{const next=await P.rpc('cgma_assembly_2026_write',{p_action:action,p:{person,gift:action==='gift_record'?GIFT:undefined,revision:s.revision,publishedRevision:s.published?.revision}},{auth:true});
+   if(!next?.role)throw Error('invalid_response');s=next;done++;}catch{fail++;}
+ }
+ busy=false;render();
+ $('message').textContent=done+'명 변경했습니다.'+(skipped?' 해당 단계가 아닌 '+skipped+'명은 건너뛰었습니다.':'')+(fail?' '+fail+'명은 저장하지 못했습니다(출석 확인은 총회 당일부터 가능).':'');
+}
 const notPublished='<p class="notice">총회 계획을 회장 승인 후 공개합니다. 공개되면 이곳에서 확인할 수 있습니다.</p>';
 const draftBadge=()=>officer()?'<p class="badge">'+(s.published?'임원 화면 · 공개본 '+E(s.published.revision)+' 기준 작업본':'임원 화면 · 아직 공개 전 작업본')+'</p>':'';
 const venueText=d=>E(d.venue)+(d.venueConfirmed?'':' (예정)');
@@ -141,7 +158,8 @@ function attendance(){const rev=s.published?.revision;if(rev==null)return '<h2>�
  const current=Object.entries(s.attendance||{}).filter(([,a])=>a.revision===rev);const yes=current.filter(([,a])=>a.choice==='참석');
  const present=yes.filter(([,a])=>a.present).length,paid=yes.filter(([,a])=>a.paid).length;
  return '<h2>참석관리</h2><div class="counts"><span>참석 신청<b>'+yes.length+'</b></span><span>불참<b>'+(current.length-yes.length)+'</b></span><span>출석<b>'+present+'</b></span><span>기념품<b>'+paid+'</b></span></div>'
-  +(yes.length?yes.map(([person,a])=>{const r=(s.roster||[]).find(x=>x.person===person)||{};return [r.no||999,person,a,r];}).sort((x,y)=>x[0]-y[0]).map(([no,person,a,r])=>'<details class="row"><summary><span>'+(r.no?E(r.no)+'. ':'')+(r.store?E(r.store)+' · ':'')+E(r.name||person.slice(0,8))+' <small>('+(a.role==='guest'?'상권 관계자':a.role==='public'?'비로그인 신청':a.role==='officer'?'임원':'정회원')+')</small></span><small>'+(a.paid?'기념품 전달':a.present?'출석':a.approved?'신청 확정':'확인 대기')+'</small></summary><div class="actions">'
+  +(yes.length?'<div class="bulk"><label class="bulk-all"><input type="checkbox" id="pickAll"> 전체 선택</label><select id="bulkAction" aria-label="일괄 변경"><option value="approve_guest">참석 확인(확인 대기 → 신청 확정)</option><option value="checkin">출석 확인(당일)</option><option value="gift_record">기념품 전달 기록</option></select><button type="button" id="bulkApply" class="primary">선택 일괄 변경</button><small id="pickCount">0명 선택</small></div>':'')
+  +(yes.length?yes.map(([person,a])=>{const r=(s.roster||[]).find(x=>x.person===person)||{};return [r.no||999,person,a,r];}).sort((x,y)=>x[0]-y[0]).map(([no,person,a,r])=>'<details class="row"><summary><input type="checkbox" class="pick" data-pick="'+E(person)+'" aria-label="선택"><span>'+(r.no?E(r.no)+'. ':'')+(r.store?E(r.store)+' · ':'')+E(r.name||person.slice(0,8))+' <small>('+(a.role==='guest'?'상권 관계자':a.role==='public'?'비로그인 신청':a.role==='officer'?'임원':'정회원')+')</small></span><small>'+(a.paid?'기념품 전달':a.present?'출석':a.approved?'신청 확정':'확인 대기')+'</small></summary><div class="actions">'
    +(!a.approved?'<button data-action="approve_guest" data-person="'+E(person)+'">관계자 참석 확인</button>':'')
    +(a.approved&&!a.present?'<button data-action="checkin" data-person="'+E(person)+'">출석 확인(당일)</button>':'')
    +(a.present&&!a.paid?'<button data-action="gift_record" data-gift="'+GIFT+'" data-person="'+E(person)+'">기념품 전달 기록</button>':'')
@@ -240,6 +258,11 @@ function render(){
  document.querySelectorAll('[data-budget-view]').forEach(b=>b.onclick=()=>{budgetView=b.dataset.budgetView;const u=new URL(location.href);u.searchParams.set('view',budgetView);history.replaceState(history.state,'',u);render();});
  // 브라우저 팝업(confirm)은 휴대폰·앱 내 브라우저에서 막히므로, 같은 버튼을 한 번 더 눌러 확정한다.
  document.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>{if(twice(b,'한 번 더 누르면 저장'))save(b.dataset.action,{person:b.dataset.person,gift:b.dataset.gift})});
+ const picks=[...document.querySelectorAll('[data-pick]')];
+ const countPicks=()=>{const n=picks.filter(x=>x.checked).length;if($('pickCount'))$('pickCount').textContent=n+'명 선택';if($('pickAll')){$('pickAll').checked=n>0&&n===picks.length;$('pickAll').indeterminate=n>0&&n<picks.length;}};
+ picks.forEach(x=>{x.onclick=e=>e.stopPropagation();x.onchange=countPicks;});
+ if($('pickAll'))$('pickAll').onchange=()=>{picks.forEach(x=>x.checked=$('pickAll').checked);countPicks();};
+ if($('bulkApply'))$('bulkApply').onclick=()=>{const chosen=picks.filter(x=>x.checked).map(x=>x.dataset.pick);if(!chosen.length){$('message').textContent='먼저 사람을 선택해 주세요.';return;}if(twice($('bulkApply'),'한 번 더 누르면 '+chosen.length+'명 변경'))bulkSave($('bulkAction').value,chosen);};
  if($('publish'))$('publish').onclick=()=>{if(twice($('publish'),'한 번 더 누르면 공개'))save('publish',{confirm:true},'공개했습니다.')};
  if($('withdraw'))$('withdraw').onclick=()=>{if(twice($('withdraw'),'한 번 더 누르면 공개 취소'))save('withdraw',{confirm:true},'공개를 취소했습니다.')};
 }
