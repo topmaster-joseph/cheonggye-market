@@ -51,7 +51,7 @@ const server=createServer((req,res)=>{
    await fit('initial');
    const tabs=await page.locator('#tabs button').allTextContents();
    // 누구나: 개요·안건·참가신청 / 정회원·임원: 전체 + 참석자명단(신청순 연번·상호·이름)
-   const expected=role==='anonymous'?['기본계획','회의안건','참가신청']:['기본계획','회의안건','경과보고','예산안','참가신청','참석자명단',...(role==='chair'||role==='officer'?['참석관리','공개관리']:[])];
+   const expected=role==='anonymous'?['기본계획','회의안건','참가신청']:['기본계획','회의안건','경과보고','예산안','참가신청','참석자명단',...(role==='chair'||role==='officer'?['참석관리','준비점검','공개관리']:[])];
    assert.deepEqual(tabs,expected,width+' '+role+' tabs');
    assert.equal(await page.getByText('개최일 설문').count(),0);assert.equal(await page.getByText('회의자료').count(),0);
    const open=async name=>{await page.getByRole('button',{name,exact:true}).click();await fit(name);};
@@ -81,7 +81,7 @@ const server=createServer((req,res)=>{
      assert.equal(await page.locator('#publish').count(),role==='chair'?1:0,role+' publish button');
      if(role==='officer')assert.ok(await page.getByText('회장 계정으로 로그인하면').isVisible());
     }
-    if(role==='chair'){await open('참석관리');assert.equal(await page.locator('[data-action=approve_guest]').count(),1);assert.equal(await page.locator('[data-action=gift_record]').count(),1);}
+    if(role==='chair'){await open('참석관리');assert.equal(await page.locator('[data-action=approve_guest]').count(),1);assert.equal(await page.locator('[data-action=gift_record]').count(),1);assert.equal(await page.locator('[data-pick]').count(),2,'bulk row checkboxes');await page.locator('#pickAll').check();assert.equal(await page.locator('[data-pick]:checked').count(),2,'select all');assert.match(await page.locator('#pickCount').textContent(),/2명 선택/);assert.equal(await page.locator('#bulkAction option').count(),3);}
    }
    assert.deepEqual(errors,[]);await page.close();console.log('PASS',width,role);
   }

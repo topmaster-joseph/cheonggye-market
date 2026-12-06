@@ -54,3 +54,21 @@ table.budget.editing tbody td:nth-of-type(2),table.budget.editing tbody td:nth-o
  table.budget.editing tbody td:nth-of-type(4){align-self:center}table.budget.editing tbody td:nth-of-type(5){grid-area:tools}
  table.budget.editing tbody td:nth-of-type(2)::before{content:"수량 ";font-size:12px;color:#526b60}table.budget.editing tbody td:nth-of-type(3)::before{content:"단가 ";font-size:12px;color:#526b60}
 }
+
+/* 준비점검(임원) */
+.prep-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;margin:10px 0}
+.prep-card{border:1px solid #dfe6e2;border-radius:12px;padding:12px 14px;background:#fff}
+.prep-card h3{margin:0 0 8px;font-size:1rem}
+.prep-spec{margin:0 0 8px;display:grid;gap:4px}
+.prep-spec div{display:grid;grid-template-columns:76px 1fr;gap:6px;font-size:.86rem;line-height:1.45}
+.prep-spec dt{color:#5b6b66;font-weight:700}
+.prep-spec dd{margin:0}
+.prep-check{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.prep-check label{display:flex;gap:6px;align-items:center;font-size:.9rem;cursor:pointer}
+.prep-check input:checked+span{color:#5b6b66;text-decoration:line-through}
+.prep-check small{display:block;margin-left:22px;color:#5b6b66}
+.prep-links ul{margin:0;padding-left:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:4px 16px}
+@media print{.prep-card{break-inside:avoid}}
+
+/* 참석관리 전체 선택·일괄 변경 */
+.bulk{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #dbe5dc}.bulk .bulk-all{display:inline-flex;align-items:center;gap:6px;margin:0;font-weight:700}.bulk select{display:inline-block;width:auto;max-width:100%;min-height:40px}.bulk button{min-height:40px}details.row summary input.pick{width:20px;height:20px;flex:0 0 auto;margin:0 4px 0 0;accent-color:#174e3b}details.row summary>span{flex:1 1 auto}
