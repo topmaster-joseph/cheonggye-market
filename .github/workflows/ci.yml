@@ -108,7 +108,7 @@ jobs:
       - name: Verify Cloudflare Pages health probes and guarded admin links
         run: node --test cgma-pages-health.test.mjs
       - name: Test inline management session without third-party SDK
-        run: node --test cgma-inline-management-session.test.mjs
+        run: node --test cgma-inline-management-session.test.mjs cgma-member-new-store.test.mjs
       - name: Test public-surface notice board contract
         run: node --test cgma-notice-board.test.mjs
       - name: Verify association schedule API and in-place editing

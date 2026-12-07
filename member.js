@@ -130,8 +130,44 @@ async function requestSiteAccess(){
   finally{button.disabled=false}
 }
 
+// 목록에 없는 점포: 그 자리에서 상호·사업자번호·매장 전화·대표자 정보를 받아 신규 점포 가입신청 (2026-12-08).
+// 접수는 access-api(role=store_owner) — 임원이 승인하면 점포가 만들어지고 신청자 계정에 연결된다.
+function showNewStoreForm(on){
+  const form=$('newStoreForm');if(!form)return;form.classList.toggle('hide',!on);if(!on)return;
+  const q=$('storeSearch').value.trim();
+  if(q&&!$('nsName').dataset.touched)$('nsName').value=q;
+  if(!$('nsOwner').value)$('nsOwner').value=$('displayName').value.trim();
+  if(!$('nsOwnerPhone').value)$('nsOwnerPhone').value=$('phone').value.trim();
+}
+export function newStoreData(get){
+  return{store:get('nsName'),bizNo:get('nsBizNo'),storePhone:get('nsStorePhone'),type:get('nsType'),owner:get('nsOwner'),ownerPhone:get('nsOwnerPhone'),address:get('nsAddress')};
+}
+export function validateNewStore(d,consent){
+  if(!d.store||!d.bizNo||!d.storePhone||!d.owner||!d.ownerPhone)return '상호, 사업자등록번호, 매장 전화번호, 대표자 성명·연락처를 모두 입력해 주세요.';
+  if(d.bizNo.replace(/\D/g,'').length!==10)return '사업자등록번호 10자리를 확인해 주세요.';
+  const sp=d.storePhone.replace(/\D/g,'');if(sp.length<8||sp.length>11)return '매장 전화번호를 확인해 주세요.';
+  const op=d.ownerPhone.replace(/\D/g,'');if(op.length<10||op.length>11)return '대표자 연락처를 확인해 주세요.';
+  if(!consent)return '개인정보 수집·이용에 동의해 주세요.';
+  return '';
+}
+export function newStoreNote(d){
+  return['[청계면상인회 신규 점포 가입신청]','점포 명단 상태: 명단에 없는 신규 점포',`운영 상가명: ${d.store}`,`사업자등록번호: ${d.bizNo}`,`매장 전화: ${d.storePhone}`,`업종: ${d.type||'미입력'}`,`상가 주소: ${d.address||'미입력'}`,`대표자명: ${d.owner}`,`대표자 연락처: ${d.ownerPhone}`,'개인정보 수집·이용: 동의'].join('\n');
+}
+async function requestNewStore(){
+  const d=newStoreData(id=>$(id).value.trim());
+  const err=validateNewStore(d,$('nsConsent').checked);
+  if(err)return status('nsStatus',err,'warn');
+  const button=$('nsSubmit');button.disabled=true;
+  try{
+    const r=await api(ACCESS,'/request',{method:'POST',body:JSON.stringify({site:SITE,tenant:TENANT,role:'store_owner',note:newStoreNote(d),business_name:d.store,contact_phone:d.ownerPhone,business_number:d.bizNo})});
+    if(!r.request&&!r.already_pending)throw new Error('not_recorded');status('nsStatus',r.already_pending?'이미 같은 신청이 접수되어 검수 중입니다.':'신규 점포 가입신청이 접수되었습니다. 임원 승인 후 점포가 등록되고 이 계정에 연결됩니다.');
+  }catch(e){status('nsStatus',e.message==='login_required'||e.message==='unauthorized'?'Google 로그인을 다시 확인해 주세요.':'신청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.','error')}
+  finally{button.disabled=false}
+}
+document.getElementById('nsName')?.addEventListener('input',e=>{e.target.dataset.touched='1'});
+
 async function loadStores(){const r=await fetch(`${CORE}/public/stores?tenant=${TENANT}`,{cache:'no-store'});if(!r.ok)throw new Error('stores_failed');const d=await r.json();stores=d.stores||[];renderStores();}
-function renderStores(){const q=$('storeSearch').value.trim().toLowerCase();const list=stores.filter(s=>!q||`${s.name} ${s.public_address||''}`.toLowerCase().includes(q));$('storeList').innerHTML=list.map(s=>`<button class="store ${selectedStore?.id===s.id?'active':''}" data-id="${esc(s.id)}"><b>${esc(s.name)}</b><small>${esc(s.public_address||'주소 확인 중')}</small></button>`).join('')||'<div class="status warn">검색 결과가 없습니다. 명단에 없던 신규 점포로 신청했다면 관리자 등록이 완료된 뒤 이 목록에 나타납니다.</div>';$('storeList').querySelectorAll('.store').forEach(b=>b.onclick=()=>{selectedStore=stores.find(s=>s.id===b.dataset.id);$('claimStore').disabled=!selectedStore;renderStores();hideStatus('claimStatus');});}
+function renderStores(){const q=$('storeSearch').value.trim().toLowerCase();const list=stores.filter(s=>!q||`${s.name} ${s.public_address||''}`.toLowerCase().includes(q));$('storeList').innerHTML=list.map(s=>`<button class="store ${selectedStore?.id===s.id?'active':''}" data-id="${esc(s.id)}"><b>${esc(s.name)}</b><small>${esc(s.public_address||'주소 확인 중')}</small></button>`).join('')||(q?'<div class="status warn">목록에 없는 점포입니다. 아래에서 바로 신규 점포 가입신청을 할 수 있습니다.</div>':'<div class="status warn">등록된 점포가 없습니다. 아래에서 신규 점포 가입신청을 할 수 있습니다.</div>');showNewStoreForm(!list.length);$('storeList').querySelectorAll('.store').forEach(b=>b.onclick=()=>{selectedStore=stores.find(s=>s.id===b.dataset.id);$('claimStore').disabled=!selectedStore;renderStores();hideStatus('claimStatus');});}
 
 async function loadClaims(){
   const d=await api(MEMBERSHIP,'/mine');
@@ -183,6 +219,7 @@ $('requestAccess').onclick=requestSiteAccess;
 $('logout').onclick=async()=>{await sb.auth.signOut();await signedOutUI()};
 document.querySelectorAll('input[name="storeRegistryState"]').forEach(input=>input.addEventListener('change',()=>{const isNew=storeRegistryState()==='new';show('newStoreHint',isNew);$('storeNameApply').placeholder=isNew?'신규 상호명 직접 입력':'상호명';$('storeAddressApply').placeholder=isNew?'신규 점포의 무안군 청계면 이하 주소':'무안군 청계면 이하 주소';}));
 $('storeSearch').addEventListener('input',renderStores);
+$('newStoreForm').addEventListener('submit',ev=>{ev.preventDefault();requestNewStore()});
 $('claimStore').onclick=async()=>{if(!selectedStore)return;const displayName=$('displayName').value.trim(),phone=$('phone').value.trim();if(!displayName||!phone)return status('claimStatus','점포 연결 확인을 위해 이름과 연락처를 입력해 주세요.','warn');$('claimStore').disabled=true;try{const d=await api(MEMBERSHIP,'/claim',{method:'POST',body:JSON.stringify({store_id:selectedStore.id,display_name:displayName,phone,note:$('claimNote').value.trim()})});status('claimStatus',d.already_pending?'이미 점포 연결 승인 대기 중입니다.':'점포 연결 신청을 접수했습니다.');setStage(4);await loadClaims()}catch(e){status('claimStatus',e.message==='already_store_member'?'이미 연결된 점포입니다.':e.message==='name_phone_required'?'이름과 연락처를 입력해 주세요.':'신청을 처리하지 못했습니다.','error')}finally{$('claimStore').disabled=false}};
 $('activateService').onclick=()=>{
   if(!activeApprovedStore)return status('serviceStatus','승인된 점포를 먼저 선택해 주세요.','warn');
