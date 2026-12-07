@@ -6,7 +6,7 @@
   <meta name="description" content="청계면상인회 Google 무료 로그인 및 정회원 신청" />
   <meta name="robots" content="noindex,nofollow" />
   <title>회원 계정 · 정회원 신청 | 청계면상인회</title>
-  <link rel="stylesheet" href="/member.css?v=20260906-new-store-admin-v1" />
+  <link rel="stylesheet" href="/member.css?v=20261208-new-store-apply" />
   <link rel="stylesheet" href="/member-auth.css?v=20260813" />
   <link rel="stylesheet" href="/cgma-user-ui.css?v=20261130-member-state-v1" />
   <link rel="stylesheet" href="/cgma-inline-management.css?v=20261130-member-state-v1" />
@@ -86,10 +86,30 @@
     </section>
 
     <section class="card compact-card hide" id="storeCard">
-      <div class="step"><b>4</b><div><h2>내 가게 연결</h2><p class="subtle">기존 점포는 바로 연결하고, 명단에 없던 신규 점포는 관리자 등록이 완료되면 목록에서 선택해 연결합니다.</p></div></div>
+      <div class="step"><b>4</b><div><h2>내 가게 연결</h2><p class="subtle">기존 점포는 목록에서 골라 연결하고, 목록에 없으면 아래에서 바로 신규 점포 가입신청을 합니다.</p></div></div>
       <div class="identity-grid"><div><label for="displayName">이름</label><input id="displayName" autocomplete="name" placeholder="성명" /></div><div><label for="phone">연락처</label><input id="phone" inputmode="tel" autocomplete="tel" placeholder="010-0000-0000" /></div></div>
       <label for="storeSearch">내 가게 찾기</label><input class="store-search" id="storeSearch" type="search" placeholder="상호 또는 주소 검색" />
       <div id="storeList" class="store-list"></div>
+      <!-- 목록에 없는 점포: 바로 신규 점포 가입신청 (회장 요청 2026-12-08) -->
+      <form id="newStoreForm" class="new-store-form hide" novalidate>
+        <h3>목록에 없는 점포 · 신규 점포 가입신청</h3>
+        <div class="identity-grid">
+          <div><label for="nsName">상호 *</label><input id="nsName" autocomplete="organization" placeholder="상호" /></div>
+          <div><label for="nsBizNo">사업자등록번호 *</label><input id="nsBizNo" inputmode="numeric" placeholder="000-00-00000" /></div>
+        </div>
+        <div class="identity-grid">
+          <div><label for="nsStorePhone">매장 전화번호 *</label><input id="nsStorePhone" inputmode="tel" placeholder="061-000-0000" /></div>
+          <div><label for="nsType">업종 <span class="subtle">선택</span></label><input id="nsType" placeholder="예: 음식점, 카페" /></div>
+        </div>
+        <div class="identity-grid">
+          <div><label for="nsOwner">대표자 성명 *</label><input id="nsOwner" autocomplete="name" placeholder="대표자 성명" /></div>
+          <div><label for="nsOwnerPhone">대표자 연락처 *</label><input id="nsOwnerPhone" inputmode="tel" autocomplete="tel" placeholder="010-0000-0000" /></div>
+        </div>
+        <label for="nsAddress">점포 주소 <span class="subtle">선택</span></label><input id="nsAddress" autocomplete="street-address" placeholder="무안군 청계면 이하 주소" />
+        <label class="checkline"><input id="nsConsent" type="checkbox" /> 신청 확인을 위한 개인정보(대표자 성명·연락처, 사업자등록번호) 수집·이용에 동의합니다.</label>
+        <div class="primary-action"><button id="nsSubmit" type="submit">신규 점포 가입신청</button></div>
+        <div id="nsStatus" class="status hide"></div>
+      </form>
       <details class="optional-note"><summary>확인 메모 추가</summary><textarea id="claimNote" placeholder="예: 현재 이 점포를 운영하고 있습니다."></textarea></details>
       <div class="primary-action"><button id="claimStore" disabled>이 가게를 내 점포로 신청</button></div>
       <div id="claimStatus" class="status hide"></div>
@@ -111,9 +131,9 @@
   </main>
   <nav class="cgma-mobile-dock" aria-label="모바일 빠른 메뉴"><a href="/"><span>⌂</span>홈</a><a href="/#market-map"><span>⌖</span>가게찾기</a><a href="/#news"><span>◫</span>소식</a><a class="primary-dock" href="/member"><span>●</span>회원</a></nav>
   <footer data-ekodi-footer></footer>
-  <script type="module" src="/member.js?v=20261130-member-state-v1"></script>
+  <script type="module" src="/member.js?v=20261208-new-store-apply"></script>
 <script src="../site-shell.js?v=20261129-footer-visits"></script>
-<script src="../cgma-inline-management.js?v=20261022-member-inline-v1"></script>
+<script src="../cgma-inline-management.js?v=20261208-admin-route"></script>
   <script src="../cgma-member-compact.js?v=20261129-v1" defer></script>
 </body>
 </html>
