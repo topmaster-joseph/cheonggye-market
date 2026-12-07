@@ -6,15 +6,17 @@ const DAY='2026년 12월 17일(목)';
 const GIFT='쓰레기봉투 50L 1묶음';
 let s=null,active='',busy=false,authenticated=false;
 // 예산안 탭 안의 세부 보기: 총회 행사 예산 · 2026년 결산 · 2027년 예산(결산·예산은 EKODI 상인회 회계에서 총무가 공개한 항목별 합계만).
-const BUDGET_VIEWS=[['assembly','총회 예산'],['2026','2026년 결산'],['2027','2027년 예산']];
+const BUDGET_VIEWS=[['assembly','총회 예산'],['2026','2026년 결산'],['2027','2027년 예산'],['2027-settle','2027년 결산']];
 const ACCOUNTING_ADMIN='https://ekodi.kr/cgma/admin/accounting?tab=settings';
 let budgetView='',summaries={};
-const summaryUrl=y=>(location.hostname==='ekodi.kr'?'':'https://ekodi.kr')+'/storage/api/control/storage/google/cheonggye-accounting/public-summary?year='+encodeURIComponent(y);
+const ACC_BASE=(location.hostname==='ekodi.kr'?'':'https://ekodi.kr')+'/storage/api/control/storage/google/cheonggye-accounting';
+const summaryUrl=y=>ACC_BASE+'/public-summary?year='+encodeURIComponent(y);
+const ACCOUNTS_ADMIN='https://ekodi.kr/cgma/admin/accounting?tab=accounts';
 async function loadSummary(y){
  if(summaries[y])return;summaries[y]={loading:true};
  try{const r=await fetch(summaryUrl(y),{cache:'no-store',credentials:'omit'});const j=await r.json();summaries[y]=r.ok&&j&&j.ok?j:{error:true};}
  catch{summaries[y]={error:true};}
- if(active==='예산안'&&budgetView===y)render();
+ if(active==='예산안'&&budgetView.slice(0,4)===y)render();
 }
 const officer=()=>s?.role==='officer';
 const chair=()=>officer()&&s.chair===true;
@@ -101,20 +103,34 @@ function progressTab(){const d=plan();if(!d)return '<h2>경과보고</h2>'+notPu
 function budgetEditRow(l){return '<tr data-row><th scope="row">'+ce('item',l.item,'','항목')+'</th><td>'+ce('basis',l.basis,'','산출 근거')+'</td><td class="num"><input class="inline-num" type="number" min="0" max="99999" data-f="qty" value="'+E(l.qty)+'" aria-label="수량"></td><td class="num"><input class="inline-num wide" type="number" min="0" max="99999999" data-f="unit" value="'+E(l.unit)+'" aria-label="단가"></td><td class="num" data-amount>'+won(Number(l.qty)*Number(l.unit))+'</td><td>'+rowTools()+'</td></tr>';}
 function budgetNav(){return '<nav class="subtabs" aria-label="예산안 보기">'+BUDGET_VIEWS.map(([k,l])=>'<button type="button" data-budget-view="'+k+'" aria-pressed="'+(budgetView===k)+'">'+l+'</button>').join('')+'</nav>';}
 function yearTab(y){
- const label=y==='2026'?'2026년 결산':'2027년 예산', settled=y==='2026';
+ const view=y;y=view.slice(0,4);
+ const label=(BUDGET_VIEWS.find(([k])=>k===view)||[,''])[1], settled=view==='2026'||view.endsWith('-settle'), future=settled&&Number(y)>new Date().getFullYear();
  const head='<h2>예산안</h2>'+budgetNav()+'<h3 class="subhead">'+label+'</h3>';
  const r=summaries[y];
  if(!r||r.loading){loadSummary(y);return head+'<p class="notice">상인회 회계 자료를 불러오는 중입니다.</p>';}
  if(r.error)return head+'<p class="notice">상인회 회계 자료를 불러오지 못했습니다. 잠시 후 다시 확인해 주세요.</p>';
- if(!r.published)return head+'<p class="notice">'+(settled?'2026년 결산':'2027년 예산안')+'은 총무가 정리해 공개하면 이곳에 표시됩니다.</p>'+(officer()?'<p class="hint">임원 안내: <a href="'+E(ACCOUNTING_ADMIN)+'">상인회 수입·지출 관리 → 설정 → 총회 자료 공개</a>에서 '+y+'년을 체크하세요.'+(settled?'':' 2027년 장부가 없으면 먼저 ‘새 연도 시작’으로 만들어 주세요.')+'</p>':'');
+ if(!r.published&&future)return head+'<p class="notice">'+E(label)+'은 '+E(y)+'년 장부가 정리되면 이곳에 표시됩니다. 지금은 빈 양식입니다.</p>'+bankSection([],y,true);
+ if(!r.published)return head+'<p class="notice">'+E(label)+'은 총무가 정리해 공개하면 이곳에 표시됩니다.</p>'+(officer()?'<p class="hint">임원 안내: <a href="'+E(ACCOUNTING_ADMIN)+'">상인회 수입·지출 관리 → 설정 → 총회 자료 공개</a>에서 '+y+'년을 체크하세요.'+(settled?'':' 2027년 장부가 없으면 먼저 ‘새 연도 시작’으로 만들어 주세요.')+'</p>':'');
  const asOf=r.checkedAt?new Date(r.checkedAt).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'long',day:'numeric'}):'';
  const table=(title,sec,inc)=>'<h4>'+title+'</h4><div class="table-wrap"><table class="settle"><thead><tr><th scope="col">항목</th>'+(settled?'<th scope="col">예산액</th><th scope="col">'+(inc?'수입액':'지출액')+'</th><th scope="col">차액</th>':'<th scope="col">산출 근거</th><th scope="col">예산액</th>')+'</tr></thead><tbody>'
   +sec.items.map(i=>'<tr><th scope="row">'+E(i.name)+'</th>'+(settled?'<td class="num">'+won(i.budget)+'</td><td class="num">'+won(i.actual)+'</td><td class="num">'+won(i.budget-i.actual)+'</td>':'<td>'+E(i.basis)+'</td><td class="num">'+won(i.budget)+'</td>')+'</tr>').join('')
   +'</tbody><tfoot><tr><th scope="row"'+(settled?'':' colspan="2"')+'>합계</th>'+(settled?'<td class="num">'+won(sec.budget)+'</td><td class="num"><strong>'+won(sec.actual)+'</strong></td><td class="num">'+won(sec.budget-sec.actual)+'</td>':'<td class="num"><strong>'+won(sec.budget)+'</strong></td>')+'</tr></tfoot></table></div>';
  return head+(settled?'<p class="hint">'+E(asOf)+' 기준 · 거래 '+Number(r.transactionCount||0).toLocaleString('ko-KR')+'건 반영 · 연말까지 집행분이 더해질 수 있습니다.</p>':'')
   +table('수입',r.income,true)+table('지출',r.expense,false)
-  +(settled?'<p class="sum-line">잔액(차기 이월 예정) <strong>'+won(r.balance)+'</strong></p>':'<p class="sum-line">수입 '+won(r.income.budget)+' · 지출 '+won(r.expense.budget)+(r.income.budget===r.expense.budget?' · 수지 균형':' · 차이 '+won(r.income.budget-r.expense.budget))+'</p>')
-  +'<p class="hint">항목별 합계만 공개합니다. 거래 세부내역은 정회원 화면(<a href="https://ekodi.kr/cgma/member/accounting">수입·지출</a>)에서 볼 수 있습니다.</p>';
+  +(settled?'<p class="sum-line">잔액(차기 이월 예정) <strong>'+won(r.balance)+'</strong></p>'+bankSection(r.bankAccounts||[],y,future):'<p class="sum-line">수입 '+won(r.income.budget)+' · 지출 '+won(r.expense.budget)+(r.income.budget===r.expense.budget?' · 수지 균형':' · 차이 '+won(r.income.budget-r.expense.budget))+'</p>')
+  +'<p class="hint">항목별 합계와 통장 잔액만 공개합니다. 거래 세부내역은 정회원 화면(<a href="https://ekodi.kr/cgma/member/accounting">수입·지출</a>)에서 볼 수 있습니다.</p>';
+}
+// 결산 화면의 통장현황: 용도·은행·잔액(계좌번호 제외)과 총무가 '총회 공개'로 지정한 통장사본.
+function bankSection(list,y,blank){
+ const rows=blank||!list.length?(list.length?list:[{purpose:'수입금 계좌'},{purpose:'적립금 계좌'},{purpose:'사업비 계좌'}]).map(a=>'<tr><th scope="row">'+E(a.purpose)+'</th><td>'+E(a.bank||'')+'</td><td class="num">—</td><td></td></tr>').join('')
+  :list.map(a=>'<tr><th scope="row">'+E(a.purpose)+'</th><td>'+E(a.bank)+'</td><td class="num">'+(a.balance==null?'확인필요':won(a.balance))+'</td><td>'+E(a.note||'')+'</td></tr>').join('');
+ const total=blank?0:list.reduce((n,a)=>n+(Number(a.balance)||0),0);
+ const photos=blank?[]:list.filter(a=>a.proof);
+ return '<h4>통장현황</h4><div class="table-wrap"><table class="settle bank"><thead><tr><th scope="col">용도</th><th scope="col">은행</th><th scope="col">잔액</th><th scope="col">비고</th></tr></thead><tbody>'+rows+'</tbody>'
+  +(blank?'':'<tfoot><tr><th scope="row" colspan="2">통장 잔액 합계</th><td class="num"><strong>'+won(total)+'</strong></td><td></td></tr></tfoot>')+'</table></div>'
+  +(photos.length?'<div class="bank-proofs">'+photos.map(a=>'<figure><a href="'+E(ACC_BASE+'/public-proofs/'+a.proof.id)+'" target="_blank" rel="noopener"><img loading="lazy" alt="'+E(a.purpose)+' 통장사본" src="'+E(ACC_BASE+'/public-proofs/'+a.proof.id)+'"></a><figcaption>'+E(a.purpose)+' · '+E(String(a.proof.uploadedAt||'').slice(0,10))+'</figcaption></figure>').join('')+'</div>'
+   :'<p class="hint">'+(blank?E(y)+'년 말 잔액과 통장사본을 이곳에 붙입니다.':'공개된 통장사본이 아직 없습니다.')+'</p>')
+  +(officer()?'<p class="hint">임원 안내: <a href="'+E(ACCOUNTS_ADMIN)+'">수입·지출 관리 → 통장현황</a>에서 ‘📷 통장사본 찍기’로 올리고 ‘총회 공개’를 체크하면 이곳에 보입니다. 계좌번호가 보이면 가린 사진을 올려 주세요.</p>':'');
 }
 function budgetTab(){const d=plan();
  if(!budgetView){const v=new URL(location.href).searchParams.get('view');budgetView=BUDGET_VIEWS.some(([k])=>k===v)?v:'assembly';}

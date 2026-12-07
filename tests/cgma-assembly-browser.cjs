@@ -38,6 +38,8 @@ const server=createServer((req,res)=>{
    const errors=[];page.on('pageerror',e=>errors.push(e.message));
    await page.route('**/*',async route=>{
     const u=new URL(route.request().url());
+    if(u.pathname.endsWith('/cheonggye-accounting/public-summary')){const y=u.searchParams.get('year');return route.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify(y==='2026'?{ok:true,year:'2026',mode:'settlement',published:true,settled:true,transactionCount:3,opening:100,balance:600,income:{budget:1000,actual:900,items:[{name:'기존회비',basis:'',budget:1000,actual:900}]},expense:{budget:1000,actual:400,items:[{name:'적립금',basis:'신협 적립금 계좌로 이체',budget:600,actual:300}]},bankAccounts:[{purpose:'수입금 계좌',bank:'신한',balance:588,note:'',proof:null},{purpose:'적립금 계좌',bank:'신협',balance:12,note:'',proof:{id:'00000000-0000-4000-8000-0000000000aa',uploadedAt:'2026-12-07T00:00:00Z'}}],checkedAt:'2026-12-07T00:00:00Z'}:{ok:true,year:y,mode:'settlement',published:false})});}
+    if(u.pathname.includes('/cheonggye-accounting/public-proofs/'))return route.fulfill({contentType:'image/png',headers:{'access-control-allow-origin':'*'},body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=','base64')});
     if(u.origin!==origin)return route.abort();
     if(u.pathname==='/cgma-programs.js'){
      const stub='('+fixtureBootstrap.toString()+')('+JSON.stringify(fixtures[role])+','+JSON.stringify(role)+');';
@@ -81,6 +83,7 @@ const server=createServer((req,res)=>{
      assert.equal(await page.locator('#publish').count(),role==='chair'?1:0,role+' publish button');
      if(role==='officer')assert.ok(await page.getByText('회장 계정으로 로그인하면').isVisible());
     }
+    if(role==='chair'){await open('예산안');await page.locator('[data-budget-view="2026"]').click();await page.locator('table.bank').waitFor();assert.equal(await page.locator('table.bank tbody tr').count(),2,'bank rows');assert.equal(await page.locator('.bank-proofs img').count(),1,'published proof');assert.match(await page.locator('table.bank tfoot').textContent(),/600원/);await fit('settle 2026');assert.equal(await page.locator('[data-budget-view]').count(),4);await page.locator('[data-budget-view="2027-settle"]').click();await page.locator('text=빈 양식').waitFor();assert.equal(await page.locator('table.bank tbody tr').count(),3,'blank bank form');await fit('settle 2027');}
     if(role==='chair'){await open('참석관리');assert.equal(await page.locator('[data-action=approve_guest]').count(),1);assert.equal(await page.locator('[data-action=gift_record]').count(),1);assert.equal(await page.locator('[data-pick]').count(),2,'bulk row checkboxes');await page.locator('#pickAll').check();assert.equal(await page.locator('[data-pick]:checked').count(),2,'select all');assert.match(await page.locator('#pickCount').textContent(),/2명 선택/);assert.equal(await page.locator('#bulkAction option').count(),3);}
    }
    assert.deepEqual(errors,[]);await page.close();console.log('PASS',width,role);
