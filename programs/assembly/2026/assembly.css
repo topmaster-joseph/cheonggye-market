@@ -70,8 +70,12 @@ table.budget.editing tbody td:nth-of-type(2),table.budget.editing tbody td:nth-o
 .prep-links ul{margin:0;padding-left:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:4px 16px}
 @media print{.prep-card{break-inside:avoid}}
 
-/* 참석관리 전체 선택·일괄 변경 */
-.bulk{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #dbe5dc}.bulk .bulk-all{display:inline-flex;align-items:center;gap:6px;margin:0;font-weight:700}.bulk select{display:inline-block;width:auto;max-width:100%;min-height:40px}.bulk button{min-height:40px}details.row summary input.pick{width:20px;height:20px;flex:0 0 auto;margin:0 4px 0 0;accent-color:#174e3b}details.row summary>span{flex:1 1 auto}
-
+/* 참석관리: 줄마다 상태 바로 변경, 체크칸은 오른쪽 */
+.bulk{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #dbe5dc}.bulk select{display:inline-block;width:auto;max-width:100%;min-height:40px}.bulk button{min-height:40px}.bulk .bulk-all{display:inline-flex;align-items:center;gap:6px;margin:0 0 0 auto;font-weight:700}
+.att-row{display:flex;align-items:center;gap:8px;min-height:48px;border-top:1px solid #dbe5dc;padding:4px 0}.att-row .who{flex:1 1 auto;min-width:0}
+.att-row select.att-set{display:inline-block;width:auto;min-width:118px;min-height:38px;padding:5px 8px;font-size:14px;font-weight:700}
+.att-row select.st-pending{background:#fff8e6;border-color:#e0b85a;color:#744c0d}.att-row select.st-confirmed{background:#eef7f2}.att-row select.st-present,.att-row select.st-gift{background:#174e3b;color:#fff}
+input.pick,#pickAll{width:22px;height:22px;flex:0 0 auto;margin:0;accent-color:#174e3b}
+@media(max-width:480px){.att-row{flex-wrap:wrap}.att-row .who{flex-basis:calc(100% - 40px)}.att-row select.att-set{margin-left:auto}}
 /* 결산 통장현황·통장사본 */
 .bank-proofs{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin:8px 0}.bank-proofs figure{margin:0;border:1px solid #dbe5dc;border-radius:10px;overflow:hidden;background:#fff}.bank-proofs img{display:block;width:100%;max-height:360px;object-fit:contain;background:#f4f7f5}.bank-proofs figcaption{padding:6px 8px;font-size:13px;color:#526b60}
