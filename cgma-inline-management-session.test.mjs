@@ -98,7 +98,7 @@ test('deep link with a verified admin session opens in place and never redirects
   assert.equal(h.link.hidden,false);
   const frame=h.created.find(el=>el.tag==='iframe');
   assert.ok(frame,'statistics drawer is opened');
-  assert.equal(frame.src,'https://ekodi.kr/cgma/admin/?inline=1&section=educationSurveyManager#educationSurveyManager');
+  assert.equal(frame.src,'https://ekodi.kr/cgma/operations-admin/?inline=1&section=educationSurveyManager#educationSurveyManager'); // the EKODI admin refuses framing (2026-12-08)
 });
 test('ordinary survey visitors are never redirected',async()=>{
   const h=harness({token:null});
@@ -112,4 +112,10 @@ test('permission check network failure on a deep link still lands on the admin p
   const h=harness({search:'?manage=educationSurveyManager',throwFetch:true});
   await flush();
   assert.deepEqual(h.assigned,['https://ekodi.kr/cgma/admin/#educationSurveyManager']);
+});
+
+test('정회원 신청 승인 goes straight to 상인회 명단관리 instead of a framed admin page (2026-12-08)', () => {
+  const src = source;
+  assert.match(src, /if\(id==='memberReview'\)\{location\.assign\(new URL\('admin\/member',root\)\.href\);return\}/);
+  assert.match(src, /const dest=new URL\('operations-admin\/',root\);\n  dest\.searchParams\.set\('inline','1'\)/);
 });

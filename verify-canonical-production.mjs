@@ -110,5 +110,19 @@ try{
   report(map.status===200&&mt.includes('<loc>https://cgma.or.kr/</loc>'),'cgma.or.kr sitemap.xml',`status=${map.status}`);
 }catch(error){report(false,'cgma.or.kr representative address',`error=${error.message}`)}
 
+// Owner decision 2026-12-06: cgma.or.kr is the outside address of ekodi.kr/cgma.
+// EKODI-owned surfaces on cgma.or.kr must come from ekodi.kr (alias header), legacy console stays reachable.
+try{
+  const admin=await fetch(`https://cgma.or.kr/admin/?proof=${Date.now()}`,{cache:'no-store',redirect:'manual'}),ah=await admin.text();
+  report(admin.status===200&&admin.headers.get('x-ekodi-cgma-alias')==='ekodi.kr'&&ah.includes('청계면상인회'),'cgma.or.kr/admin = ekodi.kr/cgma/admin',`status=${admin.status} alias=${admin.headers.get('x-ekodi-cgma-alias')||'-'}`);
+  const section=await fetch(`https://cgma.or.kr/admin/member?proof=${Date.now()}`,{cache:'no-store',redirect:'manual'}),sh=await section.text();
+  const src=(sh.match(/src="(\/workspace-admin\.js[^"]*)"/)||[])[1]||'';
+  report(section.status===200&&section.headers.get('x-ekodi-cgma-alias')==='ekodi.kr'&&Boolean(src),'cgma.or.kr/admin/member = ekodi.kr site admin',`status=${section.status} script=${src||'-'}`);
+  if(src){const script=await fetch(new URL(src,'https://cgma.or.kr'),{cache:'no-store'}),st=await script.text();
+    report(script.status===200&&/["']cgma\.or\.kr["']\s*:\s*["']\/cgma["']/.test(st),'cgma.or.kr site admin runtime is alias-aware',`status=${script.status} bytes=${st.length}`);}
+  const ops=await fetch(`https://cgma.or.kr/operations-admin/?proof=${Date.now()}`,{cache:'no-store',redirect:'manual'});
+  report([200,308].includes(ops.status),'cgma.or.kr legacy operations console reachable',`status=${ops.status}`);
+}catch(error){report(false,'cgma.or.kr alias surfaces',`error=${error.message}`)}
+
 console.log(`RESULT ${failures===0?'ALL_PASS':`FAILURES=${failures}`}`);
 process.exitCode=failures?1:0;

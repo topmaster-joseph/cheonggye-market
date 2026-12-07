@@ -137,9 +137,13 @@ function createDrawer(){
 }
 function open(id){
   if(!active||!allowed.has(id))return;
+  // 2026-12-08: cgma.or.kr/admin is now the EKODI site admin, which refuses to be framed (the drawer showed a
+  // broken page). 정회원 신청 승인 lives in 상인회 명단관리 there, so go straight to it; the other panels still
+  // come from the legacy Pages console, which moved to /operations-admin/ and allows same-origin framing.
+  if(id==='memberReview'){location.assign(new URL('admin/member',root).href);return}
   if(!drawer)createDrawer();
   previousFocus=document.activeElement;
-  const dest=new URL('admin/',root);
+  const dest=new URL('operations-admin/',root);
   dest.searchParams.set('inline','1');
   dest.searchParams.set('section',id);
   dest.hash=id;

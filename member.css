@@ -1,2 +1,6 @@
 @import url("member-base.css");
 @import url("responsive.css");
+
+/* 목록에 없는 점포 → 바로 신규 점포 가입신청 (2026-12-08) */
+.new-store-form{margin-top:12px;padding:14px;border:1px solid #d9e4dc;border-radius:14px;background:#f7faf8}
+.new-store-form h3{margin:0 0 8px;font-size:15px}

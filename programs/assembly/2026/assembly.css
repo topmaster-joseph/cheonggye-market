@@ -77,3 +77,5 @@ table.budget.editing tbody td:nth-of-type(2),table.budget.editing tbody td:nth-o
 .att-row select.st-pending{background:#fff8e6;border-color:#e0b85a;color:#744c0d}.att-row select.st-confirmed{background:#eef7f2}.att-row select.st-present,.att-row select.st-gift{background:#174e3b;color:#fff}
 input.pick,#pickAll{width:22px;height:22px;flex:0 0 auto;margin:0;accent-color:#174e3b}
 @media(max-width:480px){.att-row{flex-wrap:wrap}.att-row .who{flex-basis:calc(100% - 40px)}.att-row select.att-set{margin-left:auto}}
+/* 결산 통장현황·통장사본 */
+.bank-proofs{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin:8px 0}.bank-proofs figure{margin:0;border:1px solid #dbe5dc;border-radius:10px;overflow:hidden;background:#fff}.bank-proofs img{display:block;width:100%;max-height:360px;object-fit:contain;background:#f4f7f5}.bank-proofs figcaption{padding:6px 8px;font-size:13px;color:#526b60}
