@@ -28,7 +28,8 @@ let manageHandled=false;
 function fallbackToAdmin(){
   if(!requestedManage||manageHandled)return;
   manageHandled=true;
-  const dest=new URL('admin/',root);
+  // Legacy panel deep links open the old console at /operations-admin/ (/admin is the EKODI site admin).
+  const dest=new URL('operations-admin/',root);
   dest.hash=requestedManage;
   location.assign(dest.href);
 }

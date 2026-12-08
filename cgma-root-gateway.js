@@ -167,10 +167,11 @@ async function delegatedMemberAccountingResponse(request, env) {
   catch { return new Response('CGMA member accounting unavailable', { status: 502, headers: { 'cache-control': 'no-store' } }); }
 }
 
+// 2026-12-09 회장 확인: '상인회 관리' → cgma.or.kr/admin 이 옛 콘솔로 열렸음. 관리자 첫 화면도 EKODI 사이트 관리자.
+// 옛 콘솔은 /cgma/operations-admin/ 에서만 연다(EKODI 관리자 안의 임베드·딥링크용).
 function isOwnerAdminPath(pathname) {
   const path = String(pathname || '');
-  if (path === `${PREFIX}/admin` || path === `${PREFIX}/admin/`) return false;
-  return path.startsWith(`${PREFIX}/admin/`);
+  return path === `${PREFIX}/admin` || path.startsWith(`${PREFIX}/admin/`);
 }
 
 async function delegatedLiveResponse(request, env) {

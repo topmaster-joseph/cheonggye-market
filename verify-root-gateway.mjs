@@ -203,8 +203,10 @@ assert.equal(isOwnerAdminPath('/cgma/admin/member/'), true);
 assert.equal(isOwnerAdminPath('/cgma/admin/assets/cgma-member-admin.js'), true);
 assert.equal(isOwnerAdminPath('/cgma/admin/publishing'), true);
 assert.equal(isOwnerAdminPath('/cgma/admin/marketing'), true);
-assert.equal(isOwnerAdminPath('/cgma/admin'), false);
-assert.equal(isOwnerAdminPath('/cgma/admin/'), false);
+assert.equal(isOwnerAdminPath('/cgma/admin'), true); // 2026-12-09: admin home is the EKODI site admin too
+assert.equal(isOwnerAdminPath('/cgma/admin/'), true);
+assert.equal(isOwnerAdminPath('/cgma/administration'), false);
+assert.equal(isOwnerAdminPath('/cgma/operations-admin/'), false);
 
 let delegatedOverride='';
 const delegatedResponse = await gateway.fetch(new Request('https://ekodi.kr/cgma/marketing', {
@@ -250,8 +252,9 @@ globalThis.fetch = async request => {
   fetchedUrl = request.url;
   return new Response('<html><head></head><body><header>CGMA</header><a href="/admin">Admin</a></body></html>', {headers:{'content-type':'text/html','content-security-policy':"default-src 'self'; style-src 'self'; script-src 'self'"}});
 };
-const htmlResponse = await gateway.fetch(new Request('https://ekodi.kr/cgma/admin'));
-assert.equal(fetchedUrl, 'https://cheonggye-market.pages.dev/admin');
+// /cgma/admin is EKODI-owned now (2026-12-09); the legacy console page that Pages still serves is /operations-admin.
+const htmlResponse = await gateway.fetch(new Request('https://ekodi.kr/cgma/operations-admin'));
+assert.equal(fetchedUrl, 'https://cheonggye-market.pages.dev/operations-admin');
 assert.equal(htmlResponse.status, 200);
 assert.equal(htmlResponse.headers.get('x-ekodi-route'), 'cgma-root-gateway');
 assert.equal(htmlResponse.headers.get('x-ekodi-tenant-readability'), 'v1');
@@ -262,10 +265,19 @@ assert.match(htmlBody, /href="\/cgma\/admin"/);
 assert.match(htmlBody, /data-ekodi-tenant-readability="v1"/);
 assert.match(htmlBody, /data-ekodi-fixed-header="v1"/);
 
-globalThis.fetch = async () => new Response(null, {status:308,headers:{location:'/admin/'}});
-const redirectResponse = await gateway.fetch(new Request('https://ekodi.kr/cgma/admin'));
+globalThis.fetch = async () => new Response(null, {status:308,headers:{location:'/operations-admin/'}});
+const redirectResponse = await gateway.fetch(new Request('https://ekodi.kr/cgma/operations-admin'));
 assert.equal(redirectResponse.status, 308);
-assert.equal(redirectResponse.headers.get('location'), 'https://ekodi.kr/cgma/admin/');
+assert.equal(redirectResponse.headers.get('location'), 'https://ekodi.kr/cgma/operations-admin/');
+
+// The admin home itself goes to the EKODI site admin (no Pages fetch at all).
+let pagesHit = false;
+globalThis.fetch = async () => { pagesHit = true; return new Response('legacy'); };
+let delegated = '';
+const adminHome = await gateway.fetch(new Request('https://ekodi.kr/cgma/admin/'), { EKODI_SHARED: { fetch: async r => { delegated = r.url; return new Response('ekodi admin', { headers: { 'x-ekodi-route': 'workspace-admin' } }); } } });
+assert.equal(pagesHit, false);
+assert.equal(delegated, 'https://ekodi.kr/cgma/admin/');
+assert.equal(await adminHome.text(), 'ekodi admin');
 
 let forwardedFestivalUrl='',forwardedFestivalBody='',forwardedFestivalOrigin='';
 globalThis.fetch = async request => {
