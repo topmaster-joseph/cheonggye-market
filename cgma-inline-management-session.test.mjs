@@ -81,7 +81,7 @@ test('cross-origin script never receives an EKODI access token',async()=>{
 test('접수현황 deep link without a CGMA session goes to the admin sign-in page instead of failing silently',async()=>{
   const h=harness({token:null,search:'?manage=educationSurveyManager'});
   await flush();
-  assert.deepEqual(h.assigned,['https://ekodi.kr/cgma/admin/#educationSurveyManager']);
+  assert.deepEqual(h.assigned,['https://ekodi.kr/cgma/operations-admin/#educationSurveyManager']);
   assert.equal(h.calls.length,0,'no token is sent anywhere');
   h.events.focus();await flush();
   assert.equal(h.assigned.length,1,'fallback happens once');
@@ -89,7 +89,7 @@ test('접수현황 deep link without a CGMA session goes to the admin sign-in pa
 test('deep link with a non-admin session also falls back to the admin page once',async()=>{
   const h=harness({allowed:false,search:'?manage=educationSurveyManager'});
   await flush();
-  assert.deepEqual(h.assigned,['https://ekodi.kr/cgma/admin/#educationSurveyManager']);
+  assert.deepEqual(h.assigned,['https://ekodi.kr/cgma/operations-admin/#educationSurveyManager']);
 });
 test('deep link with a verified admin session opens in place and never redirects',async()=>{
   const h=harness({search:'?manage=educationSurveyManager'});
@@ -111,7 +111,7 @@ test('ordinary survey visitors are never redirected',async()=>{
 test('permission check network failure on a deep link still lands on the admin page',async()=>{
   const h=harness({search:'?manage=educationSurveyManager',throwFetch:true});
   await flush();
-  assert.deepEqual(h.assigned,['https://ekodi.kr/cgma/admin/#educationSurveyManager']);
+  assert.deepEqual(h.assigned,['https://ekodi.kr/cgma/operations-admin/#educationSurveyManager']);
 });
 
 test('정회원 신청 승인 goes straight to 상인회 명단관리 instead of a framed admin page (2026-12-08)', () => {
