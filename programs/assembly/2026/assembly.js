@@ -185,17 +185,59 @@ function signup(){const p=s.published;
 const ATT_STATES=[['pending','확인 대기'],['confirmed','신청 확정'],['present','출석'],['gift','기념품 전달']];
 const attState=a=>a.paid?'gift':a.present?'present':a.approved?'confirmed':'pending';
 const attLabel=k=>(ATT_STATES.find(x=>x[0]===k)||[,''])[1];
+// 2026-12-09 회장 요청: 참석관리와 참석자 명단을 하나로. 상인회 정회원 전체 명단(원본 시트)을 기준으로
+// 참석 신청 여부를 한 줄씩 표시하고, 신청자는 상태·상호·이름을 그 자리에서 관리한다. 명단 밖 신청자(임원·관계자·비로그인)는 아래에 붙인다.
+let memberList=null,memberListError='',attFilter='all';
+const MEMBERS_URL=(location.hostname==='ekodi.kr'?'':'https://ekodi.kr')+'/storage/api/control/storage/google/cheonggye-members';
+const normKey=v=>String(v||'').replace(/\s+/g,'').replace(/[()·.\-]/g,'').toLowerCase();
+async function loadMembers(){if(memberList||memberListError==='loading')return;memberListError='loading';
+ try{const token=P.sessionToken?await P.sessionToken():null;if(!token)throw Error('no_token');
+  const r=await fetch(MEMBERS_URL,{headers:{authorization:'Bearer '+token},cache:'no-store'});const d=await r.json().catch(()=>({}));
+  if(!r.ok||!Array.isArray(d.members))throw Error(d.error||('HTTP '+r.status));
+  memberList=d.members.map(m=>({no:m.no,store:m.store||'',name:m.name||'',category:m.category||''}));memberListError='';}
+ catch(e){memberList=[];memberListError=String(e?.message||'명단을 불러오지 못했습니다');}
+ if(active==='참석관리')render();}
+// 현장 명부(인쇄용): 정회원 전체 + 명단 밖 신청자, 신청 여부·출석·기념품·서명 칸.
+function printSheet(members,extra){const p=s.published||{};const box=v=>v?'☑':'☐';
+ const rows=members.map(x=>[x.m.no,x.m.store,x.m.name,x.hit?'신청':'',x.hit?.a]).concat(extra.map(x=>['신'+(x.r.no||''),x.r.store||x.a.store||'',x.r.name||x.a.name||'','신청',x.a]));
+ return '<section id="printSheet" class="print-sheet" aria-hidden="true"><h1>'+E(p.title||'청계면상인회 정기총회')+' 참석자 명부</h1><p>'+E(DAY)+' 15:00~16:00 · '+E(venueText(p))+' · 정회원 '+members.length+'명 · 참석 신청 '+(members.filter(x=>x.hit).length+extra.length)+'명</p>'
+  +'<table><thead><tr><th>연번</th><th>상호</th><th>성명</th><th>신청</th><th>출석</th><th>기념품</th><th class="sign">서명</th></tr></thead><tbody>'
+  +rows.map(([no,store,name,sig,a])=>'<tr><td>'+E(no)+'</td><td>'+E(store)+'</td><td>'+E(name)+'</td><td>'+E(sig)+'</td><td>'+box(a?.present)+'</td><td>'+box(a?.paid)+'</td><td class="sign"></td></tr>').join('')
+  +Array.from({length:8},()=>'<tr><td></td><td></td><td></td><td>현장</td><td>☐</td><td>☐</td><td class="sign"></td></tr>').join('')
+  +'</tbody></table><p class="foot">출력: '+E(new Date().toLocaleString('ko-KR'))+' · 기념품: 쓰레기봉투 50L 1묶음</p></section>';}
 function attendance(){const rev=s.published?.revision;if(rev==null)return '<h2>참석관리</h2><p>공개 후 참가 신청이 시작됩니다.</p>';
+ if(memberList===null){loadMembers();}
  const current=Object.entries(s.attendance||{}).filter(([,a])=>a.revision===rev);const yes=current.filter(([,a])=>a.choice==='참석');
+ const no=new Set(current.filter(([,a])=>a.choice!=='참석').map(([p])=>p));
  const present=yes.filter(([,a])=>a.present).length,paid=yes.filter(([,a])=>a.paid).length,pending=yes.filter(([,a])=>!a.approved).length;
  const opts=cur=>ATT_STATES.map(([k,l])=>'<option value="'+k+'"'+(k===cur?' selected':'')+'>'+l+'</option>').join('');
- return '<h2>참석관리</h2><div class="counts"><span>참석 신청<b>'+yes.length+'</b></span><span>확인 대기<b>'+pending+'</b></span><span>불참<b>'+(current.length-yes.length)+'</b></span><span>출석<b>'+present+'</b></span><span>기념품<b>'+paid+'</b></span></div>'
+ const rosterOf=person=>(s.roster||[]).find(x=>x.person===person)||{};
+ // 정회원 명단과 참석 신청 맞추기: 상호+이름이 같으면 같은 사람, 상호가 비어 있으면 이름이 하나뿐일 때만.
+ const att=yes.map(([person,a])=>({person,a,r:rosterOf(person)}));const used=new Set();
+ const members=(memberList||[]).map(m=>{const k=normKey(m.store)+'|'+normKey(m.name);
+  let hit=att.find(x=>!used.has(x.person)&&normKey(x.r.store||x.a.store)+'|'+normKey(x.r.name||x.a.name)===k);
+  if(!hit){const byName=att.filter(x=>!used.has(x.person)&&!normKey(x.r.store||x.a.store)&&normKey(x.r.name||x.a.name)===normKey(m.name));if(byName.length===1)hit=byName[0];}
+  if(hit)used.add(hit.person);return {m,hit};});
+ const extra=att.filter(x=>!used.has(x.person));
+ const signed=members.filter(x=>x.hit).length+extra.length,unsigned=members.filter(x=>!x.hit).length;
+ const roleLabel=a=>a.role==='guest'?'관계자':a.role==='public'?'비로그인':a.role==='officer'?'임원':'정회원';
+ const attRow=(hit,label,sub)=>{const {person,a,r}=hit;const st=attState(a);
+  if(rosterEditing===person)return '<div class="att-row roster-edit" data-roster-person="'+E(person)+'"><span class="no">'+E(label)+'</span><input name="store" maxlength="60" value="'+E(r.store||a.store||'')+'" placeholder="상호" aria-label="상호"><input name="name" maxlength="40" value="'+E(r.name||a.name||'')+'" placeholder="이름" aria-label="이름"><button type="button" class="primary" data-roster-save>저장</button><button type="button" data-roster-cancel>취소</button></div>';
+  return '<div class="att-row" data-state="'+st+'"><span class="no">'+E(label)+'</span><span class="who">'+((r.store||a.store)?E(r.store||a.store)+' · ':'<span class="muted">상호 미입력</span> · ')+E(r.name||a.name||person.slice(0,8))+(sub?' <small>'+E(sub)+'</small>':'')+'</span>'
+   +'<button type="button" class="att-edit" data-roster-edit="'+E(person)+'" title="상호·이름 수정" aria-label="상호·이름 수정">✎</button>'
+   +'<button type="button" class="att-check'+(a.present?' on':'')+'" data-check-person="'+E(person)+'" data-check-to="'+(a.present?'confirmed':'present')+'" aria-pressed="'+(a.present?'true':'false')+'">'+(a.present?'✓ 출석':'출석')+'</button>'
+   +'<select class="att-set st-'+st+'" data-set-person="'+E(person)+'" aria-label="'+E(r.name||'참석자')+' 상태">'+opts(st)+'</select>'
+   +'<input type="checkbox" class="pick" data-pick="'+E(person)+'" aria-label="'+E(r.name||'참석자')+' 선택"></div>';};
+ const memberRow=x=>x.hit?(attFilter==='no'?'':attRow(x.hit,x.m.no,x.hit.a.role&&x.hit.a.role!=='member'?roleLabel(x.hit.a):''))
+  :(attFilter==='yes'?'':'<div class="att-row is-none"><span class="no">'+E(x.m.no)+'</span><span class="who">'+E(x.m.store)+' · '+E(x.m.name)+'</span><span class="att-none">미신청</span></div>');
+ const chips=[['all','전체',members.length+extra.length],['yes','신청',signed],['no','미신청',unsigned]].map(([k,l,n])=>'<button type="button" class="att-chip'+(attFilter===k?' active':'')+'" data-att-filter="'+k+'">'+l+' <b>'+n+'</b></button>').join('');
+ return '<h2>참석관리 <small class="muted">정회원 명단 기준</small></h2><div class="counts"><span>정회원<b>'+(memberList?memberList.length:'…')+'</b></span><span>참석 신청<b>'+yes.length+'</b></span><span>확인 대기<b>'+pending+'</b></span><span>불참<b>'+no.size+'</b></span><span>출석<b>'+present+'</b></span><span>기념품<b>'+paid+'</b></span></div>'
+  +'<div class="att-chips">'+chips+'<button type="button" class="att-print" id="attPrint">🖨 현장 명부 인쇄</button></div>'
   +(yes.length?'<div class="bulk"><span>선택한 사람을</span><select id="bulkAction" aria-label="일괄 변경할 상태">'+opts('confirmed')+'</select><button type="button" id="bulkApply" class="primary">(으)로 일괄 변경</button><small id="pickCount">0명 선택</small><label class="bulk-all">전체 선택 <input type="checkbox" id="pickAll"></label></div>':'')
-  +(yes.length?'<div class="att-list">'+yes.map(([person,a])=>{const r=(s.roster||[]).find(x=>x.person===person)||{};return [r.no||999,person,a,r];}).sort((x,y)=>x[0]-y[0]).map(([no,person,a,r])=>{const st=attState(a);
-   return '<div class="att-row" data-state="'+st+'"><span class="who">'+(r.no?E(r.no)+'. ':'')+(r.store?E(r.store)+' · ':'')+E(r.name||person.slice(0,8))+' <small>('+(a.role==='guest'?'상권 관계자':a.role==='public'?'비로그인 신청':a.role==='officer'?'임원':'정회원')+')</small></span>'
-    +'<select class="att-set st-'+st+'" data-set-person="'+E(person)+'" aria-label="'+E(r.name||'참석자')+' 상태">'+opts(st)+'</select>'
-    +'<input type="checkbox" class="pick" data-pick="'+E(person)+'" aria-label="'+E(r.name||'참석자')+' 선택"></div>';}).join('')+'</div>':'<p>아직 참석 신청이 없습니다.</p>')
-  +'<p class="hint">상태를 바꾸면 바로 저장됩니다(되돌리기 가능). 출석·기념품 전달은 총회 당일부터 저장됩니다. 전달 기록은 구매 기능이 아닙니다.</p>';
+  +(memberList===null?'<p class="hint">정회원 명단을 불러오는 중입니다…</p>':memberListError?'<p class="notice">정회원 명단을 불러오지 못했습니다('+E(memberListError)+'). 참석 신청자만 표시합니다.</p>':'')
+  +'<div class="att-list">'+members.map(memberRow).join('')
+  +(extra.length&&attFilter!=='no'?'<h3 class="att-extra">정회원 명단 밖 신청 '+extra.length+'명</h3>'+extra.sort((x,y)=>(x.r.no||999)-(y.r.no||999)).map(x=>attRow(x,'신'+(x.r.no||''),roleLabel(x.a))).join(''):'')
+  +'</div>'+printSheet(members,extra)+'<p class="hint">출석 버튼은 현장에서 한 번 누르면 출석, 다시 누르면 취소(총회 당일부터 저장) · ✎ 상호·이름 수정 · 상태를 바꾸면 바로 저장(되돌리기 가능) · 출석·기념품은 총회 당일부터. 정회원과의 연결은 상호·이름이 같을 때 자동으로 합니다.</p>';
 }
 function publishTab(){const p=s.published;
  return '<h2>공개관리</h2><p>공개와 공개 취소는 <strong>회장(최고관리자) 승인</strong>으로 진행합니다. 다른 임원의 추가 승인은 필요하지 않습니다.</p>'
@@ -263,7 +305,7 @@ function prepTab(){const d=plan()||{},st=prepState(),n=Math.max(Number(s.attendi
    [item('prog-draft','순서·안건 최종 확정'),item('prog-budget','결산·예산 숫자를 수입·지출 관리와 대조'),item('prog-print','출력·접지 완료')])
  +card('④ 현장 운영',null,[item('ops-sign','참석자 명부(서명지)·명찰'),item('ops-av','마이크·음향·노트북/프로젝터 점검'),item('ops-live','라이브방송·사진 촬영 담당 지정'),item('ops-food','다과·식사 준비('+E(d.meal||'계획 확인')+')'),item('ops-proof','통장사본(최종잔액) 출력해 결산 보고에 첨부'),item('ops-seat','좌석 배치·안내 표지')])
  +'</div><section class="prep-card prep-links"><h3>관련 자료 바로가기</h3><ul>'
- +'<li><a href="?tab=예산안">총회 예산안(2026 결산·2027 예산)</a></li><li><a href="?tab=참석자명단">참석자 명단</a></li><li><a href="?tab=회의안건">회의안건</a></li><li><a href="?tab=경과보고">경과보고</a></li>'
+ +'<li><a href="?tab=예산안">총회 예산안(2026 결산·2027 예산)</a></li><li><a href="?tab=참석관리">참석관리(정회원 명단·참석 신청)</a></li><li><a href="?tab=회의안건">회의안건</a></li><li><a href="?tab=경과보고">경과보고</a></li>'
  +'<li><a href="/cgma/admin/accounting?tab=accounts" target="_blank" rel="noopener">수입·지출 관리 · 통장사본</a></li><li><a href="/cgma/admin/member" target="_blank" rel="noopener">정회원 · 신청 승인</a></li>'
  +'<li><a href="https://foxcg.com/banner-design-guide/" target="_blank" rel="noopener">현수막 규격·파일 만드는 법(참고, 2026)</a></li></ul></section>';}
 function render(){
@@ -272,9 +314,9 @@ function render(){
  status.className='account-state';status.innerHTML=authenticated?'<b>'+E(myName||'로그인 사용자')+'</b> · '+E(grade||'등급 확인 중')+' · <span class="on">로그인</span>':'<span class="off">로그아웃 상태</span> · 비로그인';$('account').append(status);
  if(!authenticated){const a=document.createElement('a');a.className='action';a.href=P.loginUrl();a.textContent='에코디 통합 로그인';$('account').append(a);}
  else{const b=document.createElement('button');b.textContent='로그아웃';b.onclick=async()=>{try{await P.signOut();location.reload()}catch{$('message').textContent='로그아웃 실패'}};$('account').append(b);}
- const sections=memberView()?{'기본계획':basicPlan,'회의안건':agendaTab,'경과보고':progressTab,'예산안':budgetTab,'참가신청':signup,'참석자명단':roster,...(officer()?{'참석관리':attendance,'준비점검':prepTab,'공개관리':publishTab}:{})}
+ const sections=memberView()?{'기본계획':basicPlan,'회의안건':agendaTab,'경과보고':progressTab,'예산안':budgetTab,'참가신청':signup,...(officer()?{'참석관리':attendance,'준비점검':prepTab,'공개관리':publishTab}:{'참석자명단':roster})}
   :{'기본계획':basicPlan,'회의안건':agendaTab,'참가신청':signup};
- if(!sections[active]){const requested=new URL(location.href).searchParams.get('tab');active=sections[requested]?requested:'기본계획';}
+ if(!sections[active]){let requested=new URL(location.href).searchParams.get('tab');if(requested==='참석자명단'&&sections['참석관리'])requested='참석관리';active=sections[requested]?requested:'기본계획';}
  $('tabs').replaceChildren();$('tabs').dataset.count=String(Object.keys(sections).length);
  for(const name of Object.keys(sections)){const b=document.createElement('button');b.textContent=name;b.setAttribute('aria-pressed',String(active===name));b.onclick=()=>{active=name;const u=new URL(location.href);u.searchParams.set('tab',name);history.replaceState(history.state,'',u);$('message').textContent='';render()};$('tabs').append(b);}
  $('content').innerHTML=sections[active]();
@@ -294,6 +336,9 @@ function render(){
  const countPicks=()=>{const n=picks.filter(x=>x.checked).length;if($('pickCount'))$('pickCount').textContent=n+'명 선택';if($('pickAll')){$('pickAll').checked=n>0&&n===picks.length;$('pickAll').indeterminate=n>0&&n<picks.length;}};
  picks.forEach(x=>x.onchange=countPicks);
  if($('pickAll'))$('pickAll').onchange=()=>{picks.forEach(x=>x.checked=$('pickAll').checked);countPicks();};
+ document.querySelectorAll('[data-check-person]').forEach(b=>b.onclick=()=>setStatus([b.dataset.checkPerson],b.dataset.checkTo));
+ if($('attPrint'))$('attPrint').onclick=()=>window.print();
+ document.querySelectorAll('[data-att-filter]').forEach(b=>b.onclick=()=>{attFilter=b.dataset.attFilter;render();});
  document.querySelectorAll('[data-roster-edit]').forEach(b=>b.onclick=()=>{rosterEditing=b.dataset.rosterEdit;render();document.querySelector('.roster-edit input')?.focus();});
  document.querySelectorAll('[data-roster-cancel]').forEach(b=>b.onclick=()=>{rosterEditing=null;render();});
  document.querySelectorAll('[data-roster-save]').forEach(b=>b.onclick=()=>saveRoster(b.closest('tr')));
