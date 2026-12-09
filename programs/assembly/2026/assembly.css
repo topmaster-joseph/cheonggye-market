@@ -115,3 +115,7 @@ table.roster tr.roster-edit input{width:100%;min-height:34px;padding:4px 6px;fon
  .print-sheet tr{page-break-inside:avoid}.print-sheet thead{display:table-header-group}
  @page{size:A4;margin:12mm}
 }
+
+.att-row .att-add{flex:0 0 auto;min-height:30px;height:30px;padding:0 10px;border:1px solid #174e3b;border-radius:8px;background:#fff;color:#174e3b;font-weight:800;font-size:13px}
+.att-proxy{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0;padding:8px;border:1px dashed #9bb8a8;border-radius:10px}.att-proxy b{font-size:14px}.att-proxy input{flex:1 1 120px;min-width:0;min-height:34px;padding:3px 8px;font-size:14px}.att-proxy button{min-height:34px;padding:3px 12px}
+@media print{.att-proxy{display:none!important}}

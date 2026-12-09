@@ -28,3 +28,8 @@ test('officer can set one attendee status directly, with audit and no anon acces
  assert.match(m,/officer_required/);assert.match(m,/stale_revision/);assert.match(m,/event_not_started/);assert.match(m,/for update/);assert.match(m,/cgma_admin_audit/);
  assert.match(m,/revoke all on function public\.cgma_assembly_2026_attendance_set\(jsonb\) from public,anon,authenticated/);
  const js=readFileSync(new URL('./programs/assembly/2026/assembly.js',import.meta.url),'utf8');assert.match(js,/cgma_assembly_2026_attendance_set/);assert.match(js,/data-set-person/);});
+
+test('officer can register an attendee on someone\'s behalf, without duplicates, audited',()=>{const m=readFileSync(new URL('./migrations/supabase/20261209_cgma_assembly_2026_attendance_add.sql',import.meta.url),'utf8');
+ assert.match(m,/officer_required/);assert.match(m,/already_registered/);assert.match(m,/stale_revision/);assert.match(m,/'role','proxy','approved',true/);assert.match(m,/cgma_admin_audit/);
+ assert.match(m,/revoke all on function public\.cgma_assembly_2026_attendance_add\(jsonb\) from public,anon,authenticated/);
+ const js=readFileSync(new URL('./programs/assembly/2026/assembly.js',import.meta.url),'utf8');assert.match(js,/cgma_assembly_2026_attendance_add/);assert.match(js,/data-add-name=/);});
