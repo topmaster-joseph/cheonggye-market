@@ -90,3 +90,28 @@ input.pick,#pickAll{width:22px;height:22px;flex:0 0 auto;margin:0;accent-color:#
 /* 로그인 상태·참석자 명단 수정 */
 .account-state{display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:14px}.account-state b{font-weight:800}.account-state .on{color:#174e3b;font-weight:800}.account-state .off{color:#8a5a00;font-weight:700}
 table.roster tr.roster-edit input{width:100%;min-height:34px;padding:4px 6px;font:inherit;border:1px solid #9bb8a8;border-radius:6px;box-sizing:border-box}table.roster .roster-edit-btn{min-height:28px;padding:2px 8px;font-size:13px;margin-left:4px}
+
+/* 참석관리 = 정회원 명단 + 참석 신청 */
+.att-row .no{flex:0 0 auto;min-width:26px;font-size:12px;color:#6b7a72;text-align:right}
+.att-row.is-none .who{color:#6b7a72}
+.att-row .att-none{flex:0 0 auto;font-size:12px;color:#8a5a00;background:#fff8e6;border:1px solid #f0d49a;border-radius:999px;padding:1px 8px}
+.att-row .att-edit{flex:0 0 auto;min-height:28px;height:28px;width:28px;padding:0;border:1px solid #c9d6cd;border-radius:6px;background:#fff;font-size:13px;line-height:1}
+.att-row.roster-edit input{flex:1 1 0;min-width:0;min-height:32px;padding:3px 6px;font-size:14px;border:1px solid #9bb8a8;border-radius:6px}
+.att-row.roster-edit button{flex:0 0 auto;min-height:32px;padding:2px 8px;font-size:13px}
+.att-chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.att-chip{min-height:32px;padding:3px 12px;border-radius:999px;border:1px solid #c9d6cd;background:#fff;font-size:14px}.att-chip.active{background:#174e3b;color:#fff;border-color:#174e3b}
+.att-extra{font-size:14px;margin:10px 0 2px;color:#174e3b}
+
+.att-row .att-check{flex:0 0 auto;min-height:32px;height:32px;padding:0 10px;border:1px solid #174e3b;border-radius:8px;background:#fff;color:#174e3b;font-weight:800;font-size:13px}
+.att-row .att-check.on{background:#174e3b;color:#fff}
+.att-print{margin-left:auto;min-height:32px;padding:3px 12px;border-radius:8px;border:1px solid #174e3b;background:#fff;color:#174e3b;font-weight:800;font-size:14px}
+.print-sheet{display:none}
+@media print{
+ body *{visibility:hidden!important}
+ .print-sheet,.print-sheet *{visibility:visible!important}
+ .print-sheet{display:block!important;position:absolute;left:0;top:0;width:100%;font-size:11pt;color:#000}
+ .print-sheet h1{font-size:15pt;margin:0 0 4px}.print-sheet p{margin:0 0 6px;font-size:10pt}
+ .print-sheet table{width:100%;border-collapse:collapse}.print-sheet th,.print-sheet td{border:1px solid #000;padding:3px 5px;text-align:center;height:22px}
+ .print-sheet td:nth-child(2),.print-sheet td:nth-child(3){text-align:left}.print-sheet .sign{width:22%}
+ .print-sheet tr{page-break-inside:avoid}.print-sheet thead{display:table-header-group}
+ @page{size:A4;margin:12mm}
+}
