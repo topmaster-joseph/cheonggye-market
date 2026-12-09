@@ -33,3 +33,7 @@ test('officer can register an attendee on someone\'s behalf, without duplicates,
  assert.match(m,/officer_required/);assert.match(m,/already_registered/);assert.match(m,/stale_revision/);assert.match(m,/'role','proxy','approved',true/);assert.match(m,/cgma_admin_audit/);
  assert.match(m,/revoke all on function public\.cgma_assembly_2026_attendance_add\(jsonb\) from public,anon,authenticated/);
  const js=readFileSync(new URL('./programs/assembly/2026/assembly.js',import.meta.url),'utf8');assert.match(js,/cgma_assembly_2026_attendance_add/);assert.match(js,/data-add-name=/);});
+test('2026-12-09 agenda owner/host and attendance self/proxy; text[] append bug stays fixed',()=>{const m=readFileSync(new URL('./migrations/supabase/20261209_cgma_assembly_2026_agenda_owner_presence_mode.sql',import.meta.url),'utf8');
+ assert.match(m,/'owner',btrim\(coalesce\(item->>'owner',''\)\)/);assert.match(m,/'host',s\.draft->'host'/);assert.match(m,/presentMode/);assert.match(m,/v_mode not in \('self','proxy'\)/);
+ assert.doesNotMatch(m,/changed:=changed\|\|'/,'text[]||unknown literal fails at runtime');assert.match(m,/revoke all on function public\.cgma_assembly_2026_attendance_set\(jsonb\) from public,anon,authenticated/);
+ const js=readFileSync(new URL('./programs/assembly/2026/assembly.js',import.meta.url),'utf8');assert.match(js,/회의안건\/순서/);assert.match(js,/data-mode-person/);assert.match(js,/class="sign"/);});

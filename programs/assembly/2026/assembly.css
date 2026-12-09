@@ -104,18 +104,58 @@ table.roster tr.roster-edit input{width:100%;min-height:34px;padding:4px 6px;fon
 .att-row .att-check{flex:0 0 auto;min-height:32px;height:32px;padding:0 10px;border:1px solid #174e3b;border-radius:8px;background:#fff;color:#174e3b;font-weight:800;font-size:13px}
 .att-row .att-check.on{background:#174e3b;color:#fff}
 .att-print{margin-left:auto;min-height:32px;padding:3px 12px;border-radius:8px;border:1px solid #174e3b;background:#fff;color:#174e3b;font-weight:800;font-size:14px}
-.print-sheet{display:none}
+.att-sheet .po,.att-sheet .sign{display:none}
+/* 2026-12-09 회의안건/순서: 한 안건 = 표 한 줄(시간·제목·구분·세부내용·담당) */
+.agenda-host{margin:2px 0 6px;font-size:15px}.agenda-host b{color:#174e3b}
+.agenda-table{width:100%;border-collapse:collapse;font-size:14px}
+.agenda-table th,.agenda-table td{border-top:1px solid #e1e9e3;padding:6px 6px;text-align:left;vertical-align:middle}
+.agenda-table thead th{background:#eff5f0;font-size:12px;color:#405a4e;white-space:nowrap}
+.agenda-table .c-no{width:26px;text-align:center;color:#6b7a72;font-size:12px}
+.agenda-table.editing tbody{counter-reset:agr}.agenda-table.editing tbody tr{counter-increment:agr}.agenda-table.editing tbody .c-no::before{content:counter(agr)}
+.agenda-table .c-time,.agenda-table .c-kind,.agenda-table .c-owner{white-space:nowrap}
+.agenda-table .c-time{font-variant-numeric:tabular-nums;color:#526b60;font-size:13px}
+.agenda-table .c-detail{color:#4a5d54;font-size:13px}
+.agenda-table .c-kind select{min-height:30px;font-size:13px;border:1px solid #cfe0d4;border-radius:6px}
+.agenda-table .ce{display:inline-block;min-width:3em}
+/* 참석 명부: 화면도 인쇄 양식과 같은 표 */
+.att-wrap{overflow-x:auto}
+.att-table{width:100%;border-collapse:collapse;font-size:14px}
+.att-table th,.att-table td{border:1px solid #d5e1d8;padding:3px 5px;vertical-align:middle;white-space:nowrap}
+.att-table thead th{background:#eff5f0;font-size:12px;color:#405a4e;text-align:center}
+.att-table td.no{text-align:right;font-size:12px;color:#6b7a72;width:30px}
+.att-table .c-name b{font-weight:700}.att-table .c-name small{font-size:11px;color:#6b7a72}
+.att-table .tel{font-size:12px;color:#2f5d8a;text-decoration:none;margin-left:4px;font-variant-numeric:tabular-nums}
+.att-table .c-box{text-align:center;width:40px}.att-table .c-box input{width:20px;height:20px;margin:0;vertical-align:middle}
+.att-table select.att-set{min-height:30px;height:30px;padding:1px 20px 1px 6px;font-size:13px;width:auto;margin:0}
+.att-table .c-tools{white-space:nowrap;text-align:right;width:1%}.att-table .c-tools .att-edit{width:28px;height:28px;min-height:28px;padding:0;margin-right:4px}.att-table .c-tools .pick{width:20px;height:20px;vertical-align:middle}
+.att-table tr.is-none td{color:#6b7a72}.att-table tr.is-none .c-name b{font-weight:500}
+.att-table .att-none{font-size:11px;color:#8a5a00;background:#fff8e6;border:1px solid #f0d49a;border-radius:999px;padding:0 6px;margin-right:4px}
+.att-table .att-add{min-height:26px;height:26px;padding:0 8px;font-size:12px;border:1px solid #174e3b;border-radius:6px;background:#fff;color:#174e3b;font-weight:800}
+.att-table tr.att-extra th{background:#f6f9f6;text-align:left;font-size:13px;color:#174e3b}
+.att-table tr.roster-edit input{min-height:30px;padding:2px 6px;font-size:14px;width:100%;min-width:80px}
 @media print{
  body *{visibility:hidden!important}
- .print-sheet,.print-sheet *{visibility:visible!important}
- .print-sheet{display:block!important;position:absolute;left:0;top:0;width:100%;font-size:11pt;color:#000}
- .print-sheet h1{font-size:15pt;margin:0 0 4px}.print-sheet p{margin:0 0 6px;font-size:10pt}
- .print-sheet table{width:100%;border-collapse:collapse}.print-sheet th,.print-sheet td{border:1px solid #000;padding:3px 5px;text-align:center;height:22px}
- .print-sheet td:nth-child(2),.print-sheet td:nth-child(3){text-align:left}.print-sheet .sign{width:22%}
- .print-sheet tr{page-break-inside:avoid}.print-sheet thead{display:table-header-group}
+ #attSheet,#attSheet *{visibility:visible!important}
+ #attSheet{position:absolute;left:0;top:0;width:100%;font-size:10.5pt;color:#000}
+ #attSheet .np{display:none!important}
+ #attSheet .po{display:block!important}#attSheet tr.po{display:table-row!important}#attSheet span.po{display:inline!important}
+ #attSheet .sign{display:table-cell!important;width:20%}
+ #attSheet h1{font-size:15pt;margin:0 0 4px}#attSheet .sheet-title p,#attSheet .foot{margin:0 0 6px;font-size:9.5pt}
+ #attSheet .att-wrap{overflow:visible}
+ #attSheet table{width:100%;border-collapse:collapse}#attSheet th,#attSheet td{border:1px solid #000!important;padding:2px 4px;height:22px;background:#fff!important;color:#000!important}
+ #attSheet .tel{color:#000;font-size:9pt}
+ #attSheet tr{page-break-inside:avoid}#attSheet thead{display:table-header-group}
  @page{size:A4;margin:12mm}
+}
 }
 
 .att-row .att-add{flex:0 0 auto;min-height:30px;height:30px;padding:0 10px;border:1px solid #174e3b;border-radius:8px;background:#fff;color:#174e3b;font-weight:800;font-size:13px}
 .att-proxy{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0;padding:8px;border:1px dashed #9bb8a8;border-radius:10px}.att-proxy b{font-size:14px}.att-proxy input{flex:1 1 120px;min-width:0;min-height:34px;padding:3px 8px;font-size:14px}.att-proxy button{min-height:34px;padding:3px 12px}
 @media print{.att-proxy{display:none!important}}
+/* 좁은 화면: 안건은 한 행을 유지하고 표 안에서 옆으로 밀어 보기, 명부는 성명 칸을 고정해 옆으로 밀어도 누구인지 보이게 */
+.agenda-table{min-width:660px}.agenda-table .c-title{white-space:nowrap}.agenda-table .c-detail{min-width:200px}
+.agenda-table.editing{min-width:760px}
+.att-table .c-name{position:sticky;left:0;z-index:1;background:#fff}
+.att-table tr.is-none .c-name{background:#fff}
+@media (max-width:600px){.att-table{font-size:13px}.att-table .tel{font-size:11px}.att-table select.att-set{font-size:12px;padding-right:16px}}
+@media print{.att-table .c-name{position:static}}
