@@ -154,3 +154,41 @@ begin
 end $$;
 revoke all on function public.cgma_assembly_2026_attendance_set(jsonb) from public,anon,authenticated;
 grant execute on function public.cgma_assembly_2026_attendance_set(jsonb) to authenticated;
+
+-- 3) 중복 신청 합치기(2026-12-10 회장 요청): 같은 사람의 신청이 둘 이상(본인 신청 + 임원 대신 등록, 상호를 다르게 적은 신청)일 때
+--    keep 하나만 남기고 drop 을 지운다. 확정·출석·기념품·출석방식은 어느 쪽이든 있던 쪽을 이어받고, 신청 시각은 더 이른 쪽(신청순 연번 유지).
+--    store/name 을 주면 정회원 명단 표기로 맞춘다. 임원 전용, 감사 기록에는 바뀐 항목 이름만.
+create or replace function public.cgma_assembly_2026_attendance_merge(p jsonb)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare c jsonb:=public.cgma_assembly_2026_context(); is_chair boolean:=coalesce((c->>'chair')::boolean,false);
+ s public.cgma_assembly_2026%rowtype; k text; d text; rk jsonb; rd jsonb; v_store text; v_name text; v_at text;
+begin
+ if c->>'role' is distinct from 'officer' or c->>'person' is null then raise exception 'officer_required'; end if;
+ if p is null or jsonb_typeof(p)<>'object' or octet_length(p::text)>2000 then raise exception 'invalid_payload'; end if;
+ k:=p->>'keep'; d:=p->>'drop';
+ if k is null or d is null or k=d then raise exception 'invalid_payload'; end if;
+ v_store:=case when p ? 'store' then btrim(coalesce(p->>'store','')) end;
+ v_name:=case when p ? 'name' then btrim(coalesce(p->>'name','')) end;
+ if (v_store is not null and (char_length(v_store)>60 or v_store ~ '[<>]')) or (v_name is not null and (char_length(v_name) not between 1 and 40 or v_name ~ '[<>]')) then raise exception 'invalid_payload'; end if;
+ select * into strict s from public.cgma_assembly_2026 where id=1 for update;
+ if p->'revision' is distinct from to_jsonb(s.revision) then raise exception 'stale_revision'; end if;
+ rk:=s.attendance->k; rd:=s.attendance->d;
+ if s.published is null or rk is null or rd is null or rk->>'choice'<>'참석' or rd->>'choice'<>'참석'
+    or rk->'revision' is distinct from s.published->'revision' or rd->'revision' is distinct from s.published->'revision' then raise exception 'attendance_unavailable'; end if;
+ v_at:=case when rk->>'at' is null then rd->>'at' when rd->>'at' is null then rk->>'at' else least(rk->>'at',rd->>'at') end;
+ rk:=rk||jsonb_build_object('approved',coalesce((rk->>'approved')::boolean,false) or coalesce((rd->>'approved')::boolean,false),
+   'present',coalesce((rk->>'present')::boolean,false) or coalesce((rd->>'present')::boolean,false),
+   'paid',coalesce((rk->>'paid')::boolean,false) or coalesce((rd->>'paid')::boolean,false));
+ if rk->>'presentMode' is null and rd->>'presentMode' is not null then rk:=rk||jsonb_build_object('presentMode',rd->>'presentMode'); end if;
+ if rk->>'paidGift' is null and rd->>'paidGift' is not null then rk:=rk||jsonb_build_object('paidGift',rd->>'paidGift'); end if;
+ if v_at is not null then rk:=rk||jsonb_build_object('at',v_at); end if;
+ if v_store is not null then rk:=rk||jsonb_build_object('store',v_store); end if;
+ if v_name is not null then rk:=rk||jsonb_build_object('name',v_name); end if;
+ s.attendance:=jsonb_set(s.attendance-d,array[k],rk,false);
+ update public.cgma_assembly_2026 set revision=s.revision+1,attendance=s.attendance where id=1;
+ insert into public.cgma_admin_audit(actor,actor_kind,subject,subject_id,action,changes)
+ values (auth.uid(),'site_admin','cgma_assembly_2026','1','attendance_merge',jsonb_build_object('revision',s.revision+1,'merged',1,'renamed',v_name is not null,'chair',is_chair));
+ return public.cgma_assembly_2026_read();
+end $$;
+revoke all on function public.cgma_assembly_2026_attendance_merge(jsonb) from public,anon,authenticated;
+grant execute on function public.cgma_assembly_2026_attendance_merge(jsonb) to authenticated;

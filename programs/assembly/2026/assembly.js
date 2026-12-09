@@ -211,39 +211,49 @@ async function setOne(person,fields,ok){if(busy)return false;busy=true;document.
  catch(e){busy=false;render();$('message').textContent=attMsg(String(e?.message||''));return false;}}
 // 본인/위임 체크: 체크하면 그 방식으로 출석, 같은 칸을 풀면 출석 취소(신청 확정으로).
 function setPresence(person,mode,on){const a=s.attendance?.[person];if(!a)return;const cur=modeOf(a),who=(a.store?a.store+' · ':'')+(a.name||'');
- if(on)return a.present?setOne(person,{mode},who+' '+(mode==='proxy'?'위임':'본인')+' 출석으로 바꿨습니다.'):setOne(person,{status:'present',mode},who+' '+(mode==='proxy'?'위임':'본인')+' 출석을 체크했습니다.');
+ if(on)return a.present?setOne(person,{mode},who+' '+(mode==='proxy'?'대리':'본인')+' 출석으로 바꿨습니다.'):setOne(person,{status:'present',mode},who+' '+(mode==='proxy'?'대리':'본인')+' 출석을 체크했습니다.');
  if(cur===mode)return setOne(person,{status:'confirmed'},who+' 출석을 취소했습니다.');}
 const findAttendance=(store,name)=>Object.entries(s.attendance||{}).find(([,a])=>a.choice==='참석'&&a.revision===s.published?.revision&&normKey(a.store)===normKey(store)&&normKey(a.name)===normKey(name))?.[0];
-function attendanceSheet(members,extra){const p=s.published||{};const tel=v=>v?' <a class="tel" href="tel:'+E(String(v).replace(/[^0-9+]/g,''))+'">'+E(v)+'</a>':'';
+function attendanceSheet(members,extra){const keyName=x=>x.r.name||x.a.name||'',keyStore=x=>x.r.store||x.a.store||'';
+ // 중복 표시: 같은 사람의 다른 신청 건(신청 상호·역할) + 「합치기」(첫 신청을 남기고 상호·이름은 정회원 명단 기준으로).
+ const dupHtml=(hit,dups,m)=>dups.length?' <span class="dup np" title="'+E(dups.map(d=>(keyStore(d)||'상호 없음')+' · '+(keyName(d)||'이름 없음')).join(' / '))+'">중복 '+dups.length+'</span><button type="button" class="att-merge np" data-merge-keep="'+E(hit.person)+'" data-merge-drop="'+E(dups.map(d=>d.person).join(','))+'"'+(m?' data-merge-store="'+E(m.store)+'" data-merge-name="'+E(m.name)+'"':'')+'>합치기</button>':'';
+ const storeNote=(hit,m)=>m&&normKey(keyStore(hit))!==normKey(m.store)&&keyStore(hit)?' <small class="np" title="신청할 때 적은 상호">신청: '+E(keyStore(hit))+'</small>':'';const p=s.published||{};const tel=v=>v?' <a class="tel" href="tel:'+E(String(v).replace(/[^0-9+]/g,''))+'">'+E(v)+'</a>':'';
  const opts=cur=>ATT_STATES.map(([k,l])=>'<option value="'+k+'"'+(k===cur?' selected':'')+'>'+l+'</option>').join('');
  const roleLabel=a=>a.role==='guest'?'관계자':a.role==='proxy'?'대신 등록':a.role==='public'?'비로그인':a.role==='officer'?'임원':'정회원';
  const box=(attrs,checked,label,dis)=>'<input type="checkbox" '+attrs+(checked?' checked':'')+(dis?' disabled':'')+' aria-label="'+E(label)+'">';
- const reg=(hit,no,phone,sub)=>{const {person,a,r}=hit;const st=attState(a),md=modeOf(a),store=r.store||a.store||'',name=r.name||a.name||person.slice(0,8);
+ const reg=(hit,no,phone,sub,more,m)=>{const {person,a,r}=hit;const st=attState(a),md=modeOf(a),store=m?m.store:(r.store||a.store||''),name=m?m.name:(r.name||a.name||'이름 미입력');
   if(rosterEditing===person)return '<tr class="roster-edit" data-roster-person="'+E(person)+'"><td class="no">'+E(no)+'</td><td><input name="store" maxlength="60" value="'+E(store)+'" placeholder="상호" aria-label="상호"></td><td><input name="name" maxlength="40" value="'+E(r.name||a.name||'')+'" placeholder="이름" aria-label="이름"></td><td colspan="4"><button type="button" class="primary" data-roster-save>저장</button> <button type="button" data-roster-cancel>취소</button></td><td class="sign"></td><td class="np"></td></tr>';
-  return '<tr data-state="'+st+'"><td class="no">'+E(no)+'</td><td class="c-store">'+(store?E(store):'<span class="muted">미입력</span>')+'</td><td class="c-name"><b>'+E(name)+'</b>'+tel(phone)+(sub?' <small>'+E(sub)+'</small>':'')+'</td>'
+  return '<tr data-state="'+st+'"><td class="no">'+E(no)+'</td><td class="c-store">'+(store?E(store):'<span class="muted">미입력</span>')+'</td><td class="c-name"><b>'+E(name)+'</b>'+tel(phone)+'</td>'
    +'<td class="c-box">'+box('data-mode-person="'+E(person)+'" data-mode="self"',md==='self',name+' 본인 출석')+'</td>'
-   +'<td class="c-box">'+box('data-mode-person="'+E(person)+'" data-mode="proxy"',md==='proxy',name+' 위임 출석')+'</td>'
+   +'<td class="c-box">'+box('data-mode-person="'+E(person)+'" data-mode="proxy"',md==='proxy',name+' 대리 출석')+'</td>'
    +'<td class="c-box">'+box('data-gift-person="'+E(person)+'"',a.paid,name+' 기념품 전달')+'</td>'
    +'<td class="c-apply"><span class="po">'+(a.approved?'신청':'대기')+'</span><select class="att-set np st-'+st+'" data-set-person="'+E(person)+'" aria-label="'+E(name)+' 상태">'+opts(st)+'</select></td>'
    +'<td class="sign"></td>'
-   +'<td class="c-tools np"><button type="button" class="att-edit" data-roster-edit="'+E(person)+'" title="상호·이름 수정" aria-label="상호·이름 수정">✎</button>'+box('class="pick" data-pick="'+E(person)+'"',false,name+' 선택')+'</td></tr>';};
+   +'<td class="c-tools np">'+(sub?'<small class="role">'+E(sub)+'</small> ':'')+(more||'')+'<button type="button" class="att-edit" data-roster-edit="'+E(person)+'" title="상호·이름 수정" aria-label="상호·이름 수정">✎</button>'+box('class="pick" data-pick="'+E(person)+'"',false,name+' 선택')+'</td></tr>';};
  const none=x=>'<tr class="is-none"><td class="no">'+E(x.m.no)+'</td><td class="c-store">'+E(x.m.store)+'</td><td class="c-name"><b>'+E(x.m.name)+'</b>'+tel(x.m.phone)+'</td>'
    +'<td class="c-box">'+box('data-walkin-store="'+E(x.m.store)+'" data-walkin-name="'+E(x.m.name)+'" data-mode="self"',false,x.m.name+' 본인 출석')+'</td>'
-   +'<td class="c-box">'+box('data-walkin-store="'+E(x.m.store)+'" data-walkin-name="'+E(x.m.name)+'" data-mode="proxy"',false,x.m.name+' 위임 출석')+'</td>'
+   +'<td class="c-box">'+box('data-walkin-store="'+E(x.m.store)+'" data-walkin-name="'+E(x.m.name)+'" data-mode="proxy"',false,x.m.name+' 대리 출석')+'</td>'
    +'<td class="c-box">'+box('',false,x.m.name+' 기념품',true)+'</td>'
    +'<td class="c-apply"><span class="att-none np">미신청</span><button type="button" class="att-add np" data-add-store="'+E(x.m.store)+'" data-add-name="'+E(x.m.name)+'" title="참석 등록">등록</button></td>'
    +'<td class="sign"></td><td class="np"></td></tr>';
- const rows=members.map(x=>x.hit?(attFilter==='no'?'':reg(x.hit,x.m.no,x.m.phone,x.hit.a.role&&x.hit.a.role!=='member'?roleLabel(x.hit.a):'')):(attFilter==='yes'?'':none(x))).join('')
-  +(extra.length&&attFilter!=='no'?'<tr class="att-extra"><th colspan="9" scope="rowgroup">정회원 명단 밖 신청 '+extra.length+'명</th></tr>'+extra.sort((x,y)=>(x.r.no||999)-(y.r.no||999)).map(x=>reg(x,'신'+(x.r.no||''),'',roleLabel(x.a))).join(''):'')
+ const dupOnly=attFilter==='dup';const rows=members.filter(x=>!dupOnly||x.dups.length).map(x=>x.hit?(attFilter==='no'?'':reg(x.hit,x.m.no,x.m.phone,x.hit.a.role&&x.hit.a.role!=='member'?roleLabel(x.hit.a):'',dupHtml(x.hit,x.dups,x.m)+storeNote(x.hit,x.m),x.m)):(attFilter==='yes'?'':none(x))).join('')
+  +(extra.length&&attFilter!=='no'&&(!dupOnly||extra.some(g=>g.dups.length))?'<tr class="att-extra"><th colspan="9" scope="rowgroup">정회원 명단 밖 신청 '+extra.length+'명</th></tr>'+extra.filter(g=>!dupOnly||g.dups.length).map((g,i)=>reg(g.hit,'밖'+(i+1),'',roleLabel(g.hit.a),dupHtml(g.hit,g.dups,null))).join(''):'')
   +Array.from({length:8},()=>'<tr class="po blank"><td></td><td></td><td></td><td>☐</td><td>☐</td><td>☐</td><td>현장</td><td class="sign"></td><td class="np"></td></tr>').join('');
  return '<section id="attSheet" class="att-sheet"><div class="po sheet-title"><h1>'+E(p.title||'청계면상인회 정기총회')+' 참석자 명부</h1><p>'+E(DAY)+' 15:00~16:00 · '+venueText(p)+' · 정회원 '+members.length+'명 · 참석 신청 '+(members.filter(x=>x.hit).length+extra.length)+'명 · 출력 '+E(new Date().toLocaleString('ko-KR'))+'</p></div>'
-  +'<div class="table-wrap att-wrap"><table class="att-table"><thead><tr><th class="no" scope="col">연번</th><th scope="col">상호</th><th scope="col">성명 · 연락처</th><th class="c-box" scope="col">본인</th><th class="c-box" scope="col">위임</th><th class="c-box" scope="col">기념품</th><th scope="col">신청</th><th class="sign" scope="col">서명</th><th class="np" scope="col">관리</th></tr></thead><tbody>'
-  +rows+'</tbody></table></div><p class="po foot">출석: 본인 참석 ☑본인 / 대리인 참석 ☑위임 · 기념품: '+E(GIFT)+'</p></section>';}
+  +'<div class="table-wrap att-wrap"><table class="att-table"><thead><tr><th class="no" scope="col">연번</th><th scope="col">상호</th><th scope="col">성명 · 연락처</th><th class="c-box" scope="col">본인</th><th class="c-box" scope="col">대리</th><th class="c-box" scope="col">기념품</th><th scope="col">신청</th><th class="sign" scope="col">서명</th><th class="np" scope="col">관리</th></tr></thead><tbody>'
+  +rows+'</tbody></table></div><p class="po foot">출석: 본인 참석 ☑본인 / 대리인(위임) 참석 ☑대리 · 기념품: '+E(GIFT)+'</p></section>';}
+// 중복 신청 합치기: 첫 신청(keep)을 남기고 나머지(drop)를 지운다. 출석·기념품·확정은 어느 쪽이든 있던 쪽을 이어받는다(서버 cgma_assembly_2026_attendance_merge).
+async function mergeAttendance(keep,drops,store,name){if(busy||!drops.length)return;const who=(store?store+' · ':'')+(name||'');
+ if(!confirm((who||'이 신청자')+'의 중복 신청 '+drops.length+'건을 합칠까요? 먼저 들어온 신청 하나만 남습니다.'))return;
+ for(const drop of drops){const ok=await setOneRpc('cgma_assembly_2026_attendance_merge',{keep,drop,...(name?{store:store||'',name}:{})});if(!ok)return;}
+ $('message').textContent=who+' 중복 신청을 하나로 합쳤습니다.';}
+async function setOneRpc(fn,fields){if(busy)return false;busy=true;try{const next=await P.rpc(fn,{p:{...fields,revision:s.revision}},{auth:true});if(!next?.role)throw Error('invalid_response');s=next;busy=false;render();return true;}
+ catch(e){busy=false;render();$('message').textContent=attMsg(String(e?.message||''));return false;}}
 // 임원이 정회원·당일 방문자를 대신 참석 등록(즉시 '신청 확정'). 같은 상호·이름 중복은 서버가 막는다.
 // presence(본인/위임)를 함께 주면 등록 직후 그 방식으로 출석까지 체크(총회 당일 현장 도착자).
 async function addAttendance(store,name,presence){if(busy)return;busy=true;$('message').textContent=(store?store+' · ':'')+name+' 참석 등록 중…';
  try{const next=await P.rpc('cgma_assembly_2026_attendance_add',{p:{store,name,revision:s.revision}},{auth:true});if(!next?.role)throw Error('invalid_response');s=next;busy=false;
-  if(presence){const person=findAttendance(store,name);if(person){await setOne(person,{status:'present',mode:presence},(store?store+' · ':'')+name+' 님을 등록하고 '+(presence==='proxy'?'위임':'본인')+' 출석을 체크했습니다.');return;}}
+  if(presence){const person=findAttendance(store,name);if(person){await setOne(person,{status:'present',mode:presence},(store?store+' · ':'')+name+' 님을 등록하고 '+(presence==='proxy'?'대리':'본인')+' 출석을 체크했습니다.');return;}}
   render();$('message').textContent=(store?store+' · ':'')+name+' 님을 참석으로 등록했습니다.';}
  catch(e){busy=false;render();$('message').textContent=attMsg(String(e?.message||''));}}
 function attendance(){const rev=s.published?.revision;if(rev==null)return '<h2>참석관리</h2><p>공개 후 참가 신청이 시작됩니다.</p>';
@@ -253,22 +263,27 @@ function attendance(){const rev=s.published?.revision;if(rev==null)return '<h2>�
  const present=yes.filter(([,a])=>a.present).length,proxy=yes.filter(([,a])=>modeOf(a)==='proxy').length,paid=yes.filter(([,a])=>a.paid).length,pending=yes.filter(([,a])=>!a.approved).length;
  const opts=cur=>ATT_STATES.map(([k,l])=>'<option value="'+k+'"'+(k===cur?' selected':'')+'>'+l+'</option>').join('');
  const rosterOf=person=>(s.roster||[]).find(x=>x.person===person)||{};
- // 정회원 명단과 참석 신청 맞추기: 상호+이름이 같으면 같은 사람, 상호가 비어 있으면 이름이 하나뿐일 때만.
- const att=yes.map(([person,a])=>({person,a,r:rosterOf(person)}));const used=new Set();
- const members=(memberList||[]).map(m=>{const k=normKey(m.store)+'|'+normKey(m.name);
-  let hit=att.find(x=>!used.has(x.person)&&normKey(x.r.store||x.a.store)+'|'+normKey(x.r.name||x.a.name)===k);
-  if(!hit){const byName=att.filter(x=>!used.has(x.person)&&!normKey(x.r.store||x.a.store)&&normKey(x.r.name||x.a.name)===normKey(m.name));if(byName.length===1)hit=byName[0];}
-  if(hit)used.add(hit.person);return {m,hit};});
- const extra=att.filter(x=>!used.has(x.person));
- const signed=members.filter(x=>x.hit).length+extra.length,unsigned=members.filter(x=>!x.hit).length;
- const chips=[['all','전체',members.length+extra.length],['yes','신청',signed],['no','미신청',unsigned]].map(([k,l,n])=>'<button type="button" class="att-chip'+(attFilter===k?' active':'')+'" data-att-filter="'+k+'">'+l+' <b>'+n+'</b></button>').join('');
- return '<h2>참석관리 <small class="muted">정회원 명단 기준</small></h2><div class="counts"><span>정회원<b>'+(memberList?memberList.length:'…')+'</b></span><span>참석 신청<b>'+yes.length+'</b></span><span>확인 대기<b>'+pending+'</b></span><span>불참<b>'+no.size+'</b></span><span>출석<b>'+present+'</b></span><span>위임<b>'+proxy+'</b></span><span>기념품<b>'+paid+'</b></span></div>'
+ const att=yes.map(([person,a])=>({person,a,r:rosterOf(person)}));
+ // 2026-12-09 중복 정리: 정회원 한 명에 신청이 여러 건이면(본인 신청 + 임원 대신 등록, 상호를 다르게 적은 신청) 한 줄로 묶고 「합치기」로 정리.
+ // 맞추는 순서: ① 상호+이름 일치 ② 이름이 정회원 명단에 한 명뿐이면 상호가 달라도 같은 사람(신청 상호는 작게 표시).
+ const nm=x=>normKey(x.r.name||x.a.name),sk=x=>normKey(x.r.store||x.a.store);const nameCount=new Map();(memberList||[]).forEach(m=>nameCount.set(normKey(m.name),(nameCount.get(normKey(m.name))||0)+1));
+ const byNo=new Map();const memberOf=x=>{if(!nm(x))return null;const exact=(memberList||[]).find(m=>normKey(m.name)===nm(x)&&normKey(m.store)===sk(x));if(exact)return exact;if(nameCount.get(nm(x))===1)return (memberList||[]).find(m=>normKey(m.name)===nm(x));return null;};
+ const extra=[];att.forEach(x=>{const m=memberOf(x);if(m){if(!byNo.has(m))byNo.set(m,[]);byNo.get(m).push(x);}else extra.push(x);});
+ const atOf=x=>x.a.at||x.r.at||'9999';
+ const members=(memberList||[]).map(m=>{const hits=(byNo.get(m)||[]).sort((x,y)=>atOf(x)<atOf(y)?-1:1);return {m,hit:hits[0]||null,dups:hits.slice(1)};});
+ // 명단 밖 신청끼리도 같은 이름이면 묶는다(이름 없는 신청은 그대로).
+ const extraGroups=[];extra.sort((x,y)=>atOf(x)<atOf(y)?-1:1).forEach(x=>{const g=nm(x)&&extraGroups.find(g=>nm(g.hit)===nm(x)&&(!sk(g.hit)||!sk(x)||sk(g.hit)===sk(x)));if(g)g.dups.push(x);else extraGroups.push({hit:x,dups:[]});});
+ const dupCount=members.reduce((n,x)=>n+x.dups.length,0)+extraGroups.reduce((n,g)=>n+g.dups.length,0);
+ const signed=members.filter(x=>x.hit).length+extraGroups.length,unsigned=members.filter(x=>!x.hit).length;
+ if(attFilter==='dup'&&!dupCount)attFilter='all';
+ const chips=[['all','전체',members.length+extraGroups.length],['yes','신청',signed],['no','미신청',unsigned]].concat(dupCount?[['dup','중복',dupCount]]:[]).map(([k,l,n])=>'<button type="button" class="att-chip'+(attFilter===k?' active':'')+'" data-att-filter="'+k+'">'+l+' <b>'+n+'</b></button>').join('');
+ return '<h2>참석관리 <small class="muted">정회원 명단 기준</small></h2><div class="counts"><span>정회원<b>'+(memberList?memberList.length:'…')+'</b></span><span>참석 신청<b>'+signed+'</b>'+(dupCount?'<small class="dup-note">중복 '+dupCount+'건</small>':'')+'</span><span>확인 대기<b>'+pending+'</b></span><span>불참<b>'+no.size+'</b></span><span>출석<b>'+present+'</b></span><span>대리<b>'+proxy+'</b></span><span>기념품<b>'+paid+'</b></span></div>'
   +'<div class="att-chips">'+chips+'<button type="button" class="att-print" id="attPrint">🖨 현장 명부 인쇄</button></div>'
   +(yes.length?'<div class="bulk"><span>선택한 사람을</span><select id="bulkAction" aria-label="일괄 변경할 상태">'+opts('confirmed')+'</select><button type="button" id="bulkApply" class="primary">(으)로 일괄 변경</button><small id="pickCount">0명 선택</small><label class="bulk-all">전체 선택 <input type="checkbox" id="pickAll"></label></div>':'')
   +(memberList===null?'<p class="hint">정회원 명단을 불러오는 중입니다…</p>':memberListError?'<p class="notice">정회원 명단을 불러오지 못했습니다('+E(memberListError)+'). 참석 신청자만 표시합니다.</p>':'')
-  +attendanceSheet(members,extra)
+  +attendanceSheet(members,extraGroups)
   +'<form class="att-proxy" id="attProxy"><b>명단 밖 대신 등록</b><input name="store" maxlength="60" placeholder="상호" aria-label="상호"><input name="name" maxlength="30" placeholder="이름(필수)" aria-label="이름" required><button type="submit" class="primary">등록</button></form>'
-  +'<p class="hint">본인·위임 칸을 체크하면 그 방식으로 출석, 다시 풀면 출석 취소 · 미신청 회원도 체크하면 등록과 출석을 한 번에 · 출석·기념품은 총회 당일부터 저장 · 서명 칸은 인쇄할 때만 나옵니다 · ✎ 상호·이름 수정 · 연락처는 상인회 명단(웹관리 탭) 기준.</p>';
+  +'<p class="hint">본인·대리 칸을 체크하면 그 방식으로 출석, 다시 풀면 출석 취소 · 미신청 회원도 체크하면 등록과 출석을 한 번에 · 출석·기념품은 총회 당일부터 저장 · 서명 칸은 인쇄할 때만 나옵니다 · ✎ 상호·이름 수정 · 연락처는 상인회 명단(웹관리 탭) 기준.</p>';
 }
 function publishTab(){const p=s.published;
  return '<h2>공개관리</h2><p>공개와 공개 취소는 <strong>회장(최고관리자) 승인</strong>으로 진행합니다. 다른 임원의 추가 승인은 필요하지 않습니다.</p>'
@@ -372,6 +387,7 @@ function render(){
  if($('attProxy'))$('attProxy').onsubmit=e=>{e.preventDefault();const f=e.target;const name=f.name.value.trim();if(!name)return;addAttendance(f.store.value.trim(),name);};
  document.querySelectorAll('[data-mode-person]').forEach(c=>c.onchange=()=>setPresence(c.dataset.modePerson,c.dataset.mode,c.checked));
  document.querySelectorAll('[data-gift-person]').forEach(c=>c.onchange=()=>{const a=s.attendance?.[c.dataset.giftPerson];setOne(c.dataset.giftPerson,{status:c.checked?'gift':'present'},((a?.name)||'')+(c.checked?' 기념품 전달을 체크했습니다.':' 기념품 전달을 취소했습니다.'));});
+ document.querySelectorAll('[data-merge-keep]').forEach(b=>b.onclick=()=>mergeAttendance(b.dataset.mergeKeep,b.dataset.mergeDrop.split(',').filter(Boolean),b.dataset.mergeStore,b.dataset.mergeName));
  document.querySelectorAll('[data-walkin-name]').forEach(c=>c.onchange=()=>{if(c.checked)addAttendance(c.dataset.walkinStore||'',c.dataset.walkinName,c.dataset.mode);});
  if($('attPrint'))$('attPrint').onclick=()=>window.print();
  document.querySelectorAll('[data-att-filter]').forEach(b=>b.onclick=()=>{attFilter=b.dataset.attFilter;render();});

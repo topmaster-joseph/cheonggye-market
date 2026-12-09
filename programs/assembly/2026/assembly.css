@@ -159,3 +159,7 @@ table.roster tr.roster-edit input{width:100%;min-height:34px;padding:4px 6px;fon
 .att-table tr.is-none .c-name{background:#fff}
 @media (max-width:600px){.att-table{font-size:13px}.att-table .tel{font-size:11px}.att-table select.att-set{font-size:12px;padding-right:16px}}
 @media print{.att-table .c-name{position:static}}
+.att-table .dup{font-size:11px;font-weight:800;color:#a4282a;background:#fdecec;border:1px solid #f1b8b8;border-radius:999px;padding:0 6px;margin-right:2px}
+.att-table .c-tools small{font-size:11px;color:#6b7a72;margin-right:4px}
+.att-table .att-merge{min-height:24px;height:24px;padding:0 8px;font-size:12px;border:1px solid #a4282a;border-radius:6px;background:#fff;color:#a4282a;font-weight:800;margin-right:6px}
+.counts .dup-note{display:block;font-size:11px;color:#a4282a;font-weight:800}

@@ -29,12 +29,31 @@ do $$ declare r jsonb; k text; p jsonb; begin r:=public.cgma_assembly_2026_read(
  begin perform public.cgma_assembly_2026_attendance_set(jsonb_build_object('person',k,'mode','self','revision',r->'revision'));raise exception 'UNEXPECTED_SUCCESS';exception when others then if sqlerrm<>'invalid_payload' then raise;end if;end;
  begin perform public.cgma_assembly_2026_attendance_set(jsonb_build_object('person',k,'status','present','mode','boss','revision',r->'revision'));raise exception 'UNEXPECTED_SUCCESS';exception when others then if sqlerrm<>'invalid_payload' then raise;end if;end;
  r:=public.cgma_assembly_2026_attendance_set(jsonb_build_object('person',k,'store','청계상회','revision',r->'revision'));
+ -- 3) 중복 합치기: 같은 사람을 대신 등록으로 한 번 더 넣고 합친다 → 한 건만 남고 이른 신청 시각·정회원 표기 유지
+ r:=public.cgma_assembly_2026_attendance_add(jsonb_build_object('store','청계상회 본점','name',r->'roster'->0->>'name','revision',r->'revision'));
+end $$;
+reset role;
+do $$ declare k text; d text; n0 int; begin
+ select key into k from jsonb_each((select attendance from public.cgma_assembly_2026 where id=1)) where value->>'store'='청계상회';
+ select key into d from jsonb_each((select attendance from public.cgma_assembly_2026 where id=1)) where value->>'store'='청계상회 본점';
+ select count(*) into n0 from jsonb_each((select attendance from public.cgma_assembly_2026 where id=1));
+ perform set_config('cgma.k',k,false); perform set_config('cgma.d',d,false); perform set_config('cgma.n0',n0::text,false);
+ update public.cgma_assembly_2026 set attendance=jsonb_set(attendance,array[d],attendance->d||'{"present":true,"presentMode":"proxy"}') where id=1;
+end $$;
+set role authenticated;
+do $$ declare r jsonb:=public.cgma_assembly_2026_read(); a jsonb; begin
+ begin perform public.cgma_assembly_2026_attendance_merge(jsonb_build_object('keep',current_setting('cgma.k'),'drop',current_setting('cgma.k'),'revision',r->'revision'));raise exception 'UNEXPECTED_SUCCESS';exception when others then if sqlerrm<>'invalid_payload' then raise;end if;end;
+ r:=public.cgma_assembly_2026_attendance_merge(jsonb_build_object('keep',current_setting('cgma.k'),'drop',current_setting('cgma.d'),'store','청계상회','name','회원갑','revision',r->'revision'));
+ a:=r->'attendance'->current_setting('cgma.k');
+ if r->'attendance' ? current_setting('cgma.d') then raise exception 'drop removed';end if;
+ if (select count(*) from jsonb_each(r->'attendance'))<>current_setting('cgma.n0')::int-1 then raise exception 'count';end if;
+ if a->>'name'<>'회원갑' or a->>'present'<>'true' or a->>'presentMode'<>'proxy' then raise exception 'merged %',a;end if;
 end $$;
 reset role;
 do $$ declare a jsonb; begin
  select attendance->(select key from jsonb_each(attendance) where value->>'store'='청계상회' limit 1) into a from public.cgma_assembly_2026 where id=1;
- if a is null or a ? 'presentMode' or (a->>'present')::boolean then raise exception 'attendance record %',a;end if;
- if (select count(*) from public.cgma_admin_audit where action='attendance_set')<>4 then raise exception 'audit count';end if;
+ if a is null then raise exception 'attendance record';end if;
+ if (select count(*) from public.cgma_admin_audit where action='attendance_set')<>4 or (select count(*) from public.cgma_admin_audit where action='attendance_merge')<>1 then raise exception 'audit count';end if;
  if exists(select 1 from public.cgma_admin_audit where action='attendance_set' and changes::text like '%청계상회%') then raise exception 'audit pii';end if;
 end $$;
 select 'CGMA_ASSEMBLY_ATTENDANCE_DB_TEST_PASS';
