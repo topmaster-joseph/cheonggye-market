@@ -76,7 +76,14 @@ table.budget.editing tbody td:nth-of-type(2),table.budget.editing tbody td:nth-o
 .att-row select.att-set{display:inline-block;width:auto;min-width:118px;min-height:38px;padding:5px 8px;font-size:14px;font-weight:700}
 .att-row select.st-pending{background:#fff8e6;border-color:#e0b85a;color:#744c0d}.att-row select.st-confirmed{background:#eef7f2}.att-row select.st-present,.att-row select.st-gift{background:#174e3b;color:#fff}
 input.pick,#pickAll{width:22px;height:22px;flex:0 0 auto;margin:0;accent-color:#174e3b}
-@media(max-width:480px){.att-row{flex-wrap:wrap}.att-row .who{flex-basis:calc(100% - 40px)}.att-row select.att-set{margin-left:auto}}
+/* 2026-12-09 회장 요청: 참석자 한 줄에 이름·상태·체크, 여백·줄간격 최소 */
+.att-row{flex-wrap:nowrap!important;gap:6px;min-height:0;padding:3px 0}
+.att-row .who{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px;line-height:1.3}
+.att-row .who small{font-size:12px}
+.att-row select.att-set{flex:0 0 auto;width:auto;min-width:0;min-height:32px;height:32px;padding:2px 22px 2px 8px;font-size:13px;line-height:1.2;margin:0}
+.att-row input.pick{width:20px;height:20px}
+.bulk{gap:6px;padding:4px 0}.bulk select{min-height:34px;height:34px;padding:2px 22px 2px 8px;font-size:14px;margin:0}.bulk button{min-height:34px;padding:4px 10px;font-size:14px}.bulk span,.bulk small{font-size:13px}
+.bulk .bulk-all{font-size:14px}
 /* 결산 통장현황·통장사본 */
 .bank-proofs{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin:8px 0}.bank-proofs figure{margin:0;border:1px solid #dbe5dc;border-radius:10px;overflow:hidden;background:#fff}.bank-proofs img{display:block;width:100%;max-height:360px;object-fit:contain;background:#f4f7f5}.bank-proofs figcaption{padding:6px 8px;font-size:13px;color:#526b60}
 
