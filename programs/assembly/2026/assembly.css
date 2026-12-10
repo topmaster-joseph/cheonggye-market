@@ -193,3 +193,7 @@ table.roster tr.roster-edit input{width:100%;min-height:34px;padding:4px 6px;fon
 .att-table tr.member-edit td:nth-child(3) input+input{margin-left:2%}
 .att-table tr.member-edit button{min-height:26px;height:26px;padding:0 10px;font-size:12px;border-radius:6px}
 @media print{.att-table tr.member-edit{display:none}}
+.att-table .nophone{font-size:10.5px;color:#a4282a;margin-left:3px}
+.att-table .att-sync{min-height:22px;height:22px;padding:0 6px;font-size:11px;border:1px solid #2f5d8a;border-radius:6px;background:#fff;color:#2f5d8a;font-weight:800;margin-right:4px}
+.att-source{margin:0 0 4px;font-size:12px;color:#526b60}.att-source a{color:#174e3b;font-weight:700}
+@media print{.att-table .nophone{color:#000}}

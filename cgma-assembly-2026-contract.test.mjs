@@ -45,4 +45,7 @@ test('2026-12-10 same-person candidates: similar store or same representative, o
  const normKey=v=>String(v||'').replace(/\s+/g,'').toLowerCase();const src=js.match(/const storeLike=[^\n]+/)[0];const storeLike=new Function('normKey',src+';return storeLike;')(normKey);
  assert.equal(storeLike('토굽사','토스트굽는사람들'),true);assert.equal(storeLike('세븐도림','세븐일레븐무안도림점'),true);assert.equal(storeLike('세븐','세븐도림'),false,'2-letter names never fuzzy-match');assert.equal(storeLike('카페인','빽다방'),false);});
 test('2026-12-10 member info (store/name/phone) editable from any roster row, saved to the member sheet API',()=>{const js=readFileSync(new URL('./programs/assembly/2026/assembly.js',import.meta.url),'utf8');
- assert.match(js,/data-member-edit/);assert.match(js,/tr\[data-member-row\] td\.c-store/);assert.match(js,/fetch\(MEMBERS_URL\+'\/'\+no,\{method:'PUT'/);assert.match(js,/name="phone"/);});
+ assert.match(js,/data-member-edit/);assert.match(js,/tr\[data-member-row\] td\.c-store/);assert.match(js,/fetch\(MEMBERS_URL\+'\/'\+m\.no,\{method:'PUT'/);assert.match(js,/name="phone"/);});
+test('2026-12-10 member sheet links, sync applicant store/name to member sheet, missing-phone filter',()=>{const js=readFileSync(new URL('./programs/assembly/2026/assembly.js',import.meta.url),'utf8');
+ assert.match(js,/docs\.google\.com\/spreadsheets\/d\/1NNYUFgkle_vzSvR-HWM6EVhvfd5qdgJmF2ZYbK9gtlo/);assert.match(js,/data-member-sync/);assert.match(js,/\['phone','연락처 확인',noPhone\]/);
+ const hasPhone=new Function('return '+js.match(/const hasPhone=([^;]+);/)[1])();assert.equal(hasPhone('010-4431-0119'),true);assert.equal(hasPhone('확인필요'),false);assert.equal(hasPhone(''),false);});
