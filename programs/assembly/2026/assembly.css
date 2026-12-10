@@ -174,3 +174,14 @@ table.roster tr.roster-edit input{width:100%;min-height:34px;padding:4px 6px;fon
 .att-table .c-tools small{font-size:10px}
 .att-table tr.att-extra th{padding:2px 4px;font-size:12px}
 @media (max-width:600px){.att-table{font-size:12px}.att-table .tel{font-size:10.5px}.att-table td.c-store{max-width:6.5em;overflow:hidden;text-overflow:ellipsis}}
+/* 같은 사람 후보(확인 후 합치기) */
+.att-suggest{margin:6px 0;padding:6px 8px;border:1px solid #f1d39a;background:#fffaf0;border-radius:8px;font-size:13px}
+.att-suggest>b{color:#8a5a00}.att-suggest>small{color:#6b7a72;font-size:11px}
+.att-suggest ul{margin:4px 0 0;padding:0;list-style:none}
+.att-suggest li{padding:3px 0;border-top:1px dashed #f1d39a;line-height:1.5}
+.att-suggest .why{font-size:11px;font-weight:800;color:#8a5a00;background:#fff1d6;border-radius:999px;padding:0 6px}
+.att-suggest small{font-size:11px;color:#6b7a72}
+.att-suggest .att-merge,.att-suggest .att-notsame{min-height:24px;height:24px;padding:0 8px;font-size:12px;border-radius:6px;margin-left:4px;font-weight:800}
+.att-suggest .att-merge{border:1px solid #a4282a;background:#fff;color:#a4282a}
+.att-suggest .att-notsame{border:1px solid #c9d6cd;background:#fff;color:#526b60}
+@media print{.att-suggest{display:none!important}}
