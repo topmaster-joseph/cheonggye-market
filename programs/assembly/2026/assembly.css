@@ -185,3 +185,11 @@ table.roster tr.roster-edit input{width:100%;min-height:34px;padding:4px 6px;fon
 .att-suggest .att-merge{border:1px solid #a4282a;background:#fff;color:#a4282a}
 .att-suggest .att-notsame{border:1px solid #c9d6cd;background:#fff;color:#526b60}
 @media print{.att-suggest{display:none!important}}
+/* 명부 줄 누르면 정회원 정보 수정 */
+.att-table tr[data-member-row] td.c-store,.att-table tr[data-member-row] td.c-name{cursor:pointer}
+.att-table tr.member-edit td{background:#fffaf0}
+.att-table tr.member-edit input{min-height:28px;height:28px;padding:1px 6px;font-size:13px;width:100%;min-width:80px;margin:1px 0;border:1px solid #c9d6cd;border-radius:5px}
+.att-table tr.member-edit td:nth-child(3) input{width:48%;min-width:70px;display:inline-block}
+.att-table tr.member-edit td:nth-child(3) input+input{margin-left:2%}
+.att-table tr.member-edit button{min-height:26px;height:26px;padding:0 10px;font-size:12px;border-radius:6px}
+@media print{.att-table tr.member-edit{display:none}}

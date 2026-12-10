@@ -44,3 +44,5 @@ test('2026-12-10 same-person candidates: similar store or same representative, o
  assert.match(js,/function sameCandidates\(members,extraGroups\)/);assert.match(js,/data-link-person/);assert.match(js,/data-not-same/);assert.match(js,/confirm\(from\+' 신청을 정회원/);
  const normKey=v=>String(v||'').replace(/\s+/g,'').toLowerCase();const src=js.match(/const storeLike=[^\n]+/)[0];const storeLike=new Function('normKey',src+';return storeLike;')(normKey);
  assert.equal(storeLike('토굽사','토스트굽는사람들'),true);assert.equal(storeLike('세븐도림','세븐일레븐무안도림점'),true);assert.equal(storeLike('세븐','세븐도림'),false,'2-letter names never fuzzy-match');assert.equal(storeLike('카페인','빽다방'),false);});
+test('2026-12-10 member info (store/name/phone) editable from any roster row, saved to the member sheet API',()=>{const js=readFileSync(new URL('./programs/assembly/2026/assembly.js',import.meta.url),'utf8');
+ assert.match(js,/data-member-edit/);assert.match(js,/tr\[data-member-row\] td\.c-store/);assert.match(js,/fetch\(MEMBERS_URL\+'\/'\+no,\{method:'PUT'/);assert.match(js,/name="phone"/);});

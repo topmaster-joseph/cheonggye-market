@@ -4,7 +4,7 @@ const P=window.CGMA_PROGRAMS, $=id=>document.getElementById(id), E=x=>P.esc(x);
 const won=x=>Number(x||0).toLocaleString('ko-KR')+'원';
 const DAY='2026년 12월 17일(목)';
 const GIFT='쓰레기봉투 50L 1묶음';
-let s=null,active='',busy=false,authenticated=false,myName='',rosterEditing=null;
+let s=null,active='',busy=false,authenticated=false,myName='',rosterEditing=null,memberEditing=null;
 // 예산안 탭 안의 세부 보기: 총회 행사 예산 · 2026년 결산 · 2027년 예산(결산·예산은 EKODI 상인회 회계에서 총무가 공개한 항목별 합계만).
 const BUDGET_VIEWS=[['assembly','총회 예산'],['2026','2026년 결산'],['2027','2027년 예산'],['2027-settle','2027년 결산']];
 const ACCOUNTING_ADMIN='https://ekodi.kr/cgma/admin/accounting?tab=settings';
@@ -200,7 +200,7 @@ async function loadMembers(){if(memberList||memberListError==='loading')return;m
  try{const token=P.sessionToken?await P.sessionToken():null;if(!token)throw Error('no_token');
   const r=await fetch(MEMBERS_URL,{headers:{authorization:'Bearer '+token},cache:'no-store'});const d=await r.json().catch(()=>({}));
   if(!r.ok||!Array.isArray(d.members))throw Error(d.error||('HTTP '+r.status));
-  memberList=d.members.map(m=>({no:m.no,store:m.store||'',name:m.name||'',category:m.category||'',phone:m.phone||''}));memberListError='';}
+  memberList=d.members.map(m=>({no:m.no,store:m.store||'',name:m.name||'',category:m.category||'',phone:m.phone||'',raw:m}));memberListError='';}
  catch(e){memberList=[];memberListError=String(e?.message||'명단을 불러오지 못했습니다');}
  if(active==='참석관리')render();}
 // 2026-12-09 회장 요청: 화면의 명부를 인쇄 양식 그대로(연번·상호·성명·연락처·신청·본인·위임·기념품), 서명 칸은 인쇄할 때만.
@@ -223,20 +223,22 @@ function attendanceSheet(members,extra){const keyName=x=>x.r.name||x.a.name||'',
  const box=(attrs,checked,label,dis)=>'<input type="checkbox" '+attrs+(checked?' checked':'')+(dis?' disabled':'')+' aria-label="'+E(label)+'">';
  const reg=(hit,no,phone,sub,more,m)=>{const {person,a,r}=hit;const st=attState(a),md=modeOf(a),own=r.store||a.store||'',ownName=r.name||a.name||'',store=own||(m?m.store:''),name=ownName||(m?m.name:'이름 미입력'),listNote=m&&(normKey(own)&&normKey(own)!==normKey(m.store)||normKey(ownName)&&normKey(ownName)!==normKey(m.name))?'<small class="np" title="정회원 명단 표기">명단: '+E(m.store+' · '+m.name)+'</small> ':'';
   if(rosterEditing===person)return '<tr class="roster-edit" data-roster-person="'+E(person)+'"><td class="no">'+E(no)+'</td><td><input name="store" maxlength="60" value="'+E(store)+'" placeholder="상호" aria-label="상호"></td><td><input name="name" maxlength="40" value="'+E(name==='이름 미입력'?'':name)+'" placeholder="이름" aria-label="이름"></td><td colspan="4"><button type="button" class="primary" data-roster-save>저장</button> <button type="button" data-roster-cancel>취소</button></td><td class="sign"></td><td class="np"></td></tr>';
-  return '<tr data-state="'+st+'"><td class="no">'+E(no)+'</td><td class="c-store">'+(store?E(store):'<span class="muted">미입력</span>')+'</td><td class="c-name"><b>'+E(name)+'</b>'+tel(phone)+'</td>'
+  return '<tr data-state="'+st+'"'+(m?' data-member-row="'+E(m.no)+'"':'')+'><td class="no">'+E(no)+'</td><td class="c-store">'+(store?E(store):'<span class="muted">미입력</span>')+'</td><td class="c-name"><b>'+E(name)+'</b>'+tel(phone)+'</td>'
    +'<td class="c-box">'+box('data-mode-person="'+E(person)+'" data-mode="self"',md==='self',name+' 본인 출석')+'</td>'
    +'<td class="c-box">'+box('data-mode-person="'+E(person)+'" data-mode="proxy"',md==='proxy',name+' 대리 출석')+'</td>'
    +'<td class="c-box">'+box('data-gift-person="'+E(person)+'"',a.paid,name+' 기념품 전달')+'</td>'
    +'<td class="c-apply"><span class="po">'+(a.approved?'신청':'대기')+'</span><select class="att-set np st-'+st+'" data-set-person="'+E(person)+'" aria-label="'+E(name)+' 상태">'+opts(st)+'</select></td>'
    +'<td class="sign"></td>'
-   +'<td class="c-tools np">'+(sub?'<small class="role">'+E(sub)+'</small> ':'')+listNote+(more||'')+'<button type="button" class="att-edit" data-roster-edit="'+E(person)+'" title="상호·이름 수정" aria-label="상호·이름 수정">✎</button>'+box('class="pick" data-pick="'+E(person)+'"',false,name+' 선택')+'</td></tr>';};
- const none=x=>'<tr class="is-none"><td class="no">'+E(x.m.no)+'</td><td class="c-store">'+E(x.m.store)+'</td><td class="c-name"><b>'+E(x.m.name)+'</b>'+tel(x.m.phone)+'</td>'
+   +'<td class="c-tools np">'+(sub?'<small class="role">'+E(sub)+'</small> ':'')+listNote+(more||'')+(m?'<button type="button" class="att-edit" data-member-edit="'+E(m.no)+'" title="정회원 정보 수정(상호·성명·연락처)" aria-label="정회원 정보 수정">✎</button>':'<button type="button" class="att-edit" data-roster-edit="'+E(person)+'" title="상호·이름 수정" aria-label="상호·이름 수정">✎</button>')+box('class="pick" data-pick="'+E(person)+'"',false,name+' 선택')+'</td></tr>';};
+ const none=x=>'<tr class="is-none" data-member-row="'+E(x.m.no)+'"><td class="no">'+E(x.m.no)+'</td><td class="c-store">'+E(x.m.store)+'</td><td class="c-name"><b>'+E(x.m.name)+'</b>'+tel(x.m.phone)+'</td>'
    +'<td class="c-box">'+box('data-walkin-store="'+E(x.m.store)+'" data-walkin-name="'+E(x.m.name)+'" data-mode="self"',false,x.m.name+' 본인 출석')+'</td>'
    +'<td class="c-box">'+box('data-walkin-store="'+E(x.m.store)+'" data-walkin-name="'+E(x.m.name)+'" data-mode="proxy"',false,x.m.name+' 대리 출석')+'</td>'
    +'<td class="c-box">'+box('',false,x.m.name+' 기념품',true)+'</td>'
    +'<td class="c-apply"><span class="att-none np">미신청</span><button type="button" class="att-add np" data-add-store="'+E(x.m.store)+'" data-add-name="'+E(x.m.name)+'" title="참석 등록">등록</button></td>'
-   +'<td class="sign"></td><td class="np"></td></tr>';
- const dupOnly=attFilter==='dup';const rows=members.filter(x=>!dupOnly||x.dups.length).map(x=>x.hit?(attFilter==='no'?'':reg(x.hit,x.m.no,x.m.phone,x.hit.a.role&&x.hit.a.role!=='member'?roleLabel(x.hit.a):'',dupHtml(x.hit,x.dups,x.m),x.m)):(attFilter==='yes'?'':none(x))).join('')
+   +'<td class="sign"></td><td class="c-tools np"><button type="button" class="att-edit" data-member-edit="'+E(x.m.no)+'" title="정회원 정보 수정(상호·성명·연락처)" aria-label="정회원 정보 수정">✎</button></td></tr>';
+ // 2026-12-10: 신청 여부와 관계없이 명부 줄(상호·성명)을 누르거나 ✎ 로 정회원 정보(상호·성명·연락처)를 바로 고친다 → 정회원 명단(구글 시트)에 저장.
+ const memberEdit=x=>'<tr class="member-edit" data-member-no="'+E(x.m.no)+'" data-hit-person="'+E(x.hit?.person||'')+'"><td class="no">'+E(x.m.no)+'</td><td><input name="store" maxlength="60" value="'+E(x.m.store)+'" placeholder="상호" aria-label="상호"></td><td><input name="name" maxlength="40" value="'+E(x.m.name)+'" placeholder="성명" aria-label="성명"><input name="phone" maxlength="30" inputmode="tel" value="'+E(x.m.phone)+'" placeholder="연락처" aria-label="연락처"></td><td colspan="4"><button type="button" class="primary" data-member-save>저장</button> <button type="button" data-member-cancel>취소</button></td><td class="sign"></td><td class="np"></td></tr>';
+ const dupOnly=attFilter==='dup';const rows=members.filter(x=>!dupOnly||x.dups.length).map(x=>memberEditing===x.m.no?memberEdit(x):x.hit?(attFilter==='no'?'':reg(x.hit,x.m.no,x.m.phone,x.hit.a.role&&x.hit.a.role!=='member'?roleLabel(x.hit.a):'',dupHtml(x.hit,x.dups,x.m),x.m)):(attFilter==='yes'?'':none(x))).join('')
   +(extra.length&&attFilter!=='no'&&(!dupOnly||extra.some(g=>g.dups.length))?'<tr class="att-extra"><th colspan="9" scope="rowgroup">정회원 명단 밖 신청 '+extra.length+'명</th></tr>'+extra.filter(g=>!dupOnly||g.dups.length).map((g,i)=>reg(g.hit,'밖'+(i+1),'',roleLabel(g.hit.a),dupHtml(g.hit,g.dups,null))).join(''):'')
   +Array.from({length:8},()=>'<tr class="po blank"><td></td><td></td><td></td><td>☐</td><td>☐</td><td>☐</td><td>현장</td><td class="sign"></td><td class="np"></td></tr>').join('');
  return '<section id="attSheet" class="att-sheet"><div class="po sheet-title"><h1>'+E(p.title||'청계면상인회 정기총회')+' 참석자 명부</h1><p>'+E(DAY)+' 15:00~16:00 · '+venueText(p)+' · 정회원 '+members.length+'명 · 참석 신청 '+(members.filter(x=>x.hit).length+extra.length)+'명 · 출력 '+E(new Date().toLocaleString('ko-KR'))+'</p></div>'
@@ -268,6 +270,19 @@ function suggestBox(list){if(!list.length)return '';const lab=x=>E((x.r.store||x
   const act=c.hit?(()=>{const [k,d]=[c.hit,c.a.x].sort(keepOrder);return '<button type="button" class="att-merge" data-merge-keep="'+E(k.person)+'" data-merge-drop="'+E(d.person)+'" data-merge-store="'+E(c.m.store)+'" data-merge-name="'+E(c.m.name)+'" data-merge-label="'+lab(c.a.x)+' ↔ '+target+'">합치기</button>';})()
    :'<button type="button" class="att-merge" data-link-person="'+E(c.a.x.person)+'" data-link-store="'+E(c.m.store)+'" data-link-name="'+E(c.m.name)+'">정회원으로 연결</button>';
   return '<li><span class="why">'+E(c.why.join(' · '))+'</span> '+E(c.a.label)+' '+lab(c.a.x)+' ↔ '+target+(c.hit?' <small>(이미 신청 있음)</small>':'')+' '+act+'<button type="button" class="att-notsame" data-not-same="'+E(pairId(c.a.x.person,'m'+c.m.no))+'">다른 사람</button></li>';}).join('')+'</ul></div>';}
+// 정회원 정보 저장: 정회원 명단(구글 시트, 저장소 API PUT /cheonggye-members/{no}). 참석 신청이 연결돼 있으면 신청의 상호·이름도 같이 맞춘다.
+async function saveMember(row){if(busy)return;const no=Number(row.dataset.memberNo),m=(memberList||[]).find(x=>Number(x.no)===no);if(!m)return;
+ const store=row.querySelector('[name=store]').value.trim(),name=row.querySelector('[name=name]').value.trim(),phone=row.querySelector('[name=phone]').value.trim();
+ if(!store||!name){$('message').textContent='상호와 성명을 입력해 주세요.';return}
+ busy=true;row.querySelectorAll('input,button').forEach(b=>b.disabled=true);$('message').textContent='정회원 명단에 저장 중…';
+ try{const raw=m.raw||{};const token=P.sessionToken?await P.sessionToken():null;if(!token)throw Error('no_token');
+  const r=await fetch(MEMBERS_URL+'/'+no,{method:'PUT',headers:{authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify({joinedAt:raw.joinedAt,category:raw.category,amount:raw.amount,note:raw.note||'',year:raw.year||'',store,name,phone})});
+  const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(r.status===401||r.status===403?'forbidden':(d.error||('HTTP '+r.status)));
+  Object.assign(m,{store,name,phone,raw:{...raw,store,name,phone}});busy=false;memberEditing=null;
+  const hit=row.dataset.hitPerson,a=hit&&s.attendance?.[hit];
+  if(a&&(normKey(a.store)!==normKey(store)||normKey(a.name)!==normKey(name))){await setOne(hit,{store,name},'정회원 정보를 고치고 참석 신청도 「'+store+' · '+name+'」으로 맞췄습니다.');return;}
+  render();$('message').textContent='정회원 '+no+' '+store+' · '+name+' 정보를 저장했습니다.';}
+ catch(e){busy=false;render();const msg=String(e?.message||'');$('message').textContent=msg==='forbidden'||msg==='no_token'?'정회원 명단을 고칠 권한이 없습니다. 상인회 관리자 계정으로 로그인해 주세요.':'정회원 명단에 저장하지 못했습니다('+msg+').';}}
 async function linkMember(person,store,name){const a=s.attendance?.[person];const from=((a?.store||'상호 없음')+' · '+(a?.name||'이름 없음'));
  if(!confirm(from+' 신청을 정회원 「'+store+' · '+name+'」 과 같은 사람으로 연결할까요?\n상호·이름이 정회원 명단 표기로 바뀝니다.'))return;
  await setOne(person,{store,name},from+' → '+store+' · '+name+' 으로 연결했습니다.');}
@@ -416,6 +431,11 @@ function render(){
  if($('attProxy'))$('attProxy').onsubmit=e=>{e.preventDefault();const f=e.target;const name=f.name.value.trim();if(!name)return;addAttendance(f.store.value.trim(),name);};
  document.querySelectorAll('[data-mode-person]').forEach(c=>c.onchange=()=>setPresence(c.dataset.modePerson,c.dataset.mode,c.checked));
  document.querySelectorAll('[data-gift-person]').forEach(c=>c.onchange=()=>{const a=s.attendance?.[c.dataset.giftPerson];setOne(c.dataset.giftPerson,{status:c.checked?'gift':'present'},((a?.name)||'')+(c.checked?' 기념품 전달을 체크했습니다.':' 기념품 전달을 취소했습니다.'));});
+ document.querySelectorAll('[data-member-edit]').forEach(b=>b.onclick=()=>{memberEditing=Number(b.dataset.memberEdit);rosterEditing=null;render();document.querySelector('.member-edit input')?.focus();});
+ document.querySelectorAll('tr[data-member-row] td.c-store, tr[data-member-row] td.c-name').forEach(td=>td.onclick=e=>{if(e.target.closest('a'))return;memberEditing=Number(td.parentElement.dataset.memberRow);rosterEditing=null;render();document.querySelector('.member-edit input')?.focus();});
+ document.querySelectorAll('[data-member-cancel]').forEach(b=>b.onclick=()=>{memberEditing=null;render();});
+ document.querySelectorAll('[data-member-save]').forEach(b=>b.onclick=()=>saveMember(b.closest('tr')));
+ document.querySelectorAll('.member-edit input').forEach(i=>i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();saveMember(i.closest('tr'))}else if(e.key==='Escape'){memberEditing=null;render()}});
  document.querySelectorAll('[data-link-person]').forEach(b=>b.onclick=()=>linkMember(b.dataset.linkPerson,b.dataset.linkStore,b.dataset.linkName));
  document.querySelectorAll('[data-not-same]').forEach(b=>b.onclick=()=>{NOT_SAME.add(b.dataset.notSame);render();});
  document.querySelectorAll('[data-merge-keep]').forEach(b=>b.onclick=()=>mergeAttendance(b.dataset.mergeKeep,b.dataset.mergeDrop.split(',').filter(Boolean),b.dataset.mergeStore,b.dataset.mergeName,b.dataset.mergeLabel));
