@@ -155,11 +155,22 @@ table.roster tr.roster-edit input{width:100%;min-height:34px;padding:4px 6px;fon
 /* 좁은 화면: 안건은 한 행을 유지하고 표 안에서 옆으로 밀어 보기, 명부는 성명 칸을 고정해 옆으로 밀어도 누구인지 보이게 */
 .agenda-table{min-width:660px}.agenda-table .c-title{white-space:nowrap}.agenda-table .c-detail{min-width:200px}
 .agenda-table.editing{min-width:760px}
-.att-table .c-name{position:sticky;left:0;z-index:1;background:#fff}
-.att-table tr.is-none .c-name{background:#fff}
 @media (max-width:600px){.att-table{font-size:13px}.att-table .tel{font-size:11px}.att-table select.att-set{font-size:12px;padding-right:16px}}
-@media print{.att-table .c-name{position:static}}
 .att-table .dup{font-size:11px;font-weight:800;color:#a4282a;background:#fdecec;border:1px solid #f1b8b8;border-radius:999px;padding:0 6px;margin-right:2px}
 .att-table .c-tools small{font-size:11px;color:#6b7a72;margin-right:4px}
 .att-table .att-merge{min-height:24px;height:24px;padding:0 8px;font-size:12px;border:1px solid #a4282a;border-radius:6px;background:#fff;color:#a4282a;font-weight:800;margin-right:6px}
 .counts .dup-note{display:block;font-size:11px;color:#a4282a;font-weight:800}
+/* 2026-12-10 명부 촘촘하게: 안쪽 여백·줄간격 최소화(큰 글씨 설정 폰에서도 한 줄 30px 안팎) */
+.att-table{font-size:13px;line-height:1.2}
+.att-table th,.att-table td{padding:1px 4px}
+.att-table thead th{font-size:11px;padding:3px 4px}
+.att-table td.no{width:22px;font-size:11px}
+.att-table .tel{font-size:11px;margin-left:3px}
+.att-table .c-box{width:30px}.att-table .c-box input{width:17px;height:17px}
+.att-table select.att-set{min-height:24px;height:24px;font-size:12px;padding:0 16px 0 4px;border-radius:5px}
+.att-table .c-tools .att-edit{width:24px;height:24px;min-height:24px;font-size:12px}.att-table .c-tools .pick{width:17px;height:17px}
+.att-table .att-add,.att-table .att-merge{min-height:22px;height:22px;padding:0 6px;font-size:11px}
+.att-table .att-none,.att-table .dup{font-size:10px;padding:0 5px}
+.att-table .c-tools small{font-size:10px}
+.att-table tr.att-extra th{padding:2px 4px;font-size:12px}
+@media (max-width:600px){.att-table{font-size:12px}.att-table .tel{font-size:10.5px}.att-table td.c-store{max-width:6.5em;overflow:hidden;text-overflow:ellipsis}}
