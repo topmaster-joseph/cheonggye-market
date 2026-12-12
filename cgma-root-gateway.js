@@ -85,6 +85,23 @@ async function delegatedMotorFestivalResponse(request, env) {
   return new Response('CGMA motor festival unavailable', { status: 502, headers: { 'cache-control': 'no-store' } });
 }
 
+// 행사 현장 출석체크(QR, 2026-12-13): EKODI 소유 페이지(ekodi.kr/cgma/checkin/ · /cgma/checkin/admin/).
+// 명단 대조·기록은 EKODI Storage Control API가 하며, 여기서는 전용 라우트 응답만 그대로 통과시킨다.
+const CHECKIN_PREFIX = `${PREFIX}/checkin`;
+function isCheckinPath(pathname) {
+  return pathname === CHECKIN_PREFIX || pathname.startsWith(`${CHECKIN_PREFIX}/`);
+}
+
+async function delegatedCheckinResponse(request, env) {
+  if (!env?.EKODI_SHARED?.fetch) return new Response('CGMA check-in unavailable', { status: 503, headers: { 'cache-control': 'no-store' } });
+  try {
+    const response = await env.EKODI_SHARED.fetch(request);
+    // Only the dedicated EKODI route may answer; never fall back to the Pages SPA for this path.
+    if (response?.headers?.get('x-ekodi-route') === 'cgma-checkin') return response;
+  } catch {}
+  return new Response('CGMA check-in unavailable', { status: 502, headers: { 'cache-control': 'no-store' } });
+}
+
 function isBoardPath(pathname) {
   return pathname === `${PREFIX}/board` || pathname.startsWith(`${PREFIX}/board/`);
 }
@@ -385,6 +402,7 @@ export default {
     if (isMemberAccountingPath(url.pathname)) return delegatedMemberAccountingResponse(request, env);
     if (isAiEducationPath(url.pathname)) return delegatedAiEducationResponse(request, env);
     if (isMotorFestivalPath(url.pathname)) return delegatedMotorFestivalResponse(request, env);
+    if (isCheckinPath(url.pathname)) return delegatedCheckinResponse(request, env);
     if (isBoardPath(url.pathname)) return delegatedBoardResponse(request, env);
     if (isLivePath(url.pathname)) return delegatedLiveResponse(request, env);
     if (isOwnerAdminPath(url.pathname)) return delegatedOwnerAdminResponse(request, env);
@@ -433,4 +451,4 @@ export default {
   },
 };
 
-export { PREFIX, UPSTREAM_ORIGIN, upstreamUrl, canonicalLocation, rewriteHtml, publicCanonical, isAccountingNoticePath, delegatedAccountingNoticeResponse, isAiEducationPath, delegatedAiEducationResponse, isBoardPath, delegatedBoardResponse, isLivePath, delegatedLiveResponse, isMarketingPath, delegatedMarketingResponse, isOwnerAdminPath, delegatedOwnerAdminResponse, isMotorFestivalPath, delegatedMotorFestivalResponse };
+export { PREFIX, UPSTREAM_ORIGIN, upstreamUrl, canonicalLocation, rewriteHtml, publicCanonical, isAccountingNoticePath, delegatedAccountingNoticeResponse, isAiEducationPath, delegatedAiEducationResponse, isBoardPath, delegatedBoardResponse, isLivePath, delegatedLiveResponse, isMarketingPath, delegatedMarketingResponse, isOwnerAdminPath, delegatedOwnerAdminResponse, isCheckinPath, delegatedCheckinResponse, isMotorFestivalPath, delegatedMotorFestivalResponse };
