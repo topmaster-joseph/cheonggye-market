@@ -313,6 +313,25 @@ $('suEmailLogin').onclick=()=>location.assign(hubWith('ekodi_email_mode','login'
 $('suReset').onclick=()=>location.assign(hubWith('ekodi_email_action','reset'));
 $('suFindId').onclick=()=>{const box=$('findIdBox');const open=box.classList.contains('hide');show('findIdBox',open);$('suFindId').setAttribute('aria-expanded',String(open));if(open)$('fiName').focus();};
 $('fiSubmit').onclick=findId;
+// ── 가입 동의 전 정관·회비 확인(2026-12-13 회장 요청): 정관은 사이트 자료(bylaws)의 현재 원문을 불러온다 ──
+function bylawsHtml(text){
+  const lines=String(text||'').replace(/\r/g,'').split('\n');let html='',list=[];
+  const flush=()=>{if(list.length){html+=`<ul>${list.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;list=[];}};
+  for(const raw of lines){const line=raw.trim();if(!line){flush();continue}
+    if(line.startsWith('# ')){flush();html+=`<h3>${esc(line.slice(2))}</h3>`;continue}
+    if(line.startsWith('## ')||line.startsWith('### ')){flush();html+=`<h4>${esc(line.replace(/^#+\s*/,''))}</h4>`;continue}
+    if(/^[-•]\s+/.test(line)){list.push(line.replace(/^[-•]\s+/,''));continue}
+    flush();const m=line.match(/^(제\d+조(?:의\d+)?\([^)]*\))\s*(.*)$/);html+=m?`<p><b>${esc(m[1])}</b> ${esc(m[2])}</p>`:`<p>${esc(line)}</p>`;}
+  flush();return html;
+}
+let bylawsLoaded=false;
+async function loadBylaws(){
+  if(bylawsLoaded)return;bylawsLoaded=true;const box=$('bylawsBody');
+  try{const r=await fetch(route('/api/resources?id=bylaws'),{cache:'no-store'});const data=await r.json();const body=data?.item?.body;if(!r.ok||!body)throw new Error('empty');box.innerHTML=bylawsHtml(body);}
+  catch{bylawsLoaded=false;box.innerHTML='정관을 불러오지 못했습니다. 아래 ‘새 창에서 정관 전체 보기’를 눌러 확인해 주세요.';}
+}
+$('bylawsLink').href=route('/resource?id=bylaws');
+$('bylawsDoc').addEventListener('toggle',()=>{if($('bylawsDoc').open)loadBylaws();});
 $('googleLogin').onclick=openAuthHub;
 $('requestAccess').onclick=async()=>{if(await session())return requestSiteAccess();return signupSubmit();};
 $('logout').onclick=async()=>{await sb.auth.signOut();await signedOutUI()};

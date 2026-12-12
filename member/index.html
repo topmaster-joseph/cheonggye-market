@@ -6,7 +6,7 @@
   <meta name="description" content="청계면상인회 Google 무료 로그인 및 정회원 신청" />
   <meta name="robots" content="noindex,nofollow" />
   <title>회원 계정 · 정회원 신청 | 청계면상인회</title>
-  <link rel="stylesheet" href="/member.css?v=20261212-email-signup" />
+  <link rel="stylesheet" href="/member.css?v=20261213-bylaws" />
   <link rel="stylesheet" href="/member-auth.css?v=20260813" />
   <link rel="stylesheet" href="/cgma-user-ui.css?v=20261130-member-state-v1" />
   <link rel="stylesheet" href="/cgma-inline-management.css?v=20261130-member-state-v1" />
@@ -93,7 +93,12 @@
         <div><label for="accessNote">건의·확인 메모 <span class="subtle">선택</span></label><input id="accessNote" placeholder="상인회에 전달할 내용" /></div>
       </div>
       <p class="microcopy">기존 설문에 있던 보증금·월세, 대표자 성별, 점포 평수는 정회원 심사에 꼭 필요한 정보가 아니므로 기본 신청에서는 받지 않습니다.</p>
-      <label class="checkline"><input id="membershipConsent" type="checkbox" /> 정회원 가입 심사를 위한 위 정보의 수집·이용과 상인회 정관·회비 안내를 확인했습니다.</label>
+      <!-- 2026-12-12 회장 요청: 동의 전에 상인회 정관과 회비 안내를 실제로 펼쳐 확인 -->
+      <div class="consent-docs">
+        <details class="consent-doc" id="bylawsDoc"><summary>상인회 정관 보기</summary><div class="consent-doc-body" id="bylawsBody" aria-live="polite">불러오는 중…</div><a class="consent-doc-link" id="bylawsLink" href="/resource?id=bylaws" target="_blank" rel="noopener">새 창에서 정관 전체 보기 ↗</a></details>
+        <details class="consent-doc" id="duesDoc"><summary>회비 안내 보기</summary><div class="consent-doc-body"><ul><li><b>신규회원</b> 가입비 5만원 + 연회비 6만원</li><li><b>기존회원</b> 연회비 6만원(월 단위 구분 없음)</li><li><b>납부계좌</b> 신한은행 100-037-318876</li><li><b>납부 시기</b> 임원 심사로 정회원 가입이 확정되면 안내드립니다. 신청만으로는 회비가 청구되지 않습니다.</li><li><b>회원의 의무</b> 정관 제12조에 따라 회비·공동사업비 납부, 정관 준수, 공동사업 참여 의무가 있습니다.</li></ul></div></details>
+      </div>
+      <label class="checkline"><input id="membershipConsent" type="checkbox" /><span>정회원 가입 심사를 위한 위 정보의 수집·이용에 동의하고, 위 <b>상인회 정관</b>과 <b>회비 안내</b>를 확인했습니다.</span></label>
       <div id="suOtpRow" class="field-row hide"><label for="suOtp">메일 인증코드 *</label><div class="inline-pair"><input id="suOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="메일로 받은 6자리" /><button type="button" id="suResend" class="secondary">다시 받기</button></div></div>
       <div class="primary-action"><button id="requestAccess" type="button">정회원 신청 제출</button></div>
       <div id="accessRequestStatus" class="status hide"></div>
@@ -145,8 +150,8 @@
   </main>
   <nav class="cgma-mobile-dock" aria-label="모바일 빠른 메뉴"><a href="/"><span>⌂</span>홈</a><a href="/#market-map"><span>⌖</span>가게찾기</a><a href="/#news"><span>◫</span>소식</a><a class="primary-dock" href="/member"><span>●</span>회원</a></nav>
   <footer data-ekodi-footer></footer>
-  <script type="module" src="/member.js?v=20261212-email-signup2"></script>
-<script src="../site-shell.js?v=20261129-footer-visits"></script>
+  <script type="module" src="/member.js?v=20261213-bylaws"></script>
+<script src="../site-shell.js?v=20261213-footer-align"></script>
 <script src="../cgma-inline-management.js?v=20261208-admin-route"></script>
   <script src="../cgma-member-compact.js?v=20261129-v1" defer></script>
 </body>
