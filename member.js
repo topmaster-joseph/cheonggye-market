@@ -21,7 +21,7 @@ let stores=[];let selectedStore=null;let activeApprovedStore=null;let activeAppr
 function show(id,on=true){const el=$(id);if(el)el.classList.toggle('hide',!on)}
 function status(id,text,type=''){const el=$(id);if(!el)return;el.textContent=text;el.className=`status${type?` ${type}`:''}`;el.classList.remove('hide')}
 function hideStatus(id){const el=$(id);if(el)el.classList.add('hide')}
-function setStage(stage){document.querySelectorAll('.progress-item').forEach(item=>{const n=Number(item.dataset.stage);item.classList.toggle('active',n===stage);item.classList.toggle('done',n<stage);item.setAttribute('aria-current',n===stage?'step':'false')});const label={1:'Google 무료 로그인',2:'정회원 신청',3:'승인 확인',4:'가게·AI 연결'};const current=$('progressCurrent');if(current)current.textContent=`현재 ${stage}단계 · ${label[stage]}`;}
+function setStage(stage){document.querySelectorAll('.progress-item').forEach(item=>{const n=Number(item.dataset.stage);item.classList.toggle('active',n===stage);item.classList.toggle('done',n<stage);item.setAttribute('aria-current',n===stage?'step':'false')});const label={1:'회원가입 · 로그인',2:'정회원 신청',3:'승인 확인',4:'가게·AI 연결'};const current=$('progressCurrent');if(current)current.textContent=`현재 ${stage}단계 · ${label[stage]}`;}
 async function session(){const {data}=await sb.auth.getSession();return data.session}
 async function api(base,path,options={}){const s=await session();if(!s)throw new Error('login_required');const headers={apikey:PUBLISHABLE_KEY,Authorization:`Bearer ${s.access_token}`,...(options.headers||{})};if(options.body&&!headers['content-type'])headers['content-type']='application/json';const r=await fetch(`${base}${path}`,{...options,headers,cache:'no-store'});const text=await r.text();let data={};try{data=text?JSON.parse(text):{}}catch{data={raw:text}}if(!r.ok){const e=new Error(data.error||`http_${r.status}`);e.data=data;e.status=r.status;throw e}return data;}
 
@@ -227,6 +227,7 @@ function signupMode(on){
   $('accessStepNo').textContent=on?'1':'2';
   $('accessTitle').textContent=on?'상인회 회원가입':'정회원 신청';
   $('accessCopy').textContent=on?'EKODI 통합인증 이메일 아이디와 비밀번호를 정하고, 상인회 가입에 필요한 정보를 함께 입력해 주세요.':'무료 로그인은 완료되었습니다. 정회원 심사에 필요한 정보만 추가로 입력해 주세요.';
+  const first=document.querySelector('.progress-item[data-stage="1"] span');if(first)first.textContent=on?'회원가입':'로그인';
   if(!on){signupStage='form';show('suOtpRow',false);}
   $('requestAccess').textContent=on?(signupStage==='otp'?'인증코드 확인하고 가입 완료':'인증메일 받고 가입신청'):'정회원 신청 제출';
 }
