@@ -343,8 +343,14 @@ function rewriteHtml(html, upstreamPath = '/') {
   if (!/data-ekodi-fixed-header=/i.test(next)) {
     next = next.replace(/<header\b([^>]*)>/i, `<header$1 data-ekodi-fixed-header="${TENANT_READABILITY_VERSION}">`);
   }
+  // 에코디 소식지 모듈(EKODI-NEWSLETTER-MODULE-001): 상인회 메뉴에 '소식지'(관리자 화면은 '소식지 관리', 마이페이지는
+  // '내 소식지 설정') 링크를 단다. 링크는 /sosik/cgma 의 상인회 소식지로 이어진다. 절대 주소라 /cgma 경로 재작성의 대상이 아니다.
+  if (/<\/body>/i.test(next) && !/data-ekodi-newsletter-embed=/i.test(next)) {
+    next = next.replace(/<\/body>/i, `<script src="${NEWSLETTER_EMBED_SCRIPT}" defer data-ekodi-newsletter-embed="v1"></script></body>`);
+  }
   return next;
 }
+const NEWSLETTER_EMBED_SCRIPT = 'https://ekodi.kr/sosik/embed.js';
 
 function extendCspDirective(csp, name, origin) {
   const parts = String(csp || '').split(';').map(value => value.trim()).filter(Boolean);
