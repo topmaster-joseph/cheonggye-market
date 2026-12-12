@@ -28,3 +28,15 @@
 .member-user-page .signup-account .field-row{grid-template-columns:6.4em minmax(0,1fr)}
 .member-user-page .signup-account #suEmailState{margin-left:calc(6.4em + 8px)}
 @media(max-width:420px){.member-user-page .signup-account #suEmailState{margin-left:0}}
+
+/* 2026-12-13 가입 동의 전 정관·회비 확인 */
+.member-user-page .consent-docs{display:grid;gap:6px;margin:10px 0 0}
+.member-user-page .consent-doc{border:1px solid #d9e4dc;border-radius:11px;background:#fafcfa}
+.member-user-page .consent-doc>summary{cursor:pointer;padding:9px 12px;font-size:13px;font-weight:800;color:#1f6b47;list-style-position:inside}
+.member-user-page .consent-doc[open]>summary{border-bottom:1px solid #e3ebe5}
+.member-user-page .consent-doc-body{max-height:320px;overflow:auto;padding:8px 14px;font-size:12.5px;line-height:1.6;color:#2b3a31}
+.member-user-page .consent-doc-body h3{font-size:14px;margin:4px 0 6px}
+.member-user-page .consent-doc-body h4{font-size:13px;margin:10px 0 4px;color:#1f6b47}
+.member-user-page .consent-doc-body p{margin:2px 0}
+.member-user-page .consent-doc-body ul{margin:4px 0;padding-left:18px}
+.member-user-page .consent-doc-link{display:inline-block;margin:2px 14px 10px;font-size:12px;font-weight:750;color:#1f6b47}

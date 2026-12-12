@@ -18,22 +18,41 @@
     Promise.all([fetch(apiPath,{cache:'no-store'}).then(r=>r.ok?r.json():{setting:fallbackSetting}).catch(()=>({setting:fallbackSetting})),verifyPreview]).then(([data,previewAllowed])=>{const setting=data?.setting;if(!setting||setting.mode==='normal'){document.documentElement.classList.remove('cgma-presentation-pending');return;}if(previewAllowed){showAdminPreview();return}if(previewRequested)sessionStorage.removeItem('cgma_admin_preview_token');showPresentation(setting)}).catch(error=>{console.warn('CGMA presentation mode',error);showPresentation(fallbackSetting)});
   }
 
+  // 2026-12-13 회장 요청: 푸터 문구 중복 정리(이름·목포대 후문 반복 제거)와 위치 개선 — 왼쪽 상인회, 가운데 연락처, 오른쪽 운영·EKODI.
   const footerMarkup = `
     <div class="ekodi-footer-brand">
       <span class="ekodi-footer-mark" aria-hidden="true">청</span>
-      <div><strong>청계면상인회</strong><small>CHEONGGYE MERCHANTS</small></div>
+      <div><strong>청계면상인회</strong><small>목포대 후문과 청계면을 잇는 생활상권</small></div>
     </div>
     <div class="ekodi-footer-context">
-      <strong>목포대 후문과 청계면을 잇는 생활상권</strong>
-      <p>전라남도 무안군 청계면 · 목포대 후문 상권</p>
-      <p><a href="mailto:cgma4989@gmail.com">cgma4989@gmail.com</a> · <a href="tel:01035018542">010-3501-8542</a> · <a href="${internal('/admin')}">관리자 운영관리</a></p>
+      <p>전라남도 무안군 청계면</p>
+      <p><a href="mailto:cgma4989@gmail.com">cgma4989@gmail.com</a> · <a href="tel:01035018542">010-3501-8542</a></p>
     </div>
-    <div class="ekodi-footer-ekodi"><span>EKODI</span><p>사람과 지역을 잇는 연결형 플랫폼</p></div>
+    <div class="ekodi-footer-ekodi"><a class="ekodi-footer-admin" href="${internal('/admin')}">관리자 운영관리</a><p><span>EKODI</span> 사람과 지역을 잇는 연결형 플랫폼</p></div>
     <p class="ekodi-footer-copy">© 2026 청계면상인회. All rights reserved.</p>`;
+  // 푸터 안쪽 폭을 본문 가운데 칸(없으면 헤더 안쪽)과 맞춘다.
+  const alignFooter = () => {
+    const vw = document.documentElement.clientWidth;
+    let left = null, right = null;
+    const column = document.querySelector('main.wrap, main > .wrap, .wrap');
+    if (column) { const box = column.getBoundingClientRect(); if (box.width && box.width < vw - 60) { left = box.left; right = vw - box.right; } }
+    if (left === null) {
+      const header = document.querySelector('body > header, header');
+      const items = header ? [...header.children].filter(el => el.getBoundingClientRect().width) : [];
+      if (items.length) { left = items[0].getBoundingClientRect().left; right = left; }
+    }
+    if (left === null) return;
+    document.querySelectorAll('.ekodi-common-footer').forEach(f => { f.style.setProperty('--footer-left', `${Math.max(16, Math.round(left))}px`); f.style.setProperty('--footer-right', `${Math.max(16, Math.round(right))}px`); });
+  };
+  let footerAlignTimer = 0;
+  addEventListener('resize', () => { clearTimeout(footerAlignTimer); footerAlignTimer = setTimeout(alignFooter, 120); });
+  addEventListener('load', alignFooter);
   document.querySelectorAll('[data-ekodi-footer]').forEach((footer) => {
     footer.classList.add('ekodi-common-footer');
     footer.innerHTML = footerMarkup;
   });
+  alignFooter();
+  requestAnimationFrame(alignFooter);
   // EKODI footer visit statistics (owner directive 2026-11-08, audit 2026-11-29):
   // every public CGMA page shows the shared anonymous visit summary. Private
   // member/client/admin pages are excluded; scripts are never added twice.
@@ -49,12 +68,12 @@
   })();
   const style = document.createElement('style');
   style.textContent = `
-    .ekodi-common-footer{background:#0d2f28!important;color:#fff!important;padding:44px max(24px,7vw) 24px!important;display:grid!important;grid-template-columns:1.05fr 1.45fr .8fr!important;gap:32px!important;align-items:start!important}
+    .ekodi-common-footer{background:#0d2f28!important;color:#fff!important;padding:30px var(--footer-right,max(24px,7vw)) 20px var(--footer-left,max(24px,7vw))!important;display:grid!important;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr)!important;gap:20px 28px!important;align-items:center!important}
     .ekodi-footer-brand{display:flex;align-items:center;gap:12px}.ekodi-footer-mark{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#d7f04a;color:#143f35;font-weight:900}
-    .ekodi-footer-brand strong{display:block}.ekodi-footer-brand small{display:block;margin-top:2px;font-size:9px;letter-spacing:.13em;color:#9cb2ab}
+    .ekodi-footer-brand strong{display:block}.ekodi-footer-brand small{display:block;margin-top:3px;font-size:11.5px;color:#a9bcb6}
     .ekodi-footer-context strong{font-size:14px}.ekodi-common-footer p{margin:6px 0!important;color:#a9bcb6!important;font-size:12px!important}.ekodi-common-footer a{color:inherit!important}
-    .ekodi-footer-ekodi{text-align:right}.ekodi-footer-ekodi span{font-weight:900;letter-spacing:.16em;color:#d7f04a}.ekodi-footer-copy{grid-column:1/-1;border-top:1px solid #315149;padding-top:16px;margin-top:8px!important}
-    @media(max-width:760px){.ekodi-common-footer{grid-template-columns:1fr!important;gap:22px!important}.ekodi-footer-ekodi{text-align:left}.ekodi-footer-copy{grid-column:1!important}}
+    .ekodi-footer-context{text-align:center}.ekodi-footer-context p{margin:2px 0!important}.ekodi-footer-ekodi{text-align:right}.ekodi-footer-ekodi span{font-weight:900;letter-spacing:.14em;color:#d7f04a;margin-right:4px}.ekodi-footer-admin{display:inline-block;font-size:12px;font-weight:700;color:#d7e4df!important;text-decoration:underline}.ekodi-footer-copy{grid-column:1/-1;border-top:1px solid #315149;padding-top:12px;margin-top:2px!important;text-align:center}
+    @media(max-width:760px){.ekodi-common-footer{grid-template-columns:1fr!important;gap:10px!important}.ekodi-footer-context,.ekodi-footer-ekodi,.ekodi-footer-copy{text-align:left}.ekodi-footer-copy{grid-column:1!important}}
     .ekodi-common-footer .ekodi-footer-traffic{grid-column:1/-1}
     .language-picker{display:inline-flex;align-items:center;gap:5px;border:1px solid rgba(20,63,53,.28);border-radius:999px;padding:5px 8px;background:rgba(255,255,255,.35)}
     .language-picker select{max-width:94px;border:0;background:transparent;color:#143f35;font:inherit;font-size:.78rem;font-weight:700;outline:0;cursor:pointer}`;
