@@ -6,7 +6,7 @@
   <meta name="description" content="청계면상인회 Google 무료 로그인 및 정회원 신청" />
   <meta name="robots" content="noindex,nofollow" />
   <title>회원 계정 · 정회원 신청 | 청계면상인회</title>
-  <link rel="stylesheet" href="/member.css?v=20261212-one-line" />
+  <link rel="stylesheet" href="/member.css?v=20261212-email-signup" />
   <link rel="stylesheet" href="/member-auth.css?v=20260813" />
   <link rel="stylesheet" href="/cgma-user-ui.css?v=20261130-member-state-v1" />
   <link rel="stylesheet" href="/cgma-inline-management.css?v=20261130-member-state-v1" />
@@ -52,8 +52,22 @@
 
     <nav id="memberCompactTabs" class="member-compact-tabs" aria-label="회원 메뉴" hidden></nav>
     <section class="card compact-card hide" id="accessCard">
-      <div class="step"><b>2</b><div><h2>정회원 신청</h2><p class="subtle" id="accessCopy">무료 로그인은 완료되었습니다. 정회원 심사에 필요한 정보만 추가로 입력해 주세요.</p></div></div>
-      <div class="status"><b id="accessEmail">Google 계정 확인 중</b><br>Google 이메일은 자동으로 연결되므로 다시 입력할 필요가 없습니다.</div>
+      <div class="step"><b id="accessStepNo">2</b><div><h2 id="accessTitle">정회원 신청</h2><p class="subtle" id="accessCopy">무료 로그인은 완료되었습니다. 정회원 심사에 필요한 정보만 추가로 입력해 주세요.</p></div></div>
+      <div class="status" id="accessGoogleNote"><b id="accessEmail">Google 계정 확인 중</b><br>Google 이메일은 자동으로 연결되므로 다시 입력할 필요가 없습니다.</div>
+      <!-- 2026-12-12 회장 요청: 비로그인 상태에서는 EKODI 통합인증 이메일 아이디·비밀번호와 상인회 가입 항목을 한 화면에서 바로 입력 -->
+      <div id="signupAccount" class="signup-account hide">
+        <div class="field-row"><label for="suEmail">이메일 아이디 *</label><div class="inline-pair"><input id="suEmail" type="email" autocomplete="email" maxlength="254" placeholder="name@gmail.com" /><button type="button" id="suCheck" class="secondary">중복확인</button></div></div>
+        <p id="suEmailState" class="microcopy" aria-live="polite">EKODI 통합인증 아이디입니다. 이 이메일·비밀번호로 에코디 모든 서비스에 로그인합니다.</p>
+        <div class="field-row"><label for="suPassword">비밀번호 *</label><input id="suPassword" type="password" autocomplete="new-password" minlength="12" placeholder="12자 이상 · 에코디 전용" /></div>
+        <div class="field-row"><label for="suPassword2">비밀번호 확인 *</label><input id="suPassword2" type="password" autocomplete="new-password" placeholder="한 번 더 입력" /></div>
+        <div class="signup-links"><span>이미 회원이면</span><button type="button" id="suGoogle" class="link-btn">Google 로그인</button><button type="button" id="suEmailLogin" class="link-btn">이메일 로그인</button><button type="button" id="suFindId" class="link-btn" aria-expanded="false" aria-controls="findIdBox">아이디 찾기</button><button type="button" id="suReset" class="link-btn">비밀번호 찾기</button></div>
+        <div id="findIdBox" class="find-id hide">
+          <p class="microcopy">상인회 가입신청 때 입력한 성명과 연락처로 가입 이메일을 찾습니다(일부는 가려서 보여 줍니다).</p>
+          <div class="field-row"><label for="fiName">성명</label><input id="fiName" autocomplete="name" placeholder="신청자 성명" /></div>
+          <div class="field-row"><label for="fiPhone">연락처</label><div class="inline-pair"><input id="fiPhone" inputmode="tel" autocomplete="tel" placeholder="010-0000-0000" /><button type="button" id="fiSubmit" class="secondary">찾기</button></div></div>
+          <p id="fiResult" class="microcopy" aria-live="polite"></p>
+        </div>
+      </div>
 
       <div class="identity-grid">
         <div><label for="applicantName">신청자 성명 *</label><input id="applicantName" autocomplete="name" placeholder="성명" /></div>
@@ -80,6 +94,7 @@
       </div>
       <p class="microcopy">기존 설문에 있던 보증금·월세, 대표자 성별, 점포 평수는 정회원 심사에 꼭 필요한 정보가 아니므로 기본 신청에서는 받지 않습니다.</p>
       <label class="checkline"><input id="membershipConsent" type="checkbox" /> 정회원 가입 심사를 위한 위 정보의 수집·이용과 상인회 정관·회비 안내를 확인했습니다.</label>
+      <div id="suOtpRow" class="field-row hide"><label for="suOtp">메일 인증코드 *</label><div class="inline-pair"><input id="suOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="메일로 받은 6자리" /><button type="button" id="suResend" class="secondary">다시 받기</button></div></div>
       <div class="primary-action"><button id="requestAccess" type="button">정회원 신청 제출</button></div>
       <div id="accessRequestStatus" class="status hide"></div>
     </section>
@@ -130,7 +145,7 @@
   </main>
   <nav class="cgma-mobile-dock" aria-label="모바일 빠른 메뉴"><a href="/"><span>⌂</span>홈</a><a href="/#market-map"><span>⌖</span>가게찾기</a><a href="/#news"><span>◫</span>소식</a><a class="primary-dock" href="/member"><span>●</span>회원</a></nav>
   <footer data-ekodi-footer></footer>
-  <script type="module" src="/member.js?v=20261212-one-line"></script>
+  <script type="module" src="/member.js?v=20261212-email-signup"></script>
 <script src="../site-shell.js?v=20261129-footer-visits"></script>
 <script src="../cgma-inline-management.js?v=20261208-admin-route"></script>
   <script src="../cgma-member-compact.js?v=20261129-v1" defer></script>
