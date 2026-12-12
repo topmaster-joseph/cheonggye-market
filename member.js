@@ -124,7 +124,7 @@ async function requestSiteAccess(){
     const result=await api(ACCESS,'/request',{method:'POST',body:JSON.stringify({site:SITE,tenant:TENANT,role:'member',note,business_name:d.storeName,contact_phone:d.applicantPhone,business_number:d.businessNumber})});
     if(result.already_authorized){status('accessRequestStatus','이미 정회원 권한이 확인되었습니다. 화면을 다시 불러옵니다.');setTimeout(()=>location.reload(),500);return;}
     const submittedNewStore=d.storeRegistryState==='new';
-    status('accessRequestStatus',result.already_pending?'이미 정회원 신청이 접수되어 검수 중입니다.':submittedNewStore?'정회원 신청과 신규 점포 정보가 함께 접수되었습니다. 임원 검수 후 점포 등록과 정회원 권한 연결을 진행합니다.':'정회원 신청이 접수되었습니다. 임원 검수 후 이 Google 계정에 정회원 권한이 자동 연결됩니다.');
+    status('accessRequestStatus',result.already_pending?'이미 정회원 신청이 접수되어 검수 중입니다.':submittedNewStore?'정회원 신청과 신규 점포 정보가 함께 접수되었습니다. 임원 검수 후 점포 등록과 정회원 권한 연결을 진행합니다.':'정회원 신청이 접수되었습니다. 임원 검수 후 이 계정에 정회원 권한이 자동 연결됩니다.');
     setStage(3);
   }catch(e){status('accessRequestStatus',e.message==='unauthorized'?'Google 로그인을 다시 확인해 주세요.':'정회원 신청을 처리하지 못했습니다.','error')}
   finally{button.disabled=false}
@@ -191,17 +191,18 @@ async function loadClaims(){
 
 // Every visible label follows the account's real membership state, so an approved member is never shown as a free member.
 const MEMBER_STATE={
-  signedOut:{top:'무료회원 · 정회원 신청',kicker:'MEMBER ACCOUNT',title:'먼저 가볍게,<br>필요할 때 정회원으로.',lead:null,account:'FREE MEMBER · GOOGLE VERIFIED'},
+  signedOut:{top:'상인회 회원가입',kicker:'MEMBER SIGN UP',title:'청계면상인회<br>회원가입',lead:'EKODI 통합인증 이메일 아이디로 바로 가입하고, 정회원 신청까지 한 번에 접수합니다. 이미 회원이면 아래 ‘Google 로그인’ 또는 ‘이메일 로그인’을 누르세요.',account:'FREE MEMBER · GOOGLE VERIFIED'},
   free:{top:'무료회원 · 정회원 신청',kicker:'FREE MEMBER',title:'무료회원으로 로그인했습니다.',lead:'상인회 정회원이 되려면 아래에서 심사에 필요한 정보만 입력해 신청해 주세요.',account:'FREE MEMBER · GOOGLE VERIFIED'},
-  pending:{top:'무료회원 · 정회원 심사 중',kicker:'FREE MEMBER · 심사 중',title:'정회원 신청을<br>검토하고 있습니다.',lead:'임원 검수가 끝나면 같은 Google 계정으로 내 가게를 연결할 수 있습니다.',account:'FREE MEMBER · 정회원 심사 중'},
+  pending:{top:'무료회원 · 정회원 심사 중',kicker:'FREE MEMBER · 심사 중',title:'정회원 신청을<br>검토하고 있습니다.',lead:'임원 검수가 끝나면 같은 계정으로 내 가게를 연결할 수 있습니다.',account:'FREE MEMBER · 정회원 심사 중'},
   member:{top:'정회원 · 내 가게',kicker:'REGULAR MEMBER',title:'정회원 승인 완료,<br>이제 내 가게를 연결하세요.',lead:'승인된 점포에는 내 가게 관리와 Marketing AI Basic이 정회원 혜택으로 제공됩니다.',account:'정회원 · GOOGLE VERIFIED'}
 };
 const DEFAULT_LEAD=$('memberHeroLead')?.textContent||'';
 function applyMemberState(key){const s=MEMBER_STATE[key]||MEMBER_STATE.signedOut;const set=(id,v,html)=>{const n=$(id);if(n)html?n.innerHTML=v:n.textContent=v};set('memberTopStatus',s.top);set('memberHeroKicker',s.kicker);set('memberHeroTitle',s.title,true);set('memberHeroLead',s.lead||DEFAULT_LEAD);set('accountKicker',s.account);document.body.dataset.memberState=key}
 async function authorizedUI(){applyMemberState('member');show('accessCard',false);show('storeCard',true);setStage(4);try{await Promise.all([loadStores(),loadClaims()])}catch{status('claimStatus','회원 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.','error')}}
-function unregisteredUI(s,access={}){show('storeCard',false);show('claimsCard',false);show('serviceCard',false);show('accessCard',true);$('accessEmail').textContent=s.user.email||'Google 로그인 계정';const pending=access.status==='pending';applyMemberState(pending?'pending':'free');$('accessCopy').textContent=pending?'정회원 신청이 접수되어 임원 검수 중입니다.':'무료 로그인은 완료되었습니다. 정회원 심사에 필요한 정보만 추가로 입력해 주세요.';if(pending){status('accessRequestStatus','정회원 신청이 이미 접수되어 검수 중입니다. 승인되면 같은 Google 계정으로 바로 이용할 수 있습니다.');$('requestAccess').disabled=true;setStage(3)}else{setStage(2)}}
+function unregisteredUI(s,access={}){show('storeCard',false);show('claimsCard',false);show('serviceCard',false);show('accessCard',true);$('accessEmail').textContent=s.user.email||'Google 로그인 계정';const pending=access.status==='pending';applyMemberState(pending?'pending':'free');$('accessCopy').textContent=pending?'정회원 신청이 접수되어 임원 검수 중입니다.':'무료 로그인은 완료되었습니다. 정회원 심사에 필요한 정보만 추가로 입력해 주세요.';if(pending){status('accessRequestStatus','정회원 신청이 이미 접수되어 검수 중입니다. 승인되면 같은 계정으로 바로 이용할 수 있습니다.');$('requestAccess').disabled=true;setStage(3)}else{setStage(2)}}
 
 async function signedInUI(s){
+  signupMode(false);
   show('loginCard',false);show('accountCard',true);$('accountEmail').textContent=s.user.email||s.user.user_metadata?.full_name||'Google 계정';
   await updateAdminEntry(s);
   if(!$('applicantName').value)$('applicantName').value=s.user.user_metadata?.full_name||s.user.user_metadata?.name||'';
@@ -209,13 +210,110 @@ async function signedInUI(s){
   try{
     const access=await loadSiteAccess();
     if(access.status==='active'||access.status==='pre_registered')await authorizedUI();
-    else unregisteredUI(s,access);
+    else{unregisteredUI(s,access);if(autoRequestAfterSignup&&access.status!=='pending'){autoRequestAfterSignup=false;await requestSiteAccess();}}
   }catch{show('accessCard',true);show('storeCard',false);status('accessRequestStatus','정회원 권한 확인에 실패했습니다. 잠시 후 다시 시도해 주세요.','error');setStage(2)}
 }
-async function signedOutUI(){applyMemberState('signedOut');show('memberAdminEntry',false);show('loginCard',true);show('accountCard',false);show('accessCard',false);show('storeCard',false);show('claimsCard',false);show('serviceCard',false);setStage(1);}
+async function signedOutUI(){applyMemberState('signedOut');show('memberAdminEntry',false);show('loginCard',false);show('accountCard',false);show('accessCard',true);signupMode(true);show('storeCard',false);show('claimsCard',false);show('serviceCard',false);setStage(1);}
 
+// ── 비로그인 상인회 회원가입(2026-12-12 회장 요청) ──
+// EKODI 통합인증(같은 Supabase Auth)의 이메일 아이디·비밀번호로 가입하고, 메일 인증코드를 확인하면
+// 그 자리에서 로그인되어 위에 입력한 정회원 신청이 자동으로 접수된다. 비밀번호는 Supabase Auth만 보관한다.
+const IDENTITY=`${SUPABASE_URL}/functions/v1/identity-api`;
+const EMAIL_RE=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+let signupStage='form';let autoRequestAfterSignup=false;let checkedEmail='';
+const suEmail=()=>String($('suEmail')?.value||'').trim().toLowerCase();
+function signupMode(on){
+  show('signupAccount',on);show('accessGoogleNote',!on);
+  $('accessStepNo').textContent=on?'1':'2';
+  $('accessTitle').textContent=on?'상인회 회원가입':'정회원 신청';
+  $('accessCopy').textContent=on?'EKODI 통합인증 이메일 아이디와 비밀번호를 정하고, 상인회 가입에 필요한 정보를 함께 입력해 주세요.':'무료 로그인은 완료되었습니다. 정회원 심사에 필요한 정보만 추가로 입력해 주세요.';
+  if(!on){signupStage='form';show('suOtpRow',false);}
+  $('requestAccess').textContent=on?(signupStage==='otp'?'인증코드 확인하고 가입 완료':'인증메일 받고 가입신청'):'정회원 신청 제출';
+}
+async function identityPost(path,body){
+  const r=await fetch(IDENTITY+path,{method:'POST',headers:{apikey:PUBLISHABLE_KEY,'content-type':'application/json'},body:JSON.stringify(body)});
+  const data=await r.json().catch(()=>({}));
+  if(r.status===429)throw new Error('조회가 많습니다. 잠시 후 다시 시도해 주세요.');
+  if(!r.ok)throw new Error(data.error==='invalid_email'?'올바른 이메일 주소를 입력해 주세요.':data.error==='invalid_input'?'성명과 연락처를 정확히 입력해 주세요.':'지금은 확인할 수 없습니다. 잠시 후 다시 시도해 주세요.');
+  return data;
+}
+async function checkEmail(){
+  const email=suEmail();const state=$('suEmailState');
+  if(!EMAIL_RE.test(email)){state.textContent='올바른 이메일 주소를 입력해 주세요.';state.dataset.tone='warn';return false;}
+  state.textContent='확인 중…';state.dataset.tone='';
+  try{const {available}=await identityPost('/email/availability',{email});
+    checkedEmail=available?email:'';
+    state.textContent=available?'사용할 수 있는 이메일 아이디입니다.':'이미 가입된 이메일입니다. ‘이메일 로그인’ 또는 ‘비밀번호 찾기’를 이용해 주세요.';
+    state.dataset.tone=available?'ok':'warn';return available;
+  }catch(e){state.textContent=e.message;state.dataset.tone='warn';return null;}
+}
+function signupError(error){
+  const msg=String(error?.message||'');
+  if(/already registered|already been registered|user_already_exists/i.test(msg))return '이미 가입된 이메일입니다. ‘이메일 로그인’ 또는 ‘비밀번호 찾기’를 이용해 주세요.';
+  if(/invalid.*otp|token.*(expired|invalid)|otp_expired/i.test(msg))return '인증코드가 맞지 않거나 만료되었습니다. ‘다시 받기’로 새 코드를 받아 주세요.';
+  if(/rate limit|too many|429/i.test(msg))return '요청이 많습니다. 잠시 후 다시 시도해 주세요.';
+  if(/weak|password/i.test(msg))return '비밀번호를 12자 이상, 다른 곳에서 쓰지 않는 것으로 정해 주세요.';
+  return '가입을 처리하지 못했습니다. 입력 내용을 확인하고 다시 시도해 주세요.';
+}
+async function signupSubmit(){
+  const button=$('requestAccess');
+  const email=suEmail(),password=$('suPassword').value,password2=$('suPassword2').value;
+  const d=applicationData();
+  if(!EMAIL_RE.test(email))return status('accessRequestStatus','이메일 아이디를 정확히 입력해 주세요.','warn');
+  if(signupStage==='form'){
+    if(password.length<12)return status('accessRequestStatus','비밀번호는 12자 이상으로 정해 주세요.','warn');
+    if(password!==password2)return status('accessRequestStatus','비밀번호 확인이 일치하지 않습니다.','warn');
+  }
+  const errorMessage=validateApplication(d);
+  if(errorMessage)return status('accessRequestStatus',errorMessage,'warn');
+  button.disabled=true;
+  try{
+    if(signupStage==='form'){
+      if(checkedEmail!==email){const ok=await checkEmail();if(ok===false)return status('accessRequestStatus','이미 가입된 이메일입니다. ‘이메일 로그인’ 또는 ‘비밀번호 찾기’를 이용해 주세요.','warn');}
+      const {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:AUTH_HUB,data:{full_name:d.applicantName}}});
+      if(error)throw error;
+      // 인증메일 확인 없이 바로 로그인되는 설정이면 가입을 진행하지 않는다(EKODI 통합인증과 같은 안전장치).
+      if(data?.session){await sb.auth.signOut({scope:'local'}).catch(()=>{});throw new Error('email_confirmation_not_enforced');}
+      if(data?.user&&Array.isArray(data.user.identities)&&!data.user.identities.length)throw new Error('already registered');
+      signupStage='otp';show('suOtpRow',true);$('requestAccess').textContent='인증코드 확인하고 가입 완료';$('suOtp').focus();
+      status('accessRequestStatus',`${email}로 인증메일을 보냈습니다. 메일의 6자리 인증코드를 입력하고 ‘가입 완료’를 눌러 주세요(스팸함도 확인).`);
+      return;
+    }
+    const token=String($('suOtp').value||'').trim();
+    if(!/^\d{6,8}$/.test(token))return status('accessRequestStatus','메일로 받은 숫자 인증코드를 입력해 주세요.','warn');
+    autoRequestAfterSignup=true;
+    const {data,error}=await sb.auth.verifyOtp({email,token,type:'signup'});
+    if(error){autoRequestAfterSignup=false;throw error;}
+    if(!data?.session||!data?.user?.email_confirmed_at){autoRequestAfterSignup=false;throw new Error('confirmed_email_session_required');}
+    $('suPassword').value='';$('suPassword2').value='';$('suOtp').value='';
+    status('accessRequestStatus','가입이 완료되었습니다. 정회원 신청을 접수하고 있습니다…');
+  }catch(e){status('accessRequestStatus',signupError(e),'error');}
+  finally{button.disabled=false;}
+}
+async function resendSignup(){
+  const email=suEmail();if(!EMAIL_RE.test(email))return status('accessRequestStatus','이메일 아이디를 먼저 입력해 주세요.','warn');
+  try{const {error}=await sb.auth.resend({type:'signup',email,options:{emailRedirectTo:AUTH_HUB}});if(error)throw error;status('accessRequestStatus','인증메일을 다시 보냈습니다. 받은 편지함과 스팸함을 확인해 주세요.');}
+  catch(e){status('accessRequestStatus',signupError(e),'error');}
+}
+async function findId(){
+  const out=$('fiResult');const name=$('fiName').value.trim(),phone=$('fiPhone').value.trim();
+  if(name.length<2||phone.replace(/\D/g,'').length<9){out.textContent='성명과 연락처를 입력해 주세요.';return;}
+  out.textContent='찾는 중…';
+  try{const {emails=[]}=await identityPost('/email/find',{site:SITE,name,phone});
+    out.textContent=emails.length?`가입 이메일: ${emails.join(', ')} — 이 아이디로 ‘이메일 로그인’하거나, 비밀번호가 기억나지 않으면 ‘비밀번호 찾기’를 눌러 주세요. (Google로 가입했다면 ‘Google 로그인’)`:'일치하는 가입 정보가 없습니다. 상인회 가입신청 때 입력한 성명·연락처인지 확인해 주세요.';
+  }catch(e){out.textContent=e.message;}
+}
+function hubWith(param,value){const u=new URL(AUTH_HUB);u.searchParams.set(param,value);return u.href;}
+$('suCheck').onclick=checkEmail;
+$('suEmail').addEventListener('input',()=>{if(suEmail()!==checkedEmail){checkedEmail='';$('suEmailState').dataset.tone='';}});
+$('suResend').onclick=resendSignup;
+$('suGoogle').onclick=openAuthHub;
+$('suEmailLogin').onclick=()=>location.assign(hubWith('ekodi_email_mode','login'));
+$('suReset').onclick=()=>location.assign(hubWith('ekodi_email_action','reset'));
+$('suFindId').onclick=()=>{const box=$('findIdBox');const open=box.classList.contains('hide');show('findIdBox',open);$('suFindId').setAttribute('aria-expanded',String(open));if(open)$('fiName').focus();};
+$('fiSubmit').onclick=findId;
 $('googleLogin').onclick=openAuthHub;
-$('requestAccess').onclick=requestSiteAccess;
+$('requestAccess').onclick=async()=>{if(await session())return requestSiteAccess();return signupSubmit();};
 $('logout').onclick=async()=>{await sb.auth.signOut();await signedOutUI()};
 document.querySelectorAll('input[name="storeRegistryState"]').forEach(input=>input.addEventListener('change',()=>{const isNew=storeRegistryState()==='new';show('newStoreHint',isNew);$('storeNameApply').placeholder=isNew?'신규 상호명 직접 입력':'상호명';$('storeAddressApply').placeholder=isNew?'신규 점포의 무안군 청계면 이하 주소':'무안군 청계면 이하 주소';}));
 $('storeSearch').addEventListener('input',renderStores);

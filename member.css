@@ -11,3 +11,20 @@
 .member-user-page .identity-grid>div>.microcopy{grid-column:2;margin:0}
 .member-user-page .identity-grid{gap:0 12px}
 .member-user-page .store-list .store[aria-pressed="true"]{outline:2px solid #1f6b47}
+
+/* 2026-12-12 비로그인 상인회 회원가입: 이메일 아이디·비밀번호 + 가입 항목 한 화면 */
+.member-user-page .signup-account{margin:4px 0 10px;padding:10px 12px;border:1px solid #d9e4dc;border-radius:12px;background:#f7faf8}
+.member-user-page .inline-pair{display:flex;gap:6px;min-width:0}
+.member-user-page .inline-pair input{flex:1 1 auto;min-width:0}
+.member-user-page .inline-pair button{flex:0 0 auto;white-space:nowrap;padding:0 12px}
+.member-user-page #suEmailState,.member-user-page #fiResult{margin:2px 0 4px calc(7.2em + 8px);font-size:12px}
+.member-user-page #suEmailState[data-tone="ok"]{color:#1f6b47;font-weight:700}
+.member-user-page #suEmailState[data-tone="warn"]{color:#a33a1f;font-weight:700}
+.member-user-page .signup-links{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:8px 0 0;font-size:12.5px;color:#5b6b61}
+.member-user-page .link-btn{background:none;border:0;padding:2px 0;min-height:0;color:#1f6b47;font:inherit;font-weight:750;text-decoration:underline;cursor:pointer}
+.member-user-page .find-id{margin-top:8px;padding-top:8px;border-top:1px dashed #cfdcd3}
+@media(max-width:420px){.member-user-page #suEmailState,.member-user-page #fiResult{margin-left:0}}
+.member-user-page .inline-pair button{min-height:0;padding:0 9px;font-size:12.5px;border-radius:10px}
+.member-user-page .signup-account .field-row{grid-template-columns:6.4em minmax(0,1fr)}
+.member-user-page .signup-account #suEmailState{margin-left:calc(6.4em + 8px)}
+@media(max-width:420px){.member-user-page .signup-account #suEmailState{margin-left:0}}
