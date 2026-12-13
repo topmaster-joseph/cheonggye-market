@@ -85,22 +85,29 @@ async function delegatedMotorFestivalResponse(request, env) {
   return new Response('CGMA motor festival unavailable', { status: 502, headers: { 'cache-control': 'no-store' } });
 }
 
-// 행사 현장 출석체크(QR, 2026-12-13): EKODI 소유 페이지(ekodi.kr/cgma/checkin/ · /cgma/checkin/admin/).
-// 명단 대조·기록은 EKODI Storage Control API가 하며, 여기서는 전용 라우트 응답만 그대로 통과시킨다.
-const CHECKIN_PREFIX = `${PREFIX}/checkin`;
-function isCheckinPath(pathname) {
-  return pathname === CHECKIN_PREFIX || pathname.startsWith(`${CHECKIN_PREFIX}/`);
+// EKODI 소유 상인회 화면(2026-12-13): 경로 접두사 → EKODI 전용 라우트 표시. 여기서는 그 라우트의 응답만 통과시키고
+// Pages SPA로는 절대 보내지 않는다(데이터·권한은 EKODI가 서버에서 확인).
+//   /cgma/checkin  행사 현장 출석체크(QR) · /cgma/my  상인회 마이페이지(업무 메뉴 탭)
+const EKODI_OWNED_ROUTES = Object.freeze([
+  Object.freeze({ prefix: `${PREFIX}/checkin`, route: 'cgma-checkin', label: 'CGMA check-in' }),
+  Object.freeze({ prefix: `${PREFIX}/my`, route: 'cgma-my', label: 'CGMA My page' }),
+]);
+function ekodiOwnedRoute(pathname) {
+  const path = String(pathname || '');
+  return EKODI_OWNED_ROUTES.find(r => path === r.prefix || path.startsWith(`${r.prefix}/`)) || null;
 }
+function isCheckinPath(pathname) { return ekodiOwnedRoute(pathname)?.route === 'cgma-checkin'; }
+function isMyPagePath(pathname) { return ekodiOwnedRoute(pathname)?.route === 'cgma-my'; }
 
-async function delegatedCheckinResponse(request, env) {
-  if (!env?.EKODI_SHARED?.fetch) return new Response('CGMA check-in unavailable', { status: 503, headers: { 'cache-control': 'no-store' } });
+async function delegatedEkodiOwnedResponse(request, env, owned) {
+  if (!env?.EKODI_SHARED?.fetch) return new Response(`${owned.label} unavailable`, { status: 503, headers: { 'cache-control': 'no-store' } });
   try {
     const response = await env.EKODI_SHARED.fetch(request);
-    // Only the dedicated EKODI route may answer; never fall back to the Pages SPA for this path.
-    if (response?.headers?.get('x-ekodi-route') === 'cgma-checkin') return response;
+    if (response?.headers?.get('x-ekodi-route') === owned.route) return response;
   } catch {}
-  return new Response('CGMA check-in unavailable', { status: 502, headers: { 'cache-control': 'no-store' } });
+  return new Response(`${owned.label} unavailable`, { status: 502, headers: { 'cache-control': 'no-store' } });
 }
+async function delegatedCheckinResponse(request, env) { return delegatedEkodiOwnedResponse(request, env, EKODI_OWNED_ROUTES[0]); }
 
 function isBoardPath(pathname) {
   return pathname === `${PREFIX}/board` || pathname.startsWith(`${PREFIX}/board/`);
@@ -402,7 +409,7 @@ export default {
     if (isMemberAccountingPath(url.pathname)) return delegatedMemberAccountingResponse(request, env);
     if (isAiEducationPath(url.pathname)) return delegatedAiEducationResponse(request, env);
     if (isMotorFestivalPath(url.pathname)) return delegatedMotorFestivalResponse(request, env);
-    if (isCheckinPath(url.pathname)) return delegatedCheckinResponse(request, env);
+    { const owned = ekodiOwnedRoute(url.pathname); if (owned) return delegatedEkodiOwnedResponse(request, env, owned); }
     if (isBoardPath(url.pathname)) return delegatedBoardResponse(request, env);
     if (isLivePath(url.pathname)) return delegatedLiveResponse(request, env);
     if (isOwnerAdminPath(url.pathname)) return delegatedOwnerAdminResponse(request, env);
@@ -451,4 +458,4 @@ export default {
   },
 };
 
-export { PREFIX, UPSTREAM_ORIGIN, upstreamUrl, canonicalLocation, rewriteHtml, publicCanonical, isAccountingNoticePath, delegatedAccountingNoticeResponse, isAiEducationPath, delegatedAiEducationResponse, isBoardPath, delegatedBoardResponse, isLivePath, delegatedLiveResponse, isMarketingPath, delegatedMarketingResponse, isOwnerAdminPath, delegatedOwnerAdminResponse, isCheckinPath, delegatedCheckinResponse, isMotorFestivalPath, delegatedMotorFestivalResponse };
+export { PREFIX, UPSTREAM_ORIGIN, upstreamUrl, canonicalLocation, rewriteHtml, publicCanonical, isAccountingNoticePath, delegatedAccountingNoticeResponse, isAiEducationPath, delegatedAiEducationResponse, isBoardPath, delegatedBoardResponse, isLivePath, delegatedLiveResponse, isMarketingPath, delegatedMarketingResponse, isOwnerAdminPath, delegatedOwnerAdminResponse, isCheckinPath, isMyPagePath, ekodiOwnedRoute, delegatedCheckinResponse, isMotorFestivalPath, delegatedMotorFestivalResponse };
