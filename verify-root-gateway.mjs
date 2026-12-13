@@ -345,6 +345,23 @@ assert.match(await (await import('node:fs/promises')).readFile(new URL('./cgma-r
   console.log('CGMA check-in delegation OK');
 }
 
+// 상인회 마이페이지(/cgma/my): 같은 표로 위임, cgma-my 라우트만 통과.
+{
+  const { isMyPagePath } = await import('./cgma-root-gateway.js');
+  for (const p of ['/cgma/my','/cgma/my/','/cgma/my/app.js']) assert.equal(isMyPagePath(p), true, p);
+  for (const p of ['/cgma/mypage','/cgma/member','/cgma/myx']) assert.equal(isMyPagePath(p), false, p);
+  const savedFetch = globalThis.fetch; let pagesCalls = 0;
+  globalThis.fetch = async () => { pagesCalls++; return new Response('spa', { status: 200 }); };
+  try {
+    const ok = await gateway.fetch(new Request('https://ekodi.kr/cgma/my/?tab=member'), { EKODI_SHARED: { fetch: async () => new Response('상인회 메뉴', { status: 200, headers: { 'x-ekodi-route': 'cgma-my' } }) } });
+    assert.equal(ok.status, 200);
+    const wrong = await gateway.fetch(new Request('https://ekodi.kr/cgma/my/'), { EKODI_SHARED: { fetch: async () => new Response('x', { status: 200, headers: { 'x-ekodi-route': 'cgma-checkin' } }) } });
+    assert.equal(wrong.status, 502);
+    assert.equal(pagesCalls, 0);
+  } finally { globalThis.fetch = savedFetch; }
+  console.log('CGMA My page delegation OK');
+}
+
  
 // Accounting notices are handled by the CGMA-owned gateway and delegated
 // through the existing Service Binding, never by Pages SPA fallbacks.
