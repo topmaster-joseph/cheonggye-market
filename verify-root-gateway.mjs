@@ -324,6 +324,27 @@ assert.match(await (await import('node:fs/promises')).readFile(new URL('./cgma-r
   console.log('CGMA motor festival delegation OK');
 }
 
+// 행사 현장 출석체크(QR): EKODI_SHARED에 위임, 전용 라우트 헤더(cgma-checkin)만 통과, Pages SPA로 절대 가지 않음.
+{
+  const { isCheckinPath } = await import('./cgma-root-gateway.js');
+  for (const p of ['/cgma/checkin','/cgma/checkin/','/cgma/checkin/app.js','/cgma/checkin/admin/','/cgma/checkin/admin/app.js','/cgma/checkin/admin/qr.js']) assert.equal(isCheckinPath(p), true, p);
+  for (const p of ['/cgma/checkinx','/cgma/check','/cgma/admin','/cgma/member']) assert.equal(isCheckinPath(p), false, p);
+  let pagesCalls = 0; const savedFetch = globalThis.fetch;
+  globalThis.fetch = async () => { pagesCalls++; return new Response('<html>Pages SPA</html>', { status: 200, headers: { 'content-type': 'text/html' } }); };
+  try {
+    let delegated = '';
+    const ok = await gateway.fetch(new Request('https://ekodi.kr/cgma/checkin/?e=assembly-2026'), { EKODI_SHARED: { fetch: async r => { delegated = r.url; return new Response('정회원 출석하기', { status: 200, headers: { 'content-type': 'text/html', 'x-ekodi-route': 'cgma-checkin' } }); } } });
+    assert.equal(ok.status, 200);
+    assert.equal(delegated, 'https://ekodi.kr/cgma/checkin/?e=assembly-2026');
+    assert.match(await ok.text(), /정회원 출석하기/);
+    const wrongRoute = await gateway.fetch(new Request('https://ekodi.kr/cgma/checkin/admin/'), { EKODI_SHARED: { fetch: async () => new Response('x', { status: 200, headers: { 'x-ekodi-route': 'workspace-admin' } }) } });
+    assert.equal(wrongRoute.status, 502);
+    assert.equal((await gateway.fetch(new Request('https://ekodi.kr/cgma/checkin/'), {})).status, 503);
+    assert.equal(pagesCalls, 0, 'check-in path must never reach the Pages upstream');
+  } finally { globalThis.fetch = savedFetch; }
+  console.log('CGMA check-in delegation OK');
+}
+
  
 // Accounting notices are handled by the CGMA-owned gateway and delegated
 // through the existing Service Binding, never by Pages SPA fallbacks.
