@@ -4,7 +4,9 @@
   const labels={essential:'바로가기',festival:'골목축제',support:'상권 관련 지원사업',revitalization:'상권활성화 지원사업',urban:'도시재생 특화사업',communication:'소통채널'};
   const id=new URLSearchParams(location.search).get('id')||'';
   const $=name=>document.getElementById(name);
-  $('resourceBack').href=route('/#resources');$('resourceHome').href=route('/');
+  // 2026-12-15: 화면에 없는 요소(resourceHome 등) 때문에 스크립트가 멈춰 '불러오는 중'에 고정되던 문제 방지
+  const setHref=(name,value)=>{const el=$(name);if(el)el.href=route(value)};
+  setHref('resourceBack','/#resources');setHref('resourceHome','/');
   if(id==='member-registration'){location.replace(route('/member'));return}
   if(id==='merchant-list-2024'){location.replace(route('/#registered-market'));return}
 
@@ -45,7 +47,8 @@
   async function load(){
     if(!id){$('resourceTitle').textContent='자료를 찾을 수 없습니다';$('resourceContent').innerHTML='<div class="resource-empty">자료실에서 다시 선택해 주세요.</div>';return}
     try{
-      const response=await fetch(route(`/api/resources?id=${encodeURIComponent(id)}`));
+      const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),12000);
+      const response=await fetch(route(`/api/resources?id=${encodeURIComponent(id)}`),{signal:ctrl.signal}).finally(()=>clearTimeout(timer));
       const data=await response.json();if(!response.ok)throw new Error(data.error||'resource');
       renderItem(data.item);related(data.item);
     }catch(error){console.error(error);$('resourceTitle').textContent='자료를 찾을 수 없습니다';$('resourceNote').textContent='';$('resourceContent').innerHTML='<div class="resource-empty">자료가 이동되었거나 공개 상태가 변경되었습니다.</div>'}
