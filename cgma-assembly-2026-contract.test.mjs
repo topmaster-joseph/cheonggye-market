@@ -57,7 +57,8 @@ test('QR check-in: event-day only, code-gated, officer-only code, no PII in audi
  assert.match(q,/grant execute on function public\.cgma_assembly_2026_checkin_code\(boolean\) to authenticated;/);
  assert.match(q,/c->>'role' is distinct from 'officer'/);
  assert.match(q,/raise exception 'invalid_code'/);assert.match(q,/raise exception 'event_not_started'/);assert.match(q,/raise exception 'checkin_busy'/);
- assert.doesNotMatch(q.slice(q.indexOf('attendance_checkin')),/'store',store|'name',nm\)\);\n end if;/);
+ const audit=q.split('\n').filter(l=>/jsonb_build_object\('revision',s\.revision\+1,'result'|jsonb_build_object\('rotated'/.test(l));
+ assert.equal(audit.length,2);for(const l of audit)assert.doesNotMatch(l,/store|name|nm\b/);
  assert.match(js,/cgma_assembly_2026_checkin'/);assert.match(js,/\/\^\[a-z0-9\]\{12\}\$\//);
  assert.doesNotMatch(js,/cdn\.jsdelivr\.net\/npm\/qrcode/);assert.match(js,/qrcode\.min\.js/);
  assert.doesNotMatch(js,/localStorage|sessionStorage/);
