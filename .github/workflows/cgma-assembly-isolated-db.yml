@@ -11,6 +11,8 @@ on:
       - 'tests/cgma-assembly-open-signup-db.sql'
       - 'tests/cgma-assembly-progress-db.sql'
       - 'tests/cgma-assembly-attendance-db.sql'
+      - 'tests/cgma-assembly-checkin-db.sql'
+      - 'migrations/supabase/20261214_*.sql'
       - 'migrations/supabase/20261209_*.sql'
       - 'programs/assembly/2026/**'
       - '.github/workflows/cgma-assembly-isolated-db.yml'
@@ -48,3 +50,5 @@ jobs:
           psql -h 127.0.0.1 -p 5432 -U postgres -d cgma_assembly_open_signup -v ON_ERROR_STOP=1 -f tests/cgma-assembly-open-signup-db.sql
           createdb -h 127.0.0.1 -p 5432 -U postgres cgma_assembly_attendance
           psql -h 127.0.0.1 -p 5432 -U postgres -d cgma_assembly_attendance -v ON_ERROR_STOP=1 -f tests/cgma-assembly-attendance-db.sql
+          createdb -h 127.0.0.1 -p 5432 -U postgres cgma_assembly_checkin
+          psql -h 127.0.0.1 -p 5432 -U postgres -d cgma_assembly_checkin -v ON_ERROR_STOP=1 -f tests/cgma-assembly-checkin-db.sql
