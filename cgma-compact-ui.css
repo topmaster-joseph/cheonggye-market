@@ -88,7 +88,7 @@ body.cgma-user-page .map-side-panel{display:none!important}
 .store-index-tabs::-webkit-scrollbar{display:none}
 .store-index-tabs button{flex:0 0 auto;min-width:34px;min-height:32px;padding:2px 8px;border:1px solid #d3e0d8;border-radius:8px;background:#f7faf8;color:#214639;font-weight:800;font-size:14px;cursor:pointer}
 .store-index-tabs button small{font-size:11px;font-weight:700;opacity:.8}
-.store-index-tabs button[aria-selected="true"]{background:#164e3a;border-color:#164e3a;color:#fff}
+.store-index-tabs button[aria-pressed="true"]{background:#164e3a;border-color:#164e3a;color:#fff}
 .store-index-tabs button:disabled{opacity:.3;cursor:default}
 .store-index-list{list-style:none;margin:4px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px}
 .store-index-list button{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:6px;align-items:center;width:100%;padding:5px 8px;border:1px solid #e3ebe6;border-radius:9px;background:#fff;text-align:left;cursor:pointer;line-height:1.2}
@@ -165,3 +165,20 @@ body.cgma-user-page .resource-card.video{background:#fff!important;color:inherit
 body.cgma-user-page .resource-card.video::before,body.cgma-user-page .resource-card.video::after{display:none!important;content:none!important}
 body.cgma-user-page .resource-card.video span{font-size:11.5px!important;font-weight:800;transform:none!important}
 body.cgma-user-page .resource-card.video .resource-type::before{content:'▶ ';color:#e4572e}
+
+/* 운영에서 에코디 플랫폼이 메뉴에 넣는 버튼(예: 소식지)도 로그인 버튼 옆 같은 줄에 */
+header.cgma-shared-header{grid-template-columns:minmax(0,1fr) auto auto!important}
+header.cgma-shared-header nav#nav>a,header.cgma-shared-header nav#nav>button{grid-row:1!important;grid-column:3!important;min-height:30px!important;height:auto!important;padding:4px 10px!important;font-size:12px!important;line-height:1.2!important;border-radius:999px!important;width:auto!important;margin:0!important;border:1px solid #c9d8cf!important;background:#fff!important;white-space:nowrap}
+header.cgma-shared-header .cgma-header-tabs{grid-column:1/-1!important}
+@media(min-width:900px){
+  header.cgma-shared-header{grid-template-columns:auto minmax(0,1fr) auto auto!important}
+  header.cgma-shared-header .cgma-header-tabs{grid-column:2!important}
+  header.cgma-shared-header .cgma-header-tools{grid-column:3!important}
+  header.cgma-shared-header nav#nav>a,header.cgma-shared-header nav#nav>button{grid-column:4!important}
+}
+/* 가나다 버튼: 두 줄 격자(한 줄 9칸) — 글자가 화면 밖으로 숨지 않게(에코디 공통 가독성 정책과 같은 방향) */
+.cgma-store-index .store-index-tabs{display:grid!important;grid-template-columns:repeat(9,minmax(0,1fr))!important;gap:3px!important;overflow:visible!important;padding-bottom:4px}
+.cgma-store-index .store-index-tabs button{width:100%!important;min-width:0!important;min-height:32px!important;height:auto!important;padding:2px 0!important;margin:0!important;font-size:14px!important}
+.cgma-store-index .store-index-tabs button[data-store-tab="전체"]{grid-column:span 1}
+@media(min-width:720px){.cgma-store-index .store-index-tabs{grid-template-columns:repeat(17,minmax(0,1fr))!important}}
+.cgma-store-index .store-index-list button{min-height:0!important;height:auto!important;width:100%!important;margin:0!important}
