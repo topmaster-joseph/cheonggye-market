@@ -20,10 +20,16 @@ const CHECKIN_BASE='https://cgma.or.kr/programs/assembly/2026/?checkin=';
 const QR_LIB=new URL('qrcode.min.js?v=1',document.currentScript?.src||location.href).href;
 let checkinDone=null,checkinBusy=false,qrCode='',qrRotateArmed=false;
 const checkinMsg=m=>m.includes('invalid_code')?'QR이 바뀌었거나 맞지 않습니다. 현장에 있는 QR을 다시 찍어 주세요.':m.includes('event_not_started')?'출석 체크는 총회 당일(12월 17일)에 할 수 있습니다.':m.includes('checkin_closed')?'총회 출석 체크가 끝났습니다. 상인회에 말씀해 주세요.':m.includes('checkin_busy')?'출석 체크가 몰리고 있습니다. 잠시 후 다시 눌러 주세요.':m.includes('store_and_name_required')?'상호와 성명을 입력해 주세요.':m.includes('checkin_unavailable')?'아직 총회 정보가 공개되지 않았습니다.':'출석을 체크하지 못했습니다. 잠시 후 다시 시도하거나 접수처에 말씀해 주세요.';
+// 2026-12-15 회장 요청: 출석체크를 참가신청 옆 탭으로. QR로 들어오면 이 탭이 바로 열린다.
+function checkinTab(){
+ if(CHECKIN_CODE)return checkinCard();
+ return '<section class="checkin-card" id="checkinCard"><h2>📱 총회 출석 체크</h2><p class="hint">'+DAY+' 정기총회 당일, 행사장에 있는 <b>출석 QR</b>을 휴대폰으로 찍으면 이 화면에서 상호·성명을 입력하고 본인 또는 대리로 출석을 체크할 수 있습니다.</p>'
+  +'<p class="hint">기념품('+E(GIFT)+')은 실제 참석한 정회원에게 드립니다.</p>'+(officer()?'<p class="hint"><a href="?tab=참석관리">참석관리에서 출석 QR 띄우기·인쇄 →</a></p>':'')+'</section>';
+}
 function checkinCard(){
  if(!CHECKIN_CODE)return '';
  if(checkinDone){const d=checkinDone;
-  return '<section class="checkin-card done" id="checkinCard"><h2>✅ 출석이 체크되었습니다</h2><p class="checkin-who"><b>'+E(d.store)+' · '+E(d.name)+'</b> 님'+(d.no?' · 연번 '+E(d.no):'')+' · '+(d.mode==='proxy'?'대리(위임) 참석':'본인 참석')+'</p>'
+  return '<section class="checkin-card done" id="checkinCard"><h2>✅ 출석이 체크되었습니다</h2><p class="checkin-who"><b>'+E(d.store)+' · '+E(d.name)+'</b> 님'+(d.no?' · 연번 '+E(d.no):'')+' · '+(d.mode==='proxy'?'대리':'본인')+'</p>'
    +(d.status==='already'?'<p class="hint">이미 출석으로 체크되어 있었습니다.</p>':d.status==='walkin'?'<p class="hint">참가신청 명단에 없어 현장 참석자로 함께 등록했습니다.</p>':'')
    +'<p class="hint">참여등록이 완료되었습니다. 기념품('+E(GIFT)+')은 총회를 마친 뒤 나눠 드립니다. 함께 오신 분은 같은 QR로 각자 체크해 주세요.</p><button type="button" id="checkinAgain">다른 사람 출석 체크</button></section>';}
  const rec=s?(officer()?s.ownAttendance:s.attendance):null;const own=rec&&typeof rec==='object'&&rec.choice?rec:null;
@@ -31,7 +37,7 @@ function checkinCard(){
  return '<section class="checkin-card" id="checkinCard"><h2>📱 총회 출석 체크</h2><p class="hint">'+DAY+' 정기총회 · 상호와 성명을 확인하고 출석 체크를 눌러 주세요.</p>'
   +'<form id="checkinForm" class="checkin-form"><label>상호<input name="store" maxlength="60" required autocomplete="organization" value="'+E(store)+'" placeholder="가게 이름"></label>'
   +'<label>성명<input name="name" maxlength="30" required autocomplete="name" value="'+E(name)+'" placeholder="참석자 이름"></label>'
-  +'<fieldset class="checkin-mode"><legend>참석 방식</legend><label><input type="radio" name="mode" value="self" checked> 본인 참석</label><label><input type="radio" name="mode" value="proxy"> 대리(위임) 참석</label></fieldset>'
+  +'<fieldset class="checkin-mode"><legend>참석 방식</legend><label><input type="radio" name="mode" value="self" checked> 본인</label><label><input type="radio" name="mode" value="proxy"> 대리</label></fieldset>'
   +'<button type="submit" class="primary checkin-submit">출석 체크</button></form></section>';
 }
 function bindCheckin(){
@@ -141,8 +147,8 @@ function basicPlan(){const d=plan();if(!d)return '<h2>기본계획</h2>'+notPubl
    +'<div><dt>일시</dt><dd>'+DAY+' 15:00~16:00 <small class="muted">(확정 · 수정 불가)</small></dd></div>'
    +'<div><dt>장소</dt><dd>'+ce('venue',x.venue,'wide','장소')+' <label class="inline-check"><input type="checkbox" data-f="venueConfirmed"'+(x.venueConfirmed?' checked':'')+'> 확정</label></dd></div>'
    +'<div><dt>예상 인원</dt><dd><input class="inline-num" type="number" min="1" max="500" data-f="count" value="'+E(x.count)+'">명</dd></div>'
-   +'<div><dt>참석 기념품</dt><dd>실제 참석자 1인 '+E(x.gift)+' <small class="muted">(확정)</small></dd></div></dl>'+editBar();}
- const rows=[['행사명',E(d.title)],['주제',E(d.theme||'함께 성장하는 상권, 함께 만들어가는 청계')],['일시',DAY+' 오후 3시~4시 (15:00~16:00, 60분)'],['장소',venueText(d)],['참석 대상',E(d.audience)],['예상 인원',E(d.count)+'명'],['참석 기념품','실제 참석자 1인 '+E(d.gift)],['식사',E(d.meal||'식사 제공 없음')],...(d.budgetTotal!=null?[['예산',won(d.budgetTotal)+' (예산안 탭 참고)']]:[]),['참가 신청','누구나 「참가신청」 탭에서 상호·이름으로 신청'],...(s.attendingCount!=null?[['현재 신청','참석 신청 '+Number(s.attendingCount)+'명']]:[])];
+   +'<div><dt>참석 기념품</dt><dd>실제 참석한 정회원 1인 '+E(x.gift)+' <small class="muted">(확정)</small></dd></div></dl>'+editBar();}
+ const rows=[['행사명',E(d.title)],['주제',E(d.theme||'함께 성장하는 상권, 함께 만들어가는 청계')],['일시',DAY+' 오후 3시~4시 (15:00~16:00, 60분)'],['장소',venueText(d)],['참석 대상',E(d.audience)],['예상 인원',E(d.count)+'명'],['참석 기념품','실제 참석한 정회원 1인 '+E(d.gift)],['식사',E(d.meal||'식사 제공 없음')],...(d.budgetTotal!=null?[['예산',won(d.budgetTotal)+' (예산안 탭 참고)']]:[]),['참가 신청','누구나 「참가신청」 탭에서 상호·이름으로 신청'],...(s.attendingCount!=null?[['현재 신청','참석 신청 '+Number(s.attendingCount)+'명']]:[])];
  return '<h2>기본계획</h2>'+draftBadge()+'<dl class="plan">'+rows.map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>').join('')+'</dl>'+editBar();
 }
 // 2026-12-09 회장 요청: 탭 이름 「회의안건/순서」, 제목 아래 「진행 : 정경탁 기획팀장」, 안건은 시간·제목·구분·세부내용·담당을 한 줄(표 한 행)로.
@@ -214,14 +220,14 @@ function budgetTab(){const d=plan();
  let html='<h2>예산안</h2>'+budgetNav()+'<h3 class="subhead">총회 예산</h3>'+draftBadge()+'<div class="table-wrap"><table class="budget"><thead><tr><th scope="col">항목</th><th scope="col">산출 근거</th><th scope="col">수량</th><th scope="col">단가</th><th scope="col">금액</th></tr></thead><tbody>'
   +lines.map(l=>'<tr><th scope="row">'+E(l.item)+'</th><td>'+E(l.basis)+'</td><td class="num">'+Number(l.qty).toLocaleString('ko-KR')+'</td><td class="num">'+won(l.unit)+'</td><td class="num">'+won(l.amount)+'</td><td class="calc">'+Number(l.qty).toLocaleString('ko-KR')+' × '+won(l.unit)+'</td></tr>').join('')
   +'</tbody><tfoot><tr><th scope="row" colspan="4">합계</th><td class="num"><strong>'+won(d.budgetTotal)+'</strong></td></tr></tfoot></table></div>'
-  +'<ul class="budget-notes"><li>기념품(쓰레기봉투 50L 1묶음)은 실제 참석자에게만 전달하며, 미참석 인원분은 구매하지 않습니다.</li><li>1묶음 매수와 단가는 구매 시 확인합니다(확인필요).</li><li>식사는 제공하지 않습니다.</li><li>집행 내역은 상인회 회계 기준에 따라 정리합니다.</li></ul>';
+  +'<ul class="budget-notes"><li>기념품(쓰레기봉투 50L 1묶음)은 실제 참석한 정회원에게만 전달하며, 미참석 인원분은 구매하지 않습니다.</li><li>1묶음 매수와 단가는 구매 시 확인합니다(확인필요).</li><li>식사는 제공하지 않습니다.</li><li>집행 내역은 상인회 회계 기준에 따라 정리합니다.</li></ul>';
  return html+editBar();
 }
 function publicSignup(p){
  const done=publicDone?'<p class="status">신청이 접수되었습니다: <strong>'+E(publicDone.no)+'번 · '+E(publicDone.store)+' · '+E(publicDone.name)+'</strong><br>임원 확인 후 확정됩니다. 변경·취소는 상인회 임원에게 문의해 주세요.</p>':'';
  return '<h2>참가신청</h2><p>'+DAY+' 15:00~16:00 · '+venueText(p)+'</p>'+done
   +'<form id="publicRsvp" class="rsvp"><label>상호<input name="store" maxlength="60" required autocomplete="organization" placeholder="예: 청계분식"></label><label>이름<input name="name" maxlength="30" required autocomplete="name" placeholder="예: 홍길동"></label><button class="primary">참석 신청</button></form>'
-  +'<p class="hint">로그인 없이 누구나 신청할 수 있습니다. 상호·이름은 참석자 명단(신청순)에 표시됩니다. 실제 참석자에게 기념품(쓰레기봉투 50L 1묶음)을 드립니다.</p>'
+  +'<p class="hint">로그인 없이 누구나 신청할 수 있습니다. 상호·이름은 참석자 명단(신청순)에 표시됩니다. 실제 참석한 정회원에게 기념품(쓰레기봉투 50L 1묶음)을 드립니다.</p>'
   +(authenticated?'':'<p class="hint">상인회 정회원은 <a href="'+E(P.loginUrl())+'">로그인</a>하면 예산안·경과보고·참석자 명단까지 볼 수 있고, 신청 변경도 직접 할 수 있습니다.</p>');
 }
 
@@ -248,7 +254,7 @@ function signup(){const p=s.published;
  return '<h2>참가신청</h2><p>'+DAY+' 15:00~16:00 · '+venueText(p)+'</p><p class="status">내 신청 상태: <strong>'+E(status)+'</strong>'+(a?.present?' · 출석 확인':'')+(a?.paid?' · 기념품 전달 완료':'')+'</p>'
   +(s.role==='guest'?'<p class="hint">상권 관계자 신청은 임원 확인 후 확정됩니다.</p>':'')
   +(a?.present?'':'<form id="rsvp" class="rsvp"><label>상호<input name="store" maxlength="60" autocomplete="organization" value="'+E(a?.store||'')+'" placeholder="참석 시 필수"></label><label>이름<input name="name" maxlength="30" autocomplete="name" value="'+E(a?.name||'')+'" placeholder="참석 시 필수"></label><label class="choice"><input type="radio" name="choice" value="참석" required '+(a?.choice==='참석'?'checked':'')+'> 참석합니다</label><label class="choice"><input type="radio" name="choice" value="불참" '+(a?.choice==='불참'?'checked':'')+'> 참석하기 어렵습니다</label><button class="primary">'+(a?'신청 변경':'신청하기')+'</button></form>')
-  +'<p class="hint">신청은 총회 전까지 변경할 수 있습니다. 실제 참석자에게 기념품(쓰레기봉투 50L 1묶음)을 드립니다.</p>';
+  +'<p class="hint">신청은 총회 전까지 변경할 수 있습니다. 실제 참석한 정회원에게 기념품(쓰레기봉투 50L 1묶음)을 드립니다.</p>';
 }
 const ATT_STATES=[['pending','확인 대기'],['confirmed','신청 확정'],['present','출석'],['gift','기념품 전달']];
 const attState=a=>a.paid?'gift':a.present?'present':a.approved?'confirmed':'pending';
@@ -308,7 +314,7 @@ function attendanceSheet(members,extra){const keyName=x=>x.r.name||x.a.name||'',
   +Array.from({length:8},()=>'<tr class="po blank"><td></td><td></td><td></td><td>☐</td><td>☐</td><td>☐</td><td>현장</td><td class="sign"></td><td class="np"></td></tr>').join('');
  return '<section id="attSheet" class="att-sheet"><div class="po sheet-title"><h1>'+E(p.title||'청계면상인회 정기총회')+' 참석자 명부</h1><p>'+E(DAY)+' 15:00~16:00 · '+venueText(p)+' · 정회원 '+members.length+'명 · 참석 신청 '+(members.filter(x=>x.hit).length+extra.length)+'명 · 출력 '+E(new Date().toLocaleString('ko-KR'))+'</p></div>'
   +'<div class="table-wrap att-wrap"><table class="att-table"><thead><tr><th class="no" scope="col">연번</th><th scope="col">상호</th><th scope="col">성명 · 연락처</th><th class="c-box" scope="col">본인</th><th class="c-box" scope="col">대리</th><th class="c-box" scope="col">기념품</th><th scope="col">신청</th><th class="sign" scope="col">서명</th><th class="np" scope="col">관리</th></tr></thead><tbody>'
-  +rows+'</tbody></table></div><p class="po foot">출석: 본인 참석 ☑본인 / 대리인(위임) 참석 ☑대리 · 기념품: '+E(GIFT)+'</p></section>';}
+  +rows+'</tbody></table></div><p class="po foot">출석: ☑본인 / ☑대리 · 기념품: '+E(GIFT)+'</p></section>';}
 // 중복 신청 합치기: 첫 신청(keep)을 남기고 나머지(drop)를 지운다. 출석·기념품·확정은 어느 쪽이든 있던 쪽을 이어받는다(서버 cgma_assembly_2026_attendance_merge).
 // 2026-12-10 회장 요청: 상호나 대표자명이 같거나 비슷한 신청은 「같은 사람 후보」로 보여 주고, 임원이 확인한 뒤 합치기·연결.
 // 정확히 같은 경우는 위에서 자동으로 묶이고, 여기서는 명단 밖 신청만 후보로 찾는다(자동 합치기 없음, 버튼마다 확인 창).
@@ -485,13 +491,13 @@ function render(){
  status.className='account-state';status.innerHTML=authenticated?'<span class="on" aria-label="로그인 중">●</span> <b>'+E(myName||'이름 미등록')+'</b> · '+E(grade||'등급 확인 중'):'<span class="off">○ 비로그인</span>';$('account').append(status);
  if(!authenticated){const a=document.createElement('a');a.className='action';a.href=P.loginUrl();a.textContent='에코디 통합 로그인';$('account').append(a);}
  else{const b=document.createElement('button');b.textContent='로그아웃';b.onclick=async()=>{try{await P.signOut();location.reload()}catch{$('message').textContent='로그아웃 실패'}};$('account').append(b);}
- const sections=memberView()?{'기본계획':basicPlan,'회의안건':agendaTab,'경과보고':progressTab,'예산안':budgetTab,'참가신청':signup,...(officer()?{'참석관리':attendance,'준비점검':prepTab,'공개관리':publishTab}:{'참석자명단':roster})}
-  :reportsView()?{'기본계획':basicPlan,'회의안건':agendaTab,'경과보고':progressTab,'예산안':budgetTab,'참가신청':signup}
-  :{'기본계획':basicPlan,'회의안건':agendaTab,'참가신청':signup};
- if(!sections[active]){let requested=new URL(location.href).searchParams.get('tab');if(requested==='참석자명단'&&sections['참석관리'])requested='참석관리';active=sections[requested]?requested:'기본계획';}
+ const sections=memberView()?{'기본계획':basicPlan,'회의안건':agendaTab,'경과보고':progressTab,'예산안':budgetTab,'참가신청':signup,'출석체크':checkinTab,...(officer()?{'참석관리':attendance,'준비점검':prepTab,'공개관리':publishTab}:{'참석자명단':roster})}
+  :reportsView()?{'기본계획':basicPlan,'회의안건':agendaTab,'경과보고':progressTab,'예산안':budgetTab,'참가신청':signup,'출석체크':checkinTab}
+  :{'기본계획':basicPlan,'회의안건':agendaTab,'참가신청':signup,'출석체크':checkinTab};
+ if(!sections[active]){let requested=new URL(location.href).searchParams.get('tab');if(requested==='참석자명단'&&sections['참석관리'])requested='참석관리';active=sections[requested]?requested:(CHECKIN_CODE?'출석체크':'기본계획');}
  $('tabs').replaceChildren();$('tabs').dataset.count=String(Object.keys(sections).length);
  for(const name of Object.keys(sections)){const b=document.createElement('button');b.textContent=name==='회의안건'?AGENDA_TITLE:name;b.setAttribute('aria-pressed',String(active===name));b.onclick=()=>{active=name;const u=new URL(location.href);u.searchParams.set('tab',name);history.replaceState(history.state,'',u);$('message').textContent='';render()};$('tabs').append(b);}
- $('content').innerHTML=checkinCard()+sections[active]();
+ $('content').innerHTML=sections[active]();
  bindCheckin();if(active==='참석관리')bindQr();scheduleRefresh();
  const bind=(id,fn)=>{const f=$(id);if(f)f.onsubmit=e=>{e.preventDefault();fn(Object.fromEntries(new FormData(f)));}};
  bindInlineEdit();

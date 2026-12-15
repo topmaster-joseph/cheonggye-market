@@ -55,7 +55,7 @@ const server=createServer((req,res)=>{
    await fit('initial');
    const tabs=await page.locator('#tabs button').allTextContents();
    // 누구나: 개요·안건·참가신청 / 정회원·임원: 전체 + 참석자명단(신청순 연번·상호·이름)
-   const expected=role==='anonymous'?['기본계획','회의안건/순서','참가신청']:['기본계획','회의안건/순서','경과보고','예산안','참가신청',...(role==='chair'||role==='officer'?['참석관리','준비점검','공개관리']:['참석자명단'])];
+   const expected=role==='anonymous'?['기본계획','회의안건/순서','참가신청','출석체크']:['기본계획','회의안건/순서','경과보고','예산안','참가신청','출석체크',...(role==='chair'||role==='officer'?['참석관리','준비점검','공개관리']:['참석자명단'])];
    assert.deepEqual(tabs,expected,width+' '+role+' tabs');
    assert.equal(await page.getByText('개최일 설문').count(),0);assert.equal(await page.getByText('회의자료').count(),0);
    const open=async name=>{await page.getByRole('button',{name,exact:true}).click();await fit(name);};
@@ -64,6 +64,7 @@ const server=createServer((req,res)=>{
     assert.equal(await page.getByText('비비큐 무안청계점').count(),0);
     assert.equal(await page.getByRole('button',{name:'예산안',exact:true}).count(),0);assert.equal(await page.getByRole('button',{name:'경과보고',exact:true}).count(),0);
     await open('참가신청');assert.ok(await page.getByText('회장 승인 후 공개합니다').first().isVisible());
+    await open('출석체크');assert.ok(await page.locator('#checkinCard').getByText('총회 출석 체크').isVisible(),'check-in tab shows card');assert.ok(await page.getByText('실제 참석한 정회원에게 드립니다').isVisible());
    }else{
     assert.ok(await page.getByText('2026년 12월 17일(목) 오후 3시~4시').isVisible());
     await open('회의안건/순서');assert.equal(await page.locator('table.agenda-table tbody tr').count(),7);assert.ok(await page.getByText('진행 : 정경탁 기획팀장').isVisible());assert.equal(await page.locator('table.agenda-table thead th').allTextContents().then(x=>x.join('|')),'순|시간|제목|구분|세부내용|담당');{const hs=await page.locator('table.agenda-table tbody tr').evaluateAll(rs=>rs.map(r=>r.cells.length));assert.ok(hs.every(n=>n===6),'one row per agenda item');}assert.ok(await page.getByText('지난 1년간 경과보고').first().isVisible());
