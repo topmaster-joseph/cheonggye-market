@@ -8,6 +8,10 @@ create temp table w0 as select * from public.test_workspaces where user_id='1000
 delete from public.test_workspaces where user_id='10000000-0000-4000-8000-000000000002';
 insert into public.test_workspaces select user_id,'store_owner',tenant_id,'active' from w0;
 insert into public.test_workspaces select * from w0;
+-- 운영처럼 작업공간 목록은 같은 단체를 한 줄(점주 줄)만 보여 준다
+create or replace function public.current_site_workspaces(p_site text) returns jsonb language sql stable as $$
+ select coalesce(jsonb_agg(x),'[]'::jsonb) from (select distinct on (tenant_id) jsonb_build_object('source','registry','tenant_id',tenant_id,'status',status,'role',role) x from public.test_workspaces where user_id=auth.uid() and p_site='cgma' order by tenant_id, (role='tenant_admin')) q
+$$;
 -- 로그인 관계자(상인회 권한 없음) person 9
 insert into public.people values('00000000-0000-4000-8000-000000000009','active');
 insert into public.login_identities values('10000000-0000-4000-8000-000000000009','00000000-0000-4000-8000-000000000009','active');
