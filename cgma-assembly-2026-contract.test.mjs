@@ -49,3 +49,26 @@ test('2026-12-10 member info (store/name/phone) editable from any roster row, sa
 test('2026-12-10 member sheet links, sync applicant store/name to member sheet, missing-phone filter',()=>{const js=readFileSync(new URL('./programs/assembly/2026/assembly.js',import.meta.url),'utf8');
  assert.match(js,/docs\.google\.com\/spreadsheets\/d\/1NNYUFgkle_vzSvR-HWM6EVhvfd5qdgJmF2ZYbK9gtlo/);assert.match(js,/data-member-sync/);assert.match(js,/\['phone','연락처 확인',noPhone\]/);
  const hasPhone=new Function('return '+js.match(/const hasPhone=([^;]+);/)[1])();assert.equal(hasPhone('010-4431-0119'),true);assert.equal(hasPhone('확인필요'),false);assert.equal(hasPhone(''),false);});
+
+// 2026-12-14 총회 출석 QR 체크
+test('QR check-in: event-day only, code-gated, officer-only code, no PII in audit, self-hosted QR library',()=>{
+ const q=read('./migrations/supabase/20261214_cgma_assembly_2026_qr_checkin.sql');
+ assert.match(q,/grant execute on function public\.cgma_assembly_2026_checkin\(jsonb\) to anon,authenticated/);
+ assert.match(q,/grant execute on function public\.cgma_assembly_2026_checkin_code\(boolean\) to authenticated;/);
+ assert.match(q,/c->>'role' is distinct from 'officer'/);
+ assert.match(q,/raise exception 'invalid_code'/);assert.match(q,/raise exception 'event_not_started'/);assert.match(q,/raise exception 'checkin_busy'/);
+ const audit=q.split('\n').filter(l=>/jsonb_build_object\('rotated'/.test(l));
+ assert.equal(audit.length,1);assert.doesNotMatch(q,/actor_kind[^;]*'public'|then 'public' else 'member'/);for(const l of audit)assert.doesNotMatch(l,/store|name|nm\b/);
+ assert.match(js,/cgma_assembly_2026_checkin'/);assert.match(js,/\/\^\[a-z0-9\]\{12\}\$\//);
+ assert.doesNotMatch(js,/cdn\.jsdelivr\.net\/npm\/qrcode/);assert.match(js,/qrcode\.min\.js/);
+ assert.doesNotMatch(js,/localStorage|sessionStorage/);
+});
+
+// 2026-12-15 권한 우선순위 · 참석 신청한 로그인 관계자 경과보고·예산 열람
+test('highest cgma role wins; applicants see reports but not the roster',()=>{
+ const q=read('./migrations/supabase/20261215_cgma_assembly_2026_role_priority_reports.sql');
+ assert.match(q,/order by case value->>'role' when 'tenant_admin' then 0/);
+ assert.match(q,/'reportsVisible',reports/);assert.match(q,/when reports then s\.published else s\.published-'progress'-'budgetLines'-'budgetTotal'/);
+ assert.doesNotMatch(q.slice(q.lastIndexOf("own:=case")),/'roster',roster/);
+ assert.match(js,/const reportsView=\(\)=>memberView\(\)\|\|Boolean\(s\?\.reportsVisible\)/);
+});
