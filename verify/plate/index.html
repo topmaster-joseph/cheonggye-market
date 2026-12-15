@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>정회원 명패 인쇄 | 청계면상인회</title>
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Pretendard:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root{--green:#075c43;--lime:#d8ff3e;--ink:#17251d}
+    *{box-sizing:border-box}body{margin:0;background:#eee9df;font-family:Pretendard,system-ui,sans-serif;color:var(--ink);word-break:keep-all}
+    .bar{position:sticky;top:0;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;padding:12px;background:#fff;border-bottom:1px solid #ddd}
+    .bar button{border:0;border-radius:10px;background:var(--green);color:#fff;font:inherit;font-weight:800;padding:10px 16px;cursor:pointer}
+    .bar span{font-size:13px;color:#555}
+    #plates{display:flex;flex-wrap:wrap;gap:12mm;justify-content:center;padding:12mm}
+    .plate{width:90mm;height:128mm;background:var(--green);color:#fff;border-radius:6mm;padding:8mm 7mm;display:flex;flex-direction:column;align-items:center;text-align:center;box-shadow:inset 0 0 0 1.6mm var(--lime),inset 0 0 0 2.4mm var(--green);break-inside:avoid;page-break-inside:avoid}
+    .plate small{letter-spacing:.3em;font-size:8pt;color:var(--lime)}
+    .plate .assoc{font-size:11pt;font-weight:800;margin-top:2mm}
+    .plate .grade{font-family:"Gowun Batang",serif;font-size:34pt;line-height:1;margin:2mm 0 3mm}
+    .plate .name{font-size:17pt;font-weight:800;line-height:1.2;min-height:12mm;display:grid;place-items:center}
+    .plate .qr{background:#fff;border-radius:3mm;padding:3mm;margin:4mm 0 3mm;width:42mm;height:42mm}
+    .plate .qr img,.plate .qr svg{width:100%;height:100%;display:block}
+    .plate .hint{font-size:8.5pt;line-height:1.45}
+    .plate .url{margin-top:auto;font-size:7.5pt;color:var(--lime)}
+    .empty{padding:40px;text-align:center}
+    @media print{body{background:#fff}.bar{display:none}#plates{padding:0;gap:6mm}@page{size:A4;margin:10mm}}
+  </style>
+</head>
+<body>
+  <div class="bar"><button onclick="print()">명패 인쇄</button><span id="plateInfo">명단을 불러오는 중…</span></div>
+  <section id="plates"></section>
+  <script src="/site-path.js?v=20260902-root-path"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+  <script>
+  (function(){
+    const route=v=>window.CGMA_ROUTE?.route?window.CGMA_ROUTE.route(v):v;
+    const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const BASE='https://cgma.or.kr/verify/?id=';
+    function qrSvg(text){
+      if(typeof qrcode!=='function')return '<div style="color:#333;font-size:9pt;display:grid;place-items:center;height:100%">QR 준비 중</div>';
+      const q=qrcode(0,'M');q.addData(text);q.make();return q.createSvgTag({cellSize:4,margin:0,scalable:true});
+    }
+    function plate(item){
+      return `<article class="plate"><small>CHEONGGYE MERCHANTS</small><div class="assoc">청계면상인회</div><div class="grade">정회원</div>
+        <div class="name">${esc(item.name)}</div><div class="qr">${qrSvg(BASE+encodeURIComponent(item.id))}</div>
+        <div class="hint">QR을 찍으면 상인회 명단에서<br>정회원 여부를 실시간으로 확인합니다</div><div class="url">cgma.or.kr/verify</div></article>`;
+    }
+    fetch(route('/api/merchants')).then(r=>r.json()).then(data=>{
+      const id=new URLSearchParams(location.search).get('id');
+      const regular=(data.items||[]).filter(i=>i.membership==='regular');
+      const list=id?regular.filter(i=>i.id===id):regular;
+      document.getElementById('plateInfo').textContent=id?(list.length?'명패 1장':'정회원 명단에 없는 점포입니다 (명패 발급 불가)'):`정회원 명패 ${list.length}장 · A4 한 장에 4장씩 인쇄`;
+      document.getElementById('plates').innerHTML=list.length?list.map(plate).join(''):'<p class="empty">인쇄할 정회원 명패가 없습니다.</p>';
+    }).catch(()=>{document.getElementById('plateInfo').textContent='명단을 불러오지 못했습니다. 새로고침해 주세요.'});
+  })();
+  </script>
+</body>
+</html>
