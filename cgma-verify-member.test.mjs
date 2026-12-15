@@ -14,12 +14,12 @@ const items=[
 ];
 const ids=new Set([...html.matchAll(/id="([^"]+)"/g)].map(m=>m[1]));
 
-function boot(search){
+function boot(search,degraded=false){
   const els={};
   for(const id of ids)els[id]={id,href:'',value:'',textContent:'',innerHTML:'',insertAdjacentHTML(){},addEventListener(t,f){this['on'+t]=f}};
   const ctx={URLSearchParams,AbortController,setTimeout,clearTimeout,Date,
     location:{search},window:{},document:{readyState:'complete',getElementById:id=>els[id]||null},
-    fetch:async()=>({ok:true,json:async()=>({items})})};
+    fetch:async()=>({ok:true,json:async()=>({items,degraded})})};
   vm.runInNewContext(js,ctx);
   return {els,ctx};
 }
@@ -59,4 +59,11 @@ test('홈에 정회원 확인 진입 링크가 있고, 명패는 정회원만 �
   assert.match(plate,/membership==='regular'/);
   assert.doesNotMatch(html,/verify-how/);
   assert.match(plate,/cgma\.or\.kr\/verify\/\?id=/);
+});
+
+test('degraded roster cannot issue a real-time regular-member seal or plate',async()=>{
+ const {els}=boot('?id=cgma-001',true);await tick();
+ assert.match(els.verifyResult.innerHTML,/실시간 명단 확인을 할 수 없습니다/);
+ assert.doesNotMatch(els.verifyResult.innerHTML,/verify-seal/);
+ assert.match(plate,/if\(data\.degraded\)throw/);
 });
