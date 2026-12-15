@@ -82,7 +82,7 @@ test('official merchants festival hero uses real event footage and source credit
  assert.match(index,/sizes="\(max-width: 900px\) 100vw, 50vw"/);
 });
 
-test('one permanent header tab set, legacy duplicate shortcuts hidden',()=>{const header=index.match(/<header class="header">[\s\S]*?<\/header>/)[0];assert.equal((index.match(/class="cgma-header-tabs"/g)||[]).length,1);assert.match(header,/class="cgma-header-tabs"/);assert.doesNotMatch(index,/<nav class="cgma-section-tabs"/);assert.match(index,/class="cgma-home-quick" hidden data-legacy-hidden/);assert.match(index,/class="cgma-mobile-dock" hidden data-legacy-hidden/);assert.match(homeNav,/events:\['cgmaProgramsStrip'\]/);assert.match(homeNav,/section\.dataset\.expires/);});
+test('one permanent header tab set, legacy duplicate shortcuts hidden',()=>{const header=index.match(/<header class="header[^"]*">[\s\S]*?<\/header>/)[0];assert.equal((index.match(/class="cgma-header-tabs"/g)||[]).length,1);assert.match(header,/class="cgma-header-tabs"/);assert.doesNotMatch(index,/<nav class="cgma-section-tabs"/);assert.match(index,/class="cgma-home-quick" hidden data-legacy-hidden/);assert.match(index,/class="cgma-mobile-dock" hidden data-legacy-hidden/);assert.match(homeNav,/events:\['cgmaProgramsStrip'\]/);assert.match(homeNav,/section\.dataset\.expires/);});
 
 test('media permission only after explicit meeting join; no eager Jitsi iframe',()=>{
  const meeting=readFileSync(new URL('./cgma-meeting-opt-in.js',import.meta.url),'utf8');
