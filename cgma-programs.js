@@ -135,6 +135,9 @@ function presentation(p,today){
   const mnu=/(?:^|\/)programs\/mnu-accelerator-2026(?:\/|$|[?#])/.test(href);
   const start=iso(p.starts_on),end=iso(p.ends_on)||(festival?"2026-10-28":"");
   let status=p.status;
+  // 2026-12-16: 교육은 시작일이 지나면 모집 자동 종료. 모집 연장 마감일(apply_until)이 오늘 이후면 계속 모집.
+  const extended=iso(p.apply_until)&&iso(p.apply_until)>=today;
+  if(p.category==="교육"&&status==="모집중"&&start&&start<=today&&!extended)status="마감";
   if(status==="종료"||(end&&end<today))return {...p,displayStatus:"종료",phase:"past"};
   if(mnu&&today>"2026-11-10"&&status==="모집중")status="마감";
   if(start&&start>today)return {...p,displayStatus:status==="모집중"?"모집 중":status==="마감"?"접수 마감":"예정",phase:"soon"};
@@ -213,6 +216,7 @@ const FIELDS=[
   ['period_label','기간 표시','text',{maxlength:60,placeholder:'예: 11.13(금) – 1.1(금) · 매주 금 2시간'}],
   ['starts_on','시작일','date',{}],
   ['ends_on','종료일','date',{}],
+  ['apply_until','모집 연장 마감일 (교육 시작 후에도 받을 때만)','date',{}],
   ['summary','소개 (300자 이내)','textarea',{maxlength:300}],
   ['apply_url','신청·안내 주소','text',{placeholder:'/programs/... 또는 https://...'}],
   ['apply_label','버튼 문구','text',{maxlength:30,placeholder:'예: 참가 신청'}],
