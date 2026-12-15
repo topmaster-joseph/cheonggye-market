@@ -2,6 +2,9 @@
 \ir cgma-assembly-attendance-db.sql
 reset role;
 \ir ../migrations/supabase/20261214_cgma_assembly_2026_qr_checkin.sql
+-- 운영과 같은 감사 기록 제한(관리자 행위만)
+alter table public.cgma_admin_audit drop constraint if exists cgma_admin_audit_actor_kind_check;
+alter table public.cgma_admin_audit add constraint cgma_admin_audit_actor_kind_check check (actor_kind = any (array['site_admin','pin','roster_manager']));
 -- 총회 날짜를 내일로: 확인(dryRun)만 되고 기록은 거절
 update public.cgma_assembly_2026 set published=jsonb_set(published,'{date}',to_jsonb(((now() at time zone 'Asia/Seoul')::date+1)::text)) where id=1;
 -- 임원: 코드 발급·유지·새로 만들기
@@ -53,8 +56,9 @@ do $$ declare a jsonb; begin
  if a->>'present'<>'true' or a->>'presentMode'<>'self' or a->>'checkin'<>'qr' or a->>'approved'<>'true' then raise exception 'record %',a;end if;
  select value into a from jsonb_each((select attendance from public.cgma_assembly_2026 where id=1)) where value->>'name'='김현장';
  if a->>'walkin'<>'true' or a->>'role'<>'public' or a->>'present'<>'true' then raise exception 'walkin record %',a;end if;
- if (select count(*) from public.cgma_admin_audit where action='attendance_checkin')<2 then raise exception 'audit count';end if;
- if exists(select 1 from public.cgma_admin_audit where action in ('attendance_checkin','checkin_code') and (changes::text like '%김현장%' or changes::text like '%새가게%' or changes::text like '%홍길동%')) then raise exception 'audit pii';end if;
+ if (select count(*) from public.cgma_admin_audit where action='checkin_code')<1 then raise exception 'audit code';end if;
+ if (select count(*) from jsonb_each((select attendance from public.cgma_assembly_2026 where id=1)) where value->>'checkin'='qr' and value->>'checkinAt' is not null)<2 then raise exception 'checkin trail';end if;
+ if exists(select 1 from public.cgma_admin_audit where changes::text like '%김현장%' or changes::text like '%새가게%' or changes::text like '%홍길동%') then raise exception 'audit pii';end if;
 end $$;
 -- 분당 30건 제한
 update public.cgma_assembly_2026 set attendance=attendance||(select jsonb_object_agg('t'||i,jsonb_build_object('checkinAt',to_char(now() at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"'))) from generate_series(1,30) i) where id=1;

@@ -5,7 +5,7 @@
 --  · 명단에 없으면 현장 참석자로 등록하면서 출석까지 체크한다(임원이 명부에서 확인·합치기).
 --  · 총회 당일(공개된 날짜, 한국시간)에만 기록한다. 그 전에는 dry_run(확인만)으로 시험할 수 있다.
 --  · 코드는 preparation.checkinCode 에 두며 임원만 보고 새로 만들 수 있다(read 응답에는 나가지 않는다).
---  · 분당 30건을 넘으면 잠시 거절. 감사 기록에는 개인정보(상호·이름) 없이 결과만 남긴다.
+--  · 분당 30건을 넘으면 잠시 거절. QR 코드 발급은 감사 기록(개인정보 없음), 참석자 체크는 출석 기록의 checkin·checkinAt 으로 남긴다.
 
 create or replace function public.cgma_assembly_2026_checkin_code(p_rotate boolean)
 returns jsonb language plpgsql security definer set search_path='' as $$
@@ -85,10 +85,8 @@ begin
  end if;
  if result<>'already' then
   s.attendance:=jsonb_set(s.attendance,array[target],rec,true);
+  -- 감사 기록 표(cgma_admin_audit)는 관리자 행위만 받는다(actor_kind 제한). 참석자 본인 체크는 출석 기록의 checkin='qr'·checkinAt 으로 남긴다.
   update public.cgma_assembly_2026 set revision=s.revision+1,attendance=s.attendance where id=1;
-  insert into public.cgma_admin_audit(actor,actor_kind,subject,subject_id,action,changes)
-  values (auth.uid(),case when auth.uid() is null then 'public' else 'member' end,'cgma_assembly_2026','1','attendance_checkin',
-   jsonb_build_object('revision',s.revision+1,'result',result,'mode',v_mode));
  end if;
  select (x->>'no')::integer into pos from jsonb_array_elements(public.cgma_assembly_2026_roster(s,true)) x where x->>'person'=target;
  return jsonb_build_object('ok',true,'status',result,'no',pos,'store',coalesce(rec->>'store',store),'name',coalesce(rec->>'name',nm),'mode',coalesce(rec->>'presentMode',v_mode));
