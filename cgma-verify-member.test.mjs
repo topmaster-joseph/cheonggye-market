@@ -27,7 +27,8 @@ const tick=()=>new Promise(r=>setTimeout(r,20));
 
 test('명패 QR(id)로 들어오면 정회원 도장과 실시간 확인 시각이 보인다',async()=>{
   const {els}=boot('?id=cgma-001');await tick();
-  assert.match(els.verifyResult.innerHTML,/회비를 내고 상권을 함께 가꾸는 가게/);
+  assert.doesNotMatch(els.verifyResult.innerHTML,/회비를 내고/);
+  assert.match(els.verifyResult.innerHTML,/verify-seal/);
   assert.match(els.verifyResult.innerHTML,/href="tel:0614520000"/);
   assert.match(els.verifyResult.innerHTML,/실시간 확인 · \d{4}\.\d{2}\.\d{2} \d{2}:\d{2}/);
   assert.match(els.verifyCount.textContent,/정회원 1곳/);

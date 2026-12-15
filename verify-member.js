@@ -19,7 +19,6 @@
       return `<article class="verify-card is-regular">
         <div class="verify-seal" aria-hidden="true"><span>청계면상인회</span><b>정회원</b><small>CGMA</small></div>
         <div class="verify-body">
-          <p class="verify-state">✔ 회비를 내고 상권을 함께 가꾸는 가게</p>
           <h2>${esc(item.name)}</h2>
           <p class="verify-meta">${esc(item.industry||'')}${item.address?` · ${esc(item.address)}`:''}</p>
           ${tel(item)}
