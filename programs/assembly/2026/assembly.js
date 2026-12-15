@@ -25,7 +25,7 @@ function checkinCard(){
  if(checkinDone){const d=checkinDone;
   return '<section class="checkin-card done" id="checkinCard"><h2>✅ 출석이 체크되었습니다</h2><p class="checkin-who"><b>'+E(d.store)+' · '+E(d.name)+'</b> 님'+(d.no?' · 연번 '+E(d.no):'')+' · '+(d.mode==='proxy'?'대리(위임) 참석':'본인 참석')+'</p>'
    +(d.status==='already'?'<p class="hint">이미 출석으로 체크되어 있었습니다.</p>':d.status==='walkin'?'<p class="hint">참가신청 명단에 없어 현장 참석자로 함께 등록했습니다.</p>':'')
-   +'<p class="hint">기념품('+E(GIFT)+')은 접수처에서 받아 가세요. 함께 오신 분은 같은 QR로 각자 체크하면 됩니다.</p><button type="button" id="checkinAgain">다른 사람 출석 체크</button></section>';}
+   +'<p class="hint">참여등록이 완료되었습니다. 기념품('+E(GIFT)+')은 총회를 마친 뒤 나눠 드립니다. 함께 오신 분은 같은 QR로 각자 체크해 주세요.</p><button type="button" id="checkinAgain">다른 사람 출석 체크</button></section>';}
  const rec=s?(officer()?s.ownAttendance:s.attendance):null;const own=rec&&typeof rec==='object'&&rec.choice?rec:null;
  const store=own?.store||'',name=own?.name||myName||'';
  return '<section class="checkin-card" id="checkinCard"><h2>📱 총회 출석 체크</h2><p class="hint">'+DAY+' 정기총회 · 상호와 성명을 확인하고 출석 체크를 눌러 주세요.</p>'
@@ -85,6 +85,14 @@ const editing=()=>officer()&&editMode===active;
 // Officers work on the draft; everyone else only ever sees the chair-approved publication.
 const plan=()=>officer()?s.draft:s.published;
 
+// 참석관리 화면을 보고 있으면 30초마다 조용히 다시 불러와 QR 출석을 반영한다(입력·수정 중이거나 작업 중이면 건너뜀).
+let refreshTimer=null;
+function scheduleRefresh(){clearTimeout(refreshTimer);if(!officer()||active!=='참석관리'||document.hidden)return;
+ refreshTimer=setTimeout(async()=>{const el=document.activeElement;
+  if(busy||memberEditing||(el&&el.closest&&el.closest('#content')&&/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)&&el.type!=='checkbox')){scheduleRefresh();return;}
+  try{const next=await P.rpc('cgma_assembly_2026_read',{},{auth:true});if(next?.role==='officer'&&next.revision!==s.revision){const y=scrollY;s=next;render();scrollTo(0,y);}}catch{}
+  scheduleRefresh();},30000);}
+document.addEventListener('visibilitychange',scheduleRefresh);
 async function load(){
  $('content').textContent='';$('tabs').replaceChildren();
  try{
@@ -242,6 +250,7 @@ function signup(){const p=s.published;
 }
 const ATT_STATES=[['pending','확인 대기'],['confirmed','신청 확정'],['present','출석'],['gift','기념품 전달']];
 const attState=a=>a.paid?'gift':a.present?'present':a.approved?'confirmed':'pending';
+const giftDue=h=>Boolean(h&&h.a&&h.a.present&&!h.a.paid);
 const attLabel=k=>(ATT_STATES.find(x=>x[0]===k)||[,''])[1];
 // 2026-12-09 회장 요청: 참석관리와 참석자 명단을 하나로. 상인회 정회원 전체 명단(원본 시트)을 기준으로
 // 참석 신청 여부를 한 줄씩 표시하고, 신청자는 상태·상호·이름을 그 자리에서 관리한다. 명단 밖 신청자(임원·관계자·비로그인)는 아래에 붙인다.
@@ -292,8 +301,8 @@ function attendanceSheet(members,extra){const keyName=x=>x.r.name||x.a.name||'',
    +'<td class="sign"></td><td class="c-tools np"><button type="button" class="att-edit" data-member-edit="'+E(x.m.no)+'" title="정회원 정보 수정(상호·성명·연락처)" aria-label="정회원 정보 수정">✎</button></td></tr>';
  // 2026-12-10: 신청 여부와 관계없이 명부 줄(상호·성명)을 누르거나 ✎ 로 정회원 정보(상호·성명·연락처)를 바로 고친다 → 정회원 명단(구글 시트)에 저장.
  const memberEdit=x=>'<tr class="member-edit" data-member-no="'+E(x.m.no)+'" data-hit-person="'+E(x.hit?.person||'')+'"><td class="no">'+E(x.m.no)+'</td><td><input name="store" maxlength="60" value="'+E(x.m.store)+'" placeholder="상호" aria-label="상호"></td><td><input name="name" maxlength="40" value="'+E(x.m.name)+'" placeholder="성명" aria-label="성명"><input name="phone" maxlength="30" inputmode="tel" value="'+E(x.m.phone)+'" placeholder="연락처" aria-label="연락처"></td><td colspan="4"><button type="button" class="primary" data-member-save>저장</button> <button type="button" data-member-cancel>취소</button></td><td class="sign"></td><td class="np"></td></tr>';
- const dupOnly=attFilter==='dup',phoneOnly=attFilter==='phone';const rows=members.filter(x=>(!dupOnly||x.dups.length)&&(!phoneOnly||!hasPhone(x.m.phone))).map(x=>memberEditing===x.m.no?memberEdit(x):x.hit?(attFilter==='no'?'':reg(x.hit,x.m.no,x.m.phone,x.hit.a.role&&x.hit.a.role!=='member'?roleLabel(x.hit.a):'',dupHtml(x.hit,x.dups,x.m),x.m)):(attFilter==='yes'?'':none(x))).join('')
-  +(extra.length&&attFilter!=='no'&&!phoneOnly&&(!dupOnly||extra.some(g=>g.dups.length))?'<tr class="att-extra"><th colspan="9" scope="rowgroup">정회원 명단 밖 신청 '+extra.length+'명</th></tr>'+extra.filter(g=>!dupOnly||g.dups.length).map((g,i)=>reg(g.hit,'밖'+(i+1),undefined,roleLabel(g.hit.a),dupHtml(g.hit,g.dups,null))).join(''):'')
+ const dupOnly=attFilter==='dup',phoneOnly=attFilter==='phone',giftOnly=attFilter==='nogift';const rows=members.filter(x=>(!dupOnly||x.dups.length)&&(!phoneOnly||!hasPhone(x.m.phone))&&(!giftOnly||giftDue(x.hit))).map(x=>memberEditing===x.m.no?memberEdit(x):x.hit?(attFilter==='no'?'':reg(x.hit,x.m.no,x.m.phone,x.hit.a.role&&x.hit.a.role!=='member'?roleLabel(x.hit.a):'',dupHtml(x.hit,x.dups,x.m),x.m)):(attFilter==='yes'?'':none(x))).join('')
+  +(extra.length&&attFilter!=='no'&&!phoneOnly&&(!dupOnly||extra.some(g=>g.dups.length))&&(!giftOnly||extra.some(g=>giftDue(g.hit)))?'<tr class="att-extra"><th colspan="9" scope="rowgroup">정회원 명단 밖 신청 '+extra.length+'명</th></tr>'+extra.filter(g=>(!dupOnly||g.dups.length)&&(!giftOnly||giftDue(g.hit))).map((g,i)=>reg(g.hit,'밖'+(i+1),undefined,roleLabel(g.hit.a),dupHtml(g.hit,g.dups,null))).join(''):'')
   +Array.from({length:8},()=>'<tr class="po blank"><td></td><td></td><td></td><td>☐</td><td>☐</td><td>☐</td><td>현장</td><td class="sign"></td><td class="np"></td></tr>').join('');
  return '<section id="attSheet" class="att-sheet"><div class="po sheet-title"><h1>'+E(p.title||'청계면상인회 정기총회')+' 참석자 명부</h1><p>'+E(DAY)+' 15:00~16:00 · '+venueText(p)+' · 정회원 '+members.length+'명 · 참석 신청 '+(members.filter(x=>x.hit).length+extra.length)+'명 · 출력 '+E(new Date().toLocaleString('ko-KR'))+'</p></div>'
   +'<div class="table-wrap att-wrap"><table class="att-table"><thead><tr><th class="no" scope="col">연번</th><th scope="col">상호</th><th scope="col">성명 · 연락처</th><th class="c-box" scope="col">본인</th><th class="c-box" scope="col">대리</th><th class="c-box" scope="col">기념품</th><th scope="col">신청</th><th class="sign" scope="col">서명</th><th class="np" scope="col">관리</th></tr></thead><tbody>'
@@ -386,7 +395,9 @@ function attendance(){const rev=s.published?.revision;if(rev==null)return '<h2>�
  const signed=members.filter(x=>x.hit).length+extraGroups.length,unsigned=members.filter(x=>!x.hit).length;
  if(attFilter==='dup'&&!dupCount)attFilter='all';
  const noPhone=members.filter(x=>!hasPhone(x.m.phone)).length;if(attFilter==='phone'&&!noPhone)attFilter='all';
- const chips=[['all','전체',members.length+extraGroups.length],['yes','신청',signed],['no','미신청',unsigned]].concat(dupCount?[['dup','중복',dupCount]]:[]).concat(noPhone?[['phone','연락처 확인',noPhone]]:[]).map(([k,l,n])=>'<button type="button" class="att-chip'+(attFilter===k?' active':'')+'" data-att-filter="'+k+'">'+l+' <b>'+n+'</b></button>').join('');
+ // 2026-12-15 회장 요청: 기념품은 총회를 마치고 지급 — 출석했는데 아직 기념품을 안 받은 사람만 모아 보고 바로 체크.
+ const giftDueCount=members.filter(x=>giftDue(x.hit)).length+extraGroups.filter(g=>giftDue(g.hit)).length;if(attFilter==='nogift'&&!giftDueCount)attFilter='all';
+ const chips=[['all','전체',members.length+extraGroups.length],['yes','신청',signed],['no','미신청',unsigned]].concat(dupCount?[['dup','중복',dupCount]]:[]).concat(noPhone?[['phone','연락처 확인',noPhone]]:[]).concat(giftDueCount?[['nogift','기념품 미지급',giftDueCount]]:[]).map(([k,l,n])=>'<button type="button" class="att-chip'+(attFilter===k?' active':'')+'" data-att-filter="'+k+'">'+l+' <b>'+n+'</b></button>').join('');
  return '<h2>참석관리 <small class="muted">정회원 명단 기준</small></h2><p class="att-source np">정회원 명단 원본: <a href="'+MEMBER_SHEET+'#gid=1705538431" target="_blank" rel="noopener">📄 26년 회비 장부</a> · <a href="'+MEMBER_SHEET+'#gid=1470113750" target="_blank" rel="noopener">📇 웹관리(연락처)</a></p><div class="counts"><span>정회원<b>'+(memberList?memberList.length:'…')+'</b></span><span>참석 신청<b>'+signed+'</b>'+(dupCount?'<small class="dup-note">중복 '+dupCount+'건</small>':'')+'</span><span>확인 대기<b>'+pending+'</b></span><span>불참<b>'+no.size+'</b></span><span>출석<b>'+present+'</b></span><span>대리<b>'+proxy+'</b></span><span>기념품<b>'+paid+'</b></span></div>'
   +qrPanel()
   +'<div class="att-chips">'+chips+'<button type="button" class="att-print" id="attPrint">🖨 현장 명부 인쇄</button></div>'
@@ -478,7 +489,7 @@ function render(){
  $('tabs').replaceChildren();$('tabs').dataset.count=String(Object.keys(sections).length);
  for(const name of Object.keys(sections)){const b=document.createElement('button');b.textContent=name==='회의안건'?AGENDA_TITLE:name;b.setAttribute('aria-pressed',String(active===name));b.onclick=()=>{active=name;const u=new URL(location.href);u.searchParams.set('tab',name);history.replaceState(history.state,'',u);$('message').textContent='';render()};$('tabs').append(b);}
  $('content').innerHTML=checkinCard()+sections[active]();
- bindCheckin();if(active==='참석관리')bindQr();
+ bindCheckin();if(active==='참석관리')bindQr();scheduleRefresh();
  const bind=(id,fn)=>{const f=$(id);if(f)f.onsubmit=e=>{e.preventDefault();fn(Object.fromEntries(new FormData(f)));}};
  bindInlineEdit();
  if(active==='준비점검')loadPrep();
