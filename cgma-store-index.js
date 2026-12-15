@@ -19,7 +19,7 @@
   let tab = 'ㄱ'; // 처음엔 ㄱ, 검색하면 전체에서 찾는다
 
   host.innerHTML = '<div class="store-index-head"><h3>🏪 상가명단 <b id="storeIndexCount">-</b></h3><div class="store-index-search" id="storeIndexSearch"></div></div>'
-    + '<div class="store-index-tabs" role="tablist" aria-label="가나다 분류" id="storeIndexTabs"></div>'
+    + '<div class="store-index-tabs" role="group" aria-label="가나다 분류" id="storeIndexTabs"></div>'
     + '<ul class="store-index-list" id="storeIndexList" aria-live="polite"></ul>';
   // 지도 위 검색창을 명단으로 옮긴다(같은 검색이 지도와 명단을 함께 거른다 — 검색창 중복 없음).
   const search = document.getElementById('mapSearch');
@@ -31,7 +31,7 @@
       .filter(x => !q || [x.s.n, x.s.t, x.s.a].some(v => String(v || '').toLowerCase().includes(q)));
     const counts = Object.fromEntries(TABS.map(t => [t, t === '전체' ? items.length : items.filter(x => x.k === t).length]));
     if (tab !== '전체' && !counts[tab]) tab = '전체';
-    document.getElementById('storeIndexTabs').innerHTML = TABS.map(t => `<button type="button" role="tab" data-store-tab="${t}" aria-selected="${t === tab}"${counts[t] ? '' : ' disabled'}>${t}${t === '전체' ? ` <small>${counts[t]}</small>` : ''}</button>`).join('');
+    document.getElementById('storeIndexTabs').innerHTML = TABS.map(t => `<button type="button" data-store-tab="${t}" aria-pressed="${t === tab}"${counts[t] ? '' : ' disabled'}>${t}${t === '전체' ? ` <small>${counts[t]}</small>` : ''}</button>`).join('');
     const shown = items.filter(x => tab === '전체' || x.k === tab).sort((a, b) => String(a.s.n).localeCompare(String(b.s.n), 'ko'));
     document.getElementById('storeIndexCount').textContent = shown.length;
     document.getElementById('storeIndexList').innerHTML = shown.length
