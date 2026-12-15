@@ -74,6 +74,8 @@ const officer=()=>s?.role==='officer';
 const chair=()=>officer()&&s.chair===true;
 // 정회원·임원은 모든 탭, 그 밖의 방문자(비로그인·관계자)는 총회 개요·회의안건·참가신청만.
 const memberView=()=>officer()||s?.role==='member';
+// 2026-12-15 회장 요청: 로그인해 참가신청한 분(정회원이 아니어도)은 경과보고·예산안까지 본다(서버 reportsVisible). 참석자 명단은 정회원·임원만.
+const reportsView=()=>memberView()||Boolean(s?.reportsVisible);
 let publicDone=null;
 // 화면 그대로 수정: 임원이 「화면에서 수정」을 누르면 보이는 목록·표가 그 자리에서 편집 칸이 된다(글상자 형식 없음).
 let editMode='';
@@ -154,7 +156,7 @@ function agendaTab(){const d=plan();if(!d)return '<h2>'+AGENDA_TITLE+'</h2>'+not
    +(s.draft.agenda||[]).filter(a=>typeof a==='object').map(agendaEditRow).join('')+'</tbody></table></div><p><button type="button" data-add="agenda">+ 안건 추가</button></p>'+editBar();
  let html='<h2>'+AGENDA_TITLE+'</h2>'+draftBadge()+(host?'<p class="agenda-host">진행 : <b>'+E(host)+'</b></p>':'')+'<p class="hint">'+DAY+' 15:00~16:00 · 의결은 총회 당일 현장에서 진행합니다.</p><div class="table-wrap"><table class="agenda-table">'+agendaHead(false)+'<tbody>'
   +(d.agenda||[]).map((a,i)=>typeof a==='string'?'<tr><td class="c-no">'+(i+1)+'</td><td></td><td class="c-title"><strong>'+E(a)+'</strong></td><td></td><td></td><td></td></tr>'
-   :'<tr><td class="c-no">'+(i+1)+'</td><td class="c-time">'+E(a.time)+'</td><td class="c-title"><strong>'+E(a.title)+'</strong></td><td class="c-kind"><span class="kind kind-'+kindClass(a.kind)+'">'+E(a.kind)+'</span></td><td class="c-detail">'+E(a.detail||'')+'</td><td class="c-owner">'+(a.owner?E(a.owner):'<span class="muted">—</span>')+'</td></tr>').join('')+'</tbody></table></div>';
+   :'<tr><td class="c-no">'+(i+1)+'</td><td class="c-time">'+E(a.time).replace('~','~<wbr>')+'</td><td class="c-title"><strong>'+E(a.title)+'</strong>'+((a.detail||a.owner)?'<small class="m-sub">'+E(a.detail||'')+(a.detail&&a.owner?' · ':'')+(a.owner?'담당 '+E(a.owner):'')+'</small>':'')+'</td><td class="c-kind"><span class="kind kind-'+kindClass(a.kind)+'">'+E(a.kind)+'</span></td><td class="c-detail">'+E(a.detail||'')+'</td><td class="c-owner">'+(a.owner?E(a.owner):'<span class="muted">—</span>')+'</td></tr>').join('')+'</tbody></table></div>';
  return html+editBar();
 }
 // 경과보고는 최근 활동이 위로 오도록 시기(YYYY.MM.DD) 내림차순으로 보여 준다. 편집 화면은 입력 순서 그대로.
@@ -484,6 +486,7 @@ function render(){
  if(!authenticated){const a=document.createElement('a');a.className='action';a.href=P.loginUrl();a.textContent='에코디 통합 로그인';$('account').append(a);}
  else{const b=document.createElement('button');b.textContent='로그아웃';b.onclick=async()=>{try{await P.signOut();location.reload()}catch{$('message').textContent='로그아웃 실패'}};$('account').append(b);}
  const sections=memberView()?{'기본계획':basicPlan,'회의안건':agendaTab,'경과보고':progressTab,'예산안':budgetTab,'참가신청':signup,...(officer()?{'참석관리':attendance,'준비점검':prepTab,'공개관리':publishTab}:{'참석자명단':roster})}
+  :reportsView()?{'기본계획':basicPlan,'회의안건':agendaTab,'경과보고':progressTab,'예산안':budgetTab,'참가신청':signup}
   :{'기본계획':basicPlan,'회의안건':agendaTab,'참가신청':signup};
  if(!sections[active]){let requested=new URL(location.href).searchParams.get('tab');if(requested==='참석자명단'&&sections['참석관리'])requested='참석관리';active=sections[requested]?requested:'기본계획';}
  $('tabs').replaceChildren();$('tabs').dataset.count=String(Object.keys(sections).length);

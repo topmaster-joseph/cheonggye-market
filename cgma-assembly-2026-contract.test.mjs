@@ -63,3 +63,12 @@ test('QR check-in: event-day only, code-gated, officer-only code, no PII in audi
  assert.doesNotMatch(js,/cdn\.jsdelivr\.net\/npm\/qrcode/);assert.match(js,/qrcode\.min\.js/);
  assert.doesNotMatch(js,/localStorage|sessionStorage/);
 });
+
+// 2026-12-15 권한 우선순위 · 참석 신청한 로그인 관계자 경과보고·예산 열람
+test('highest cgma role wins; applicants see reports but not the roster',()=>{
+ const q=read('./migrations/supabase/20261215_cgma_assembly_2026_role_priority_reports.sql');
+ assert.match(q,/order by case value->>'role' when 'tenant_admin' then 0/);
+ assert.match(q,/'reportsVisible',reports/);assert.match(q,/when reports then s\.published else s\.published-'progress'-'budgetLines'-'budgetTotal'/);
+ assert.doesNotMatch(q.slice(q.lastIndexOf("own:=case")),/'roster',roster/);
+ assert.match(js,/const reportsView=\(\)=>memberView\(\)\|\|Boolean\(s\?\.reportsVisible\)/);
+});

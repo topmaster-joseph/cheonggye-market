@@ -227,3 +227,7 @@ table.roster tr.roster-edit input{width:100%;min-height:34px;padding:4px 6px;fon
  body.qr-printing .qr-box canvas{width:120mm;height:120mm;border:0}
  body.qr-printing .qr-title{font-size:28pt}body.qr-printing .qr-info p{font-size:16pt}body.qr-printing .qr-url{font-size:10pt}
 }
+/* 2026-12-15 휴대폰에서 회의안건 표의 구분 칸이 잘리지 않게: 시간은 ~ 뒤에서 줄바꿈 */
+@media(max-width:600px){.agenda-table .c-time{white-space:normal;font-size:12px;min-width:3.4em}.agenda-table th,.agenda-table td{padding:5px 4px}.agenda-table .c-kind .kind{font-size:12px;padding:1px 4px}}
+.agenda-table .m-sub{display:none}
+@media(max-width:600px){.agenda-table:not(.editing) tr>:nth-child(5),.agenda-table:not(.editing) tr>:nth-child(6){display:none}.agenda-table:not(.editing){min-width:0!important;width:100%}.agenda-table .m-sub{display:block;font-size:11.5px;color:#5b6b61;font-weight:500;margin-top:1px}}
