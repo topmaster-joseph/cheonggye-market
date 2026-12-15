@@ -13,14 +13,16 @@
     return items.filter(item=>norm(item.name).includes(q)||norm(item.industry).includes(q)).slice(0,8);
   }
 
+  const tel=item=>{const digits=String(item.phone||'').replace(/[^0-9]/g,'');return digits?`<a class="verify-tel" href="tel:${digits}">☎ ${esc(item.phone)}</a>`:''};
   function card(item,checkedAt){
     if(item.membership==='regular'){
       return `<article class="verify-card is-regular">
         <div class="verify-seal" aria-hidden="true"><span>청계면상인회</span><b>정회원</b><small>CGMA</small></div>
         <div class="verify-body">
-          <p class="verify-state">✔ 청계면상인회 정회원 상가입니다</p>
+          <p class="verify-state">✔ 회비를 내고 상권을 함께 가꾸는 가게</p>
           <h2>${esc(item.name)}</h2>
           <p class="verify-meta">${esc(item.industry||'')}${item.address?` · ${esc(item.address)}`:''}</p>
+          ${tel(item)}
           <p class="verify-live"><i></i>상인회 명단 실시간 확인 · ${stamp(checkedAt)}</p>
         </div>
       </article>`;
@@ -30,6 +32,7 @@
         <p class="verify-state">준회원 상가 (정회원 아님)</p>
         <h2>${esc(item.name)}</h2>
         <p class="verify-meta">${esc(item.industry||'')}${item.address?` · ${esc(item.address)}`:''}</p>
+        ${tel(item)}
         <p class="verify-live"><i></i>상인회 명단 실시간 확인 · ${stamp(checkedAt)}</p>
         <a class="verify-join" href="${route('/member?apply=1')}">정회원 가입 안내 →</a>
       </div>
