@@ -203,3 +203,34 @@ header.cgma-shared-header .cgma-header-tabs::-webkit-scrollbar-thumb{background:
 body.cgma-user-page:has(>main#main){display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
 body.cgma-user-page>main#main{flex:1 0 auto;min-width:0;width:100%}
 body.cgma-user-page>footer[data-ekodi-footer]{flex:none;margin-top:auto!important;width:100%;box-sizing:border-box}
+
+/* Five primary entries; the brand is Home, other services are one tap away. */
+body.cgma-user-page header.cgma-shared-header .cgma-header-tabs{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;overflow:visible!important;gap:3px!important}
+body.cgma-user-page header.cgma-shared-header .cgma-header-tabs>a,body.cgma-user-page header.cgma-shared-header #cgmaMoreToggle{min-width:0!important;width:100%!important;min-height:40px!important;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1px;padding:4px 2px!important;border:0!important;border-radius:8px;background:transparent;color:#214639;font-size:12px!important;font-weight:750;line-height:1.2;text-decoration:none;white-space:normal;word-break:keep-all;text-align:center;cursor:pointer}
+body.cgma-user-page header.cgma-shared-header #cgmaMoreToggle::before{content:'⋯';font-size:21px;line-height:1}
+body.cgma-user-page header.cgma-shared-header #cgmaMoreToggle.active,body.cgma-user-page header.cgma-shared-header #cgmaMoreToggle[aria-expanded="true"]{background:#164e3a;color:#fff}
+body.cgma-user-page header.cgma-shared-header .cgma-more-menu{grid-row:3;grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:5px;background:#f0f5f1;border-radius:9px}
+body.cgma-user-page header.cgma-shared-header .cgma-more-menu[hidden]{display:none!important}
+body.cgma-user-page header.cgma-shared-header .cgma-more-menu>a{display:flex;align-items:center;justify-content:center;text-align:center;min-height:40px;border-radius:7px;padding:4px;color:#214639;font-size:13px;font-weight:750;text-decoration:none;word-break:keep-all}
+body.cgma-user-page header.cgma-shared-header .cgma-more-menu>a[aria-current]{background:#164e3a;color:#fff}
+@media(min-width:900px){body.cgma-user-page header.cgma-shared-header .cgma-header-tabs>a,body.cgma-user-page header.cgma-shared-header #cgmaMoreToggle{flex-direction:row;gap:4px}body.cgma-user-page header.cgma-shared-header .cgma-more-menu{grid-row:2}}
+@media(max-width:899px){body.cgma-user-page header.cgma-shared-header nav#nav>a,body.cgma-user-page header.cgma-shared-header nav#nav>button{grid-row:4!important}}
+@media(max-width:360px){body.cgma-user-page header.cgma-shared-header .cgma-header-tabs>a,body.cgma-user-page header.cgma-shared-header #cgmaMoreToggle{font-size:11px!important}body.cgma-user-page header.cgma-shared-header .cgma-more-menu>a{font-size:12px}}
+/* Smaller full-month preview: no clipped final week; full schedule unchanged. */
+body.cgma-user-page .cgma-home-stage{grid-template-columns:minmax(0,1fr) minmax(220px,270px);gap:8px;align-items:start}
+body.cgma-user-page .cgma-home-stage .cgma-home-calendar{display:flex;min-height:0;max-height:none;padding:8px!important;gap:0;border-radius:12px;overflow:visible}
+body.cgma-user-page .cgma-home-calendar-head{padding:0 0 4px}
+body.cgma-user-page .cgma-home-calendar-head h2{font-size:15px;line-height:1.25}
+body.cgma-user-page .cgma-home-calendar-grid{padding:4px 0 0}
+body.cgma-user-page .cgma-home-calendar .cgma-compact-month{margin:0 0 3px;gap:4px}
+body.cgma-user-page .cgma-home-calendar .cgma-compact-month strong{font-size:13px}
+body.cgma-user-page .cgma-home-calendar .cgma-compact-controls{gap:2px}
+body.cgma-user-page .cgma-home-calendar .cgma-compact-month button{width:27px;height:27px;min-width:27px;min-height:27px;font-size:13px}
+body.cgma-user-page .cgma-home-calendar .cgma-compact-month button.cgma-calendar-today{width:auto;min-width:35px;padding:0 4px;font-size:11px}
+body.cgma-user-page .cgma-home-calendar .cgma-compact-days{gap:2px}
+body.cgma-user-page .cgma-home-calendar .cgma-compact-weekday{min-height:16px;font-size:11px}
+body.cgma-user-page .cgma-home-calendar .cgma-compact-day{aspect-ratio:auto;min-height:25px;height:25px;padding:1px;font-size:12px;border-radius:5px}
+body.cgma-user-page .cgma-home-calendar .cgma-compact-day.has-events:after{bottom:1px;width:4px;height:4px}
+body.cgma-user-page .cgma-home-calendar .cgma-compact-legend{font-size:10px;margin:3px 0 0}
+body.cgma-user-page .cgma-home-calendar .cgma-schedule-preview{display:none!important}
+@media(max-width:720px){body.cgma-user-page .cgma-home-stage{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}body.cgma-user-page .cgma-home-stage .cgma-home-calendar{width:min(100%,300px);justify-self:center;box-sizing:border-box}}
