@@ -1,6 +1,18 @@
 -- CGMA deliberation: consume the existing independently approved officer binding.
 -- No officer, term or account grants are seeded by this migration.
 begin;
+-- Persist the verified shop and member identity independently of later edits
+-- to the application note. No historic subjects are guessed or backfilled.
+alter table private.cgma_new_member_account_approvals add column if not exists verified_store text;
+alter table private.cgma_new_member_account_approvals add column if not exists verified_name text;
+create table if not exists private.cgma_membership_decision_audit(
+ id bigint generated always as identity primary key,
+ person_id uuid not null, auth_user_id uuid not null, request_id uuid not null,
+ actor_id uuid not null, action text not null check(action in ('approve','revoke')),
+ verification_method text, reason text, occurred_at timestamptz not null default clock_timestamp()
+);
+alter table private.cgma_membership_decision_audit enable row level security;
+revoke all on private.cgma_membership_decision_audit from public,anon,authenticated,service_role;
 -- Explicit website permission is independent of the statutory officer term.
 alter table private.cgma_roster_reviewer_bindings alter column officer_id drop not null;
 alter table private.cgma_roster_reviewer_bindings add column if not exists permission_role text;
@@ -20,7 +32,9 @@ returns jsonb language sql stable security definer set search_path='' as $$
   join public.login_identities li on li.auth_user_id=b.auth_user_id and li.person_id=b.person_id and li.status='active' and li.email_verified
   join public.people p on p.id=b.person_id and p.status='active'
   join auth.users u on u.id=b.auth_user_id and u.deleted_at is null and (u.banned_until is null or u.banned_until<=now())
-  where auth.uid() is not null and b.auth_user_id=auth.uid() and b.enabled and b.permission_role is not null
+  where auth.uid() is not null and b.auth_user_id=auth.uid() and b.enabled
+   and (select count(distinct x.person_id) from public.login_identities x where x.auth_user_id=auth.uid() and x.status='active')=1
+   and b.permission_role is not null
    and exists(select 1 from auth.sessions se where se.user_id=auth.uid() and se.id::text=auth.jwt()->>'session_id' and (se.not_after is null or se.not_after>now()))
   limit 1
  ),(
@@ -34,8 +48,10 @@ returns jsonb language sql stable security definer set search_path='' as $$
   join public.organization_officers o on o.id=b.officer_id
   join public.organization_terms t on t.id=o.term_id and t.tenant_id=o.tenant_id and t.status='current'
   join public.organization_office_rules rule on rule.tenant_id=o.tenant_id and rule.office_key=o.office_key and rule.active
-  join auth.users u on u.id=b.auth_user_id and (u.banned_until is null or u.banned_until<=now())
-  where auth.uid() is not null and b.auth_user_id=auth.uid() and b.enabled and b.permission_role is null
+  join auth.users u on u.id=b.auth_user_id and u.deleted_at is null and (u.banned_until is null or u.banned_until<=now())
+  where auth.uid() is not null and b.auth_user_id=auth.uid() and b.enabled
+   and (select count(distinct x.person_id) from public.login_identities x where x.auth_user_id=auth.uid() and x.status='active')=1
+   and b.permission_role is null
    and o.tenant_id='c1b26bcc-05f8-4392-b665-ec5c44008e91'::uuid
    and o.office_key in ('chair','secretary','treasurer','planning','officer')
    and (now() at time zone 'Asia/Seoul')::date between t.starts_on and t.ends_on
@@ -118,7 +134,7 @@ create or replace function public.cgma_member_join_review(p_request uuid,p_metho
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare
  actor uuid:=auth.uid(); target uuid; req public.site_access_requests%rowtype;
- at_time timestamptz:=clock_timestamp(); old_receipt private.cgma_new_member_account_approvals%rowtype;
+ at_time timestamptz:=clock_timestamp(); verified_store text; verified_name text; old_receipt private.cgma_new_member_account_approvals%rowtype;
 begin
  if not public.cgma_member_manager_context() then raise exception 'reviewer_required' using errcode='42501';end if;
  if p_method is null or p_method not in ('in_person','registered_contact') or p_confirmed is distinct from true
@@ -126,6 +142,9 @@ begin
  select * into req from public.site_access_requests r where r.id=p_request and r.site_key='cgma'
   and r.tenant_id='c1b26bcc-05f8-4392-b665-ec5c44008e91'::uuid and r.requested_role::text='member' for update;
  if not found or req.status<>'pending' then raise exception 'request_not_pending';end if;
+ verified_store:=btrim(coalesce(req.business_name,''));
+ verified_name:=btrim(coalesce(substring(req.applicant_note from '(?n)^신청자 성명: ([^\r\n]+)'), ''));
+ if char_length(verified_store) not between 1 and 160 or char_length(verified_name) not between 1 and 100 then raise exception 'membership_subject_required';end if;
  target:=private.cgma_verified_join_person(req.user_id,req.email);
  if target is null then raise exception 'identity_required';end if;
  if target=(public.cgma_deliberation_session_context()->>'personId')::uuid or req.user_id=actor then raise exception 'self_approval_forbidden';end if;
@@ -143,11 +162,12 @@ begin
  on conflict(email,site_key,tenant_id,role) do update set status='active',source='approved_request',note=excluded.note,updated_at=at_time;
  insert into public.tenant_members(tenant_id,user_id,role,status) values(req.tenant_id,req.user_id,'member','active')
  on conflict(tenant_id,user_id,role) do update set status='active';
- insert into private.cgma_new_member_account_approvals(person_id,request_id,reviewed_by,reviewed_at,verification_method,revoked_at,revoked_by,revoke_reason)
- values(target,req.id,actor,at_time,p_method,null,null,null)
+ insert into private.cgma_new_member_account_approvals(person_id,request_id,reviewed_by,reviewed_at,verification_method,revoked_at,revoked_by,revoke_reason,verified_store,verified_name)
+ values(target,req.id,actor,at_time,p_method,null,null,null,verified_store,verified_name)
  on conflict(person_id) do update set request_id=excluded.request_id,reviewed_by=actor,reviewed_at=at_time,verification_method=p_method,
-  revoked_at=null,revoked_by=null,revoke_reason=null;
+  revoked_at=null,revoked_by=null,revoke_reason=null,verified_store=excluded.verified_store,verified_name=excluded.verified_name;
  update public.site_access_requests set status='approved',reviewed_by=actor,reviewed_at=at_time,admin_note=nullif(btrim(coalesce(p_note,'')),'') where id=req.id;
+ insert into private.cgma_membership_decision_audit(person_id,auth_user_id,request_id,actor_id,action,verification_method,reason) values(target,req.user_id,req.id,actor,'approve',p_method,nullif(btrim(coalesce(p_note,'')),''));
  return jsonb_build_object('status','approved','accountLinked',true);
 end$$;
 revoke all on function public.cgma_member_join_review(uuid,text,boolean,text) from public,anon,authenticated,service_role;
@@ -173,7 +193,7 @@ revoke all on function private.cgma_join_receipt_active(uuid,uuid) from public,a
 -- decision projection; it is not a public roster lookup.
 create or replace function private.cgma_join_fee_subject(p_person uuid,p_user uuid)
 returns jsonb language sql stable security definer set search_path='' as $$
- select jsonb_build_object('store',btrim(r.business_name),'name',btrim(substring(r.applicant_note from '(?n)^신청자 성명: ([^\r\n]+)')))
+ select jsonb_build_object('store',a.verified_store,'name',a.verified_name)
  from private.cgma_new_member_account_approvals a join public.site_access_requests r on r.id=a.request_id
  where a.person_id=p_person and r.user_id=p_user and private.cgma_join_receipt_active(p_person,p_user)
 $$;
@@ -219,6 +239,7 @@ begin
  update public.site_access_registry set status='revoked',updated_at=clock_timestamp() where lower(email)=lower(r.email)
   and site_key='cgma' and tenant_id=r.tenant_id and role::text='member';
  update public.tenant_members set status='revoked' where tenant_id=r.tenant_id and user_id=r.user_id and role::text='member';
+ insert into private.cgma_membership_decision_audit(person_id,auth_user_id,request_id,actor_id,action,verification_method,reason) values(p_person,r.user_id,r.id,auth.uid(),'revoke',a.verification_method,btrim(p_reason));
  return jsonb_build_object('status','revoked');
 end$$;
 revoke all on function public.cgma_member_join_revoke(uuid,text) from public,anon,authenticated,service_role;
