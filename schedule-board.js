@@ -118,7 +118,9 @@ const state={
   items:[],upcoming:[],token:'',loading:false,error:'',linkedPartial:false
 };
 
+let monthRequest=0;
 async function fetchMonth(){
+  const requestId=++monthRequest;
   state.loading=true;state.error='';renderApp();renderHomeCalendar();
   const params=new URLSearchParams({month:state.month,upcoming:'5'});
   if(state.token)params.set('manage','1');
@@ -129,6 +131,7 @@ async function fetchMonth(){
       cache:'no-store',headers:state.token?{Authorization:'Bearer '+state.token}:{}
     });
     const data=await res.json().catch(()=>({}));
+    if(requestId!==monthRequest)return;
     if((res.status===401||res.status===403)&&state.token){revoked=true}
     else{
       if(!res.ok)throw new Error(data.error||data.reason||'schedule_load_failed');
@@ -137,8 +140,10 @@ async function fetchMonth(){
       state.upcoming=Array.isArray(data.upcoming)?data.upcoming:[];
     }
   }catch{
-    state.items=[];state.error='일정을 불러오지 못했습니다. 잠시 후 다시 확인해 주세요.';
-  }finally{state.loading=false}
+    if(requestId!==monthRequest)return;
+    state.items=[];state.upcoming=[];state.linkedPartial=false;state.error='일정을 불러오지 못했습니다. 잠시 후 다시 확인해 주세요.';
+  }finally{if(requestId===monthRequest)state.loading=false}
+  if(requestId!==monthRequest)return;
   // An expired admin grant falls back to the public view instead of failing.
   if(revoked){state.token='';syncAdminUi();return fetchMonth()}
   renderApp();renderPreview();renderHomeCalendar();
@@ -450,5 +455,5 @@ async function refreshAuthority(){
 window.CGMA_SCHEDULE=Object.freeze({reload:fetchMonth,shareUrl,parseShared});
 fetchMonth().then(refreshAuthority);
 window.addEventListener('storage',event=>{if(event.key===STORAGE_KEY||event.key===null)refreshAuthority()});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshAuthority()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshAuthority().then(()=>{if(!state.loading)fetchMonth()})});
 })();

@@ -15,6 +15,7 @@
     // 한 장의 카드(전체가 링크): 제목 · 일시·장소 · 안내·참가신청. 모바일에서도 줄바꿈이 어긋나지 않게 위아래로 쌓는다.
     const section=document.createElement('a');
     section.dataset.assemblyEntry='2026';
+    if(p?.date){const today=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);section.dataset.publicPhase=p.date<today?'past':p.date>today?'soon':'now';}
     section.className='cgp-assembly';
     section.href=P.route('/programs/assembly/2026/');
     const tag=document.createElement('span');tag.className='cgp-assembly-tag';tag.textContent=p?'정기총회 · 참가신청 중':'임원 작업본(공개 전)';
@@ -24,5 +25,6 @@
     section.append(tag,name,when,go);
     const title=root.querySelector('h1,h2');
     if(title)title.insertAdjacentElement('afterend',section);else root.prepend(section);
+    root.dispatchEvent(new Event('cgma-assembly-ready'));
   }catch{/* The assembly must never appear publicly on an unavailable or unapproved response. */}
 })();

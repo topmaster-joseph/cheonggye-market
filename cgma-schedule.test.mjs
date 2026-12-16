@@ -210,3 +210,10 @@ test('calendar date expands titles locally and linked records cannot be edited a
  assert.doesNotMatch(client,/전체 일정으로 이동/);
  assert.match(css,/\.schedule-layout\{grid-template-columns:minmax\(0,1fr\)/);
 });
+
+test('more menu anchors to its trigger and homepage assembly removes contradictory empty message',async()=>{
+ const [nav,entry,program]=await Promise.all(['cgma-home-nav.js','cgma-assembly-entry.js','cgma-programs.js'].map(f=>readFile(new URL('./'+f,import.meta.url),'utf8')));
+ assert.match(nav,/trigger\.right-rect\.left-width/);assert.match(nav,/if\(open\)placeMoreMenu\(\)/);
+ assert.match(entry,/section\.dataset\.publicPhase/);assert.match(entry,/cgma-assembly-ready/);
+ assert.match(program,/assembly&&!assembly\.hidden\?''/);
+});

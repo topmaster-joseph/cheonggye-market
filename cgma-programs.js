@@ -184,18 +184,22 @@ async function homeStrip(el){
   let list=[],phase='now';
   const inEvents=()=>document.body.dataset.homeView==='events';
   const pick=key=>list.filter(p=>p.phase===key);
+  const assemblyEntry=()=>el.querySelector('[data-assembly-entry][data-public-phase]');
   function render(){
     if(tabs)tabs.hidden=!inEvents();
-    buttons.forEach(b=>{const chosen=b.dataset.homeEventPhase===phase;b.setAttribute('aria-selected',String(chosen));b.tabIndex=chosen?0:-1;b.querySelector('span').textContent=String(pick(b.dataset.homeEventPhase).length);});
+    buttons.forEach(b=>{const chosen=b.dataset.homeEventPhase===phase;b.setAttribute('aria-selected',String(chosen));b.tabIndex=chosen?0:-1;b.querySelector('span').textContent=String(pick(b.dataset.homeEventPhase).length+(assemblyEntry()?.dataset.publicPhase===b.dataset.homeEventPhase?1:0));});
     if(inEvents()){grid.setAttribute('role','tabpanel');grid.setAttribute('aria-labelledby','home-event-'+phase);}
     else{grid.removeAttribute('role');grid.removeAttribute('aria-labelledby');}
     if(el.dataset.state==='error'){grid.innerHTML='<p class="cgp-empty">행사 목록을 불러오지 못했습니다. 전체 행사 보기에서 다시 확인해 주세요.</p>';return;}
     if(el.dataset.state!=='live')return;
     const items=inEvents()?pick(phase):list.filter(p=>p.phase!=='past').slice(0,5);
-    grid.innerHTML=items.length?items.map(p=>compactRow(p)).join(''):'<p class="cgp-empty">'+(inEvents()?'해당 상태의 행사가 없습니다.':'현재 진행·예정된 활동이 없습니다.')+'</p>';
+    const assembly=assemblyEntry();
+    if(assembly)assembly.hidden=inEvents()?assembly.dataset.publicPhase!==phase:assembly.dataset.publicPhase==='past';
+    grid.innerHTML=items.length?items.map(p=>compactRow(p)).join(''):assembly&&!assembly.hidden?'':'<p class="cgp-empty">'+(inEvents()?'해당 상태의 행사가 없습니다.':'현재 진행·예정된 활동이 없습니다.')+'</p>';
   }
   buttons.forEach((b,i)=>{const choose=next=>{phase=next.dataset.homeEventPhase;render();next.focus();};b.addEventListener('click',()=>choose(b));b.addEventListener('keydown',e=>{let n;if(e.key==='ArrowRight')n=(i+1)%buttons.length;else if(e.key==='ArrowLeft')n=(i+buttons.length-1)%buttons.length;else if(e.key==='Home')n=0;else if(e.key==='End')n=buttons.length-1;else return;e.preventDefault();choose(buttons[n]);});});
   new MutationObserver(render).observe(document.body,{attributes:true,attributeFilter:['data-home-view']});
+  el.addEventListener('cgma-assembly-ready',render);
   try{const rows=await rpc('cgma_programs_public');if(!Array.isArray(rows))throw Error('invalid_programs');list=rows.filter(p=>p.is_public!==false).map(p=>presentation(p,todayKst())).sort((a,b)=>(a.phase==='soon')-(b.phase==='soon')||(Number(a.sort_order||0)-Number(b.sort_order||0)));el.dataset.state='live';}
   catch(e){console.warn('[cgma-programs] public list unavailable',e?.code||e);el.dataset.state='error';}
   render();
