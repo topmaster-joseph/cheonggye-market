@@ -34,7 +34,7 @@ create function private.is_platform_admin() returns boolean language sql stable 
 \ir ../migrations/supabase/20261216_cgma_deliberation_office_context.sql
 do $$begin
  if exists(select 1 from private.cgma_roster_reviewer_bindings) then raise exception 'unexpected grants';end if;
- if has_function_privilege('anon','public.cgma_deliberation_session_context()','execute') or has_table_privilege('authenticated','private.cgma_roster_reviewer_bindings','insert') then raise exception 'public or direct write access';end if;
+ if has_function_privilege('anon','public.cgma_deliberation_session_context()','execute') or has_table_privilege('authenticated','private.cgma_membership_decision_audit','insert') or has_table_privilege('authenticated','private.cgma_roster_reviewer_bindings','insert') then raise exception 'public or direct write access';end if;
 end$$;
 insert into private.cgma_roster_reviewer_bindings(auth_user_id,person_id,officer_id,approved_by)
  select ('10000000-0000-4000-8000-00000000000'||i)::uuid,('30000000-0000-4000-8000-00000000000'||i)::uuid,('50000000-0000-4000-8000-00000000000'||i)::uuid,'10000000-0000-4000-8000-000000000004' from generate_series(1,3)i;
@@ -93,4 +93,8 @@ do $$declare c jsonb;begin
  if not public.cgma_member_manager_context() then raise exception 'platform manager denied';end if;
 end$$;
 reset role;
+do $$begin
+ if (select count(*) from private.cgma_membership_decision_audit where action='approve')<>1 or (select count(*) from private.cgma_membership_decision_audit where action='revoke')<>1 then raise exception 'membership audit missing';end if;
+ if (select verified_name from private.cgma_new_member_account_approvals where person_id='30000000-0000-4000-8000-000000000004') is distinct from 'fixture-member' then raise exception 'verified subject not preserved';end if;
+end$$;
 select 'CGMA_DELIBERATION_AUTHORITY_DB_TEST_PASS';
