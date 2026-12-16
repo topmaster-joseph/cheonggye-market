@@ -168,10 +168,21 @@ returns boolean language sql stable security definer set search_path='' as $$
 $$;
 revoke all on function private.cgma_join_receipt_active(uuid,uuid) from public,anon,authenticated,service_role;
 
+-- Match the already reviewed application to the designated annual fee ledger.
+-- The subject is visible only in the applicant's own status or the chair-only
+-- decision projection; it is not a public roster lookup.
+create or replace function private.cgma_join_fee_subject(p_person uuid,p_user uuid)
+returns jsonb language sql stable security definer set search_path='' as $$
+ select jsonb_build_object('store',btrim(r.business_name),'name',btrim(substring(r.applicant_note from '(?n)^신청자 성명: ([^\r\n]+)')))
+ from private.cgma_new_member_account_approvals a join public.site_access_requests r on r.id=a.request_id
+ where a.person_id=p_person and r.user_id=p_user and private.cgma_join_receipt_active(p_person,p_user)
+$$;
+revoke all on function private.cgma_join_fee_subject(uuid,uuid) from public,anon,authenticated,service_role;
+
 create or replace function public.cgma_member_join_status()
 returns jsonb language sql stable security definer set search_path='' as $$
  select case when not public.cgma_member_join_identity() then jsonb_build_object('state','unverified')
- when private.cgma_join_receipt_active((public.cgma_deliberation_session_context()->>'personId')::uuid,auth.uid()) then jsonb_build_object('state','approved')
+ when private.cgma_join_receipt_active((public.cgma_deliberation_session_context()->>'personId')::uuid,auth.uid()) then jsonb_build_object('state','approved','feeSubject',private.cgma_join_fee_subject((public.cgma_deliberation_session_context()->>'personId')::uuid,auth.uid()))
  when exists(select 1 from private.cgma_new_member_account_approvals a where a.person_id=(public.cgma_deliberation_session_context()->>'personId')::uuid and a.verification_method is not null)
  then jsonb_build_object('state','blocked')
  else jsonb_build_object('state','unlinked') end
@@ -219,7 +230,8 @@ returns jsonb language plpgsql stable security definer set search_path='' as $$
 begin
  if not coalesce(public.cgma_deliberation_office_context()->>'officeKey'='chair',false) then raise exception 'reviewer_required' using errcode='42501';end if;
  return coalesce((select jsonb_agg(jsonb_build_object('personId',a.person_id,
-  'state',case when private.cgma_join_receipt_active(a.person_id,r.user_id) then 'approved' else 'blocked' end))
+  'state',case when private.cgma_join_receipt_active(a.person_id,r.user_id) then 'approved' else 'blocked' end,
+  'feeSubject',private.cgma_join_fee_subject(a.person_id,r.user_id)))
   from private.cgma_new_member_account_approvals a join public.site_access_requests r on r.id=a.request_id
   where a.verification_method is not null and r.site_key='cgma' and r.tenant_id='c1b26bcc-05f8-4392-b665-ec5c44008e91'::uuid),'[]'::jsonb);
 end$$;
