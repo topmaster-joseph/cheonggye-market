@@ -7,6 +7,11 @@ create table if not exists private.cgma_new_member_account_approvals(
  reviewed_by uuid not null,
  reviewed_at timestamptz not null
 );
+-- Existing approval receipt is the persistent membership-account binding.
+alter table private.cgma_new_member_account_approvals add column if not exists verification_method text;
+alter table private.cgma_new_member_account_approvals add column if not exists revoked_at timestamptz;
+alter table private.cgma_new_member_account_approvals add column if not exists revoked_by uuid;
+alter table private.cgma_new_member_account_approvals add column if not exists revoke_reason text;
 alter table private.cgma_new_member_account_approvals enable row level security;
 revoke all on private.cgma_new_member_account_approvals from public,anon,authenticated,service_role;
 create or replace function private.cgma_new_member_account_reviewed(p_person uuid)
@@ -19,7 +24,7 @@ returns boolean language sql stable security definer set search_path='' as $$
   join public.people pe on pe.id=q.person_id and pe.status='active'
   join public.tenant_members tm on tm.user_id=r.user_id and tm.tenant_id=r.tenant_id and tm.role::text='member' and tm.status='active'
   join public.site_access_registry reg on lower(reg.email)=lower(r.email) and reg.site_key=r.site_key and reg.tenant_id=r.tenant_id and reg.role::text='member' and reg.status='active'
-  where a.person_id=p_person and q.kind='same_day_member' and q.status in ('pending','completed')
+  where a.person_id=p_person and a.revoked_at is null and q.kind='same_day_member' and q.status in ('pending','completed')
    and q.joining_fee_confirmed_at is not null and q.annual_fee_confirmed_at is not null and q.store_id is not null
    and r.site_key='cgma' and r.tenant_id='c1b26bcc-05f8-4392-b665-ec5c44008e91'::uuid and r.requested_role::text='member'
    and r.status='approved' and r.reviewed_by=a.reviewed_by and r.reviewed_at=a.reviewed_at
@@ -38,6 +43,17 @@ begin
  if not scoped or not coalesce((select enabled or cutover_started from private.cgma_assembly_2026_roster_release where id=1),true) then
   if TG_OP='DELETE' then return old;else return new;end if;
  end if;
+ -- A new regular-member decision may be completed only by the scoped RPC,
+ -- which first writes the protected receipt in the same transaction.
+ if TG_OP='UPDATE' and old.status='pending' and new.status='approved'
+  and new.site_key='cgma' and new.tenant_id='c1b26bcc-05f8-4392-b665-ec5c44008e91'::uuid
+  and new.requested_role::text='member'
+  and new.user_id=old.user_id and new.email=old.email and new.id=old.id
+  and new.tenant_id=old.tenant_id and new.site_key=old.site_key and new.requested_role=old.requested_role
+  and exists(select 1 from private.cgma_new_member_account_approvals a
+   where a.request_id=new.id and a.reviewed_by=new.reviewed_by and a.reviewed_at=new.reviewed_at
+    and a.verification_method in ('in_person','registered_contact') and a.revoked_at is null)
+ then return new;end if;
  if current_setting('role',true) in ('anon','authenticated') then raise exception 'cgma_review_api_required';end if;
  if TG_OP='DELETE' then return old;end if;
  if new.site_key is distinct from 'cgma' or new.tenant_id is distinct from 'c1b26bcc-05f8-4392-b665-ec5c44008e91'::uuid or new.requested_role::text is distinct from 'member' or new.status is distinct from 'approved' then return new;end if;
