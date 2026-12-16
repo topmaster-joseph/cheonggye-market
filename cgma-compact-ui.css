@@ -182,3 +182,24 @@ header.cgma-shared-header .cgma-header-tabs{grid-column:1/-1!important}
 .cgma-store-index .store-index-tabs button[data-store-tab="전체"]{grid-column:span 1}
 @media(min-width:720px){.cgma-store-index .store-index-tabs{grid-template-columns:repeat(17,minmax(0,1fr))!important}}
 .cgma-store-index .store-index-list button{min-height:0!important;height:auto!important;width:100%!important;margin:0!important}
+
+/* Keep overflowing navigation start-aligned; centering an oversized flex row
+   can place the first menu outside the reachable scroll range. */
+header.cgma-shared-header .cgma-header-tabs{min-width:0;max-width:100%;justify-content:flex-start!important;overscroll-behavior-x:contain;scroll-padding-inline:6px;scrollbar-width:thin}
+header.cgma-shared-header .cgma-header-tabs>a{flex-shrink:0;min-height:40px!important}
+header.cgma-shared-header .cgma-header-tools{min-width:0}
+header.cgma-shared-header .cgma-header-tabs::-webkit-scrollbar{display:block;height:3px}
+header.cgma-shared-header .cgma-header-tabs::-webkit-scrollbar-thumb{background:#c9d8cf;border-radius:3px}
+@media(max-width:899px){
+  body.cgma-user-page header.cgma-shared-header{grid-template-columns:minmax(0,1fr) auto!important}
+  body.cgma-user-page header.cgma-shared-header .cgma-header-tabs{grid-column:1/-1!important;grid-row:2!important;margin:0!important;padding:2px 0 3px!important}
+  body.cgma-user-page header.cgma-shared-header .cgma-header-tools{grid-column:2!important;flex-wrap:wrap;gap:3px!important}
+  body.cgma-user-page header.cgma-shared-header nav#nav>a,body.cgma-user-page header.cgma-shared-header nav#nav>button{grid-row:3!important;grid-column:1/-1!important;justify-self:end}
+  body.cgma-user-page header.cgma-shared-header .brand b{font-size:clamp(13px,3.5vw,16px)!important}
+  body.cgma-user-page header.cgma-shared-header .nav-cta{font-size:11px!important;padding-inline:6px!important}
+  body.cgma-user-page header.cgma-shared-header .cgma-header-tabs>a{min-width:58px;font-size:12px!important}
+}
+/* Footer remains in normal flow and sits at the bottom on short pages. */
+body.cgma-user-page:has(>main#main){display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+body.cgma-user-page>main#main{flex:1 0 auto;min-width:0;width:100%}
+body.cgma-user-page>footer[data-ekodi-footer]{flex:none;margin-top:auto!important;width:100%;box-sizing:border-box}

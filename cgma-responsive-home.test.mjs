@@ -65,3 +65,15 @@ test('About tabs preserve existing content and expose one panel at a time',()=>{
  assert.match(nav,/event\.key==='End'/);
  assert.match(read('cgma-about-tabs.css'),/\.cgma-about-panel\[hidden\]/);
 });
+
+test('shared header overflow starts at first menu and short pages keep footer at bottom',()=>{
+ const compact=read('cgma-compact-ui.css');
+ assert.match(compact,/\.cgma-header-tabs\{min-width:0;max-width:100%;justify-content:flex-start!important/);
+ assert.match(compact,/@media\(max-width:899px\)/);
+ assert.match(compact,/\.cgma-header-tabs>a\{flex-shrink:0;min-height:40px!important\}/);
+ assert.match(compact,/min-height:100dvh/);
+ assert.match(compact,/main#main\{flex:1 0 auto/);
+ assert.match(compact,/footer\[data-ekodi-footer\]\{flex:none;margin-top:auto!important/);
+ assert.match(read('site-shell.js'),/cur\.getBoundingClientRect\(\)\.left - bar\.getBoundingClientRect\(\)\.left/);
+ assert.match(html,/name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/);
+});
