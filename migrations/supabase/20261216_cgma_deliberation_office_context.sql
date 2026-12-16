@@ -47,4 +47,15 @@ returns jsonb language sql stable security definer set search_path='' as $
 $;
 revoke all on function public.cgma_deliberation_session_context() from public,anon,authenticated,service_role;
 grant execute on function public.cgma_deliberation_session_context() to authenticated;
+-- Chair-only target revalidation: the member need not be online to count in the approved roster.
+create or replace function public.cgma_deliberation_roster_target(p_user uuid,p_person uuid)
+returns boolean language sql stable security definer set search_path='' as $
+ select coalesce(public.cgma_deliberation_office_context()->>'officeKey'='chair',false)
+ and exists(select 1 from public.login_identities li join public.people pe on pe.id=li.person_id and pe.status='active'
+ join auth.users u on u.id=li.auth_user_id and u.deleted_at is null and (u.banned_until is null or u.banned_until<=now())
+ where li.auth_user_id=p_user and li.person_id=p_person and li.status='active')
+ and (select count(distinct li.person_id) from public.login_identities li where li.auth_user_id=p_user and li.status='active')=1
+$;
+revoke all on function public.cgma_deliberation_roster_target(uuid,uuid) from public,anon,authenticated,service_role;
+grant execute on function public.cgma_deliberation_roster_target(uuid,uuid) to authenticated;
 commit;
