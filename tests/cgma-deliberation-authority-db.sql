@@ -24,7 +24,7 @@ insert into public.organization_officers select ('50000000-0000-4000-8000-000000
 insert into public.organization_office_rules select 'c1b26bcc-05f8-4392-b665-ec5c44008e91',k,true from (values('chair'),('secretary'),('planning'))x(k);
 \ir ../migrations/supabase/20261201_cgma_roster_reviewer_authority.sql
 -- Minimal canonical membership schema, never a hosted database.
-create table public.site_access_requests(id uuid primary key,user_id uuid,email text,site_key text,tenant_id uuid,requested_role text,status text,reviewed_by uuid,reviewed_at timestamptz,admin_note text,business_name text);
+create table public.site_access_requests(id uuid primary key,user_id uuid,email text,site_key text,tenant_id uuid,requested_role text,status text,reviewed_by uuid,reviewed_at timestamptz,admin_note text,business_name text,applicant_note text);
 create table public.site_access_registry(email text,site_key text,tenant_id uuid,role text,status text,source text,note text,plan text,updated_at timestamptz,primary key(email,site_key,tenant_id,role));
 create table public.tenant_members(tenant_id uuid,user_id uuid,role text,status text,primary key(tenant_id,user_id,role));
 create table private.cgma_new_member_account_approvals(person_id uuid primary key,request_id uuid not null unique references public.site_access_requests(id),reviewed_by uuid not null,reviewed_at timestamptz not null,verification_method text,revoked_at timestamptz,revoked_by uuid,revoke_reason text);
@@ -64,8 +64,8 @@ update private.cgma_roster_reviewer_bindings set officer_id=null,permission_role
 delete from public.organization_terms;
 insert into auth.sessions(id,user_id) values('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001');
 insert into public.tenant_members values('c1b26bcc-05f8-4392-b665-ec5c44008e91','10000000-0000-4000-8000-000000000003','tenant_admin','active');
-insert into public.site_access_requests(id,user_id,email,site_key,tenant_id,requested_role,status,business_name)
- values('60000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000004','fixture4@example.invalid','cgma','c1b26bcc-05f8-4392-b665-ec5c44008e91','member','pending','fixture-store');
+insert into public.site_access_requests(id,user_id,email,site_key,tenant_id,requested_role,status,business_name,applicant_note)
+ values('60000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000004','fixture4@example.invalid','cgma','c1b26bcc-05f8-4392-b665-ec5c44008e91','member','pending','fixture-store','신청자 성명: fixture-member');
 set role authenticated;
 do $$declare c jsonb;begin
  perform set_config('fixture.uid','10000000-0000-4000-8000-000000000001',false);
@@ -76,6 +76,7 @@ do $$declare c jsonb;begin
  perform set_config('fixture.uid','10000000-0000-4000-8000-000000000004',false);
  perform set_config('fixture.session','20000000-0000-4000-8000-000000000004',false);
  if public.cgma_member_join_status()->>'state' is distinct from 'approved' then raise exception 'membership not active';end if;
+ if public.cgma_member_join_status()->'feeSubject'->>'name' is distinct from 'fixture-member' then raise exception 'reviewed fee subject missing';end if;
  begin
   perform public.cgma_member_join_revoke('30000000-0000-4000-8000-000000000004','fixture revoke');
   raise exception 'ordinary member allowed to revoke';
