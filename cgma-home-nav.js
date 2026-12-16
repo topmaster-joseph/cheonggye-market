@@ -19,10 +19,22 @@ const homeOnlySections=[...document.querySelectorAll('[data-home-only]')];
 
 const moreToggle=document.getElementById('cgmaMoreToggle');
 const moreMenu=document.getElementById('cgmaMoreMenu');
+function placeMoreMenu(){
+  if(!moreMenu||moreMenu.hidden||!moreToggle)return;
+  const header=moreToggle.closest('header');
+  if(!header)return;
+  const rect=header.getBoundingClientRect(),trigger=moreToggle.getBoundingClientRect();
+  const width=moreMenu.getBoundingClientRect().width;
+  moreMenu.style.left=Math.max(8,Math.min(trigger.right-rect.left-width,rect.width-width-8))+'px';
+  moreMenu.style.right='auto';
+  moreMenu.style.top=(trigger.bottom-rect.top+4)+'px';
+}
+window.addEventListener('resize',placeMoreMenu);
 function setMoreOpen(open){
   if(!moreToggle||!moreMenu)return;
   moreMenu.hidden=!open;
   moreToggle.setAttribute('aria-expanded',String(open));
+  if(open)placeMoreMenu();
 }
 function syncMoreActive(group){
   const active=Boolean(moreMenu&&[...moreMenu.querySelectorAll('[data-home-section]')].some(link=>link.dataset.homeSection===group));
