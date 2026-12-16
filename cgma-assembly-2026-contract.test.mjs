@@ -72,3 +72,13 @@ test('highest cgma role wins; applicants see reports but not the roster',()=>{
  assert.doesNotMatch(q.slice(q.lastIndexOf("own:=case")),/'roster',roster/);
  assert.match(js,/const reportsView=\(\)=>memberView\(\)\|\|Boolean\(s\?\.reportsVisible\)/);
 });
+
+ test('chair personal note is independent, account-bound, and absent from public or officer projection',()=>{
+ const q=read('./migrations/supabase/20261216_cgma_assembly_private_chair_note.sql');
+ assert.match(q,/auth\.uid\(\)=p_owner/);assert.match(q,/li\.email_verified is true/);assert.match(q,/sr\.status='active' and sr\.role='tenant_admin'/);
+ assert.match(q,/enable row level security/);assert.match(q,/revoke all on private\.cgma_assembly_2026_chair_note from public, anon, authenticated/);
+ assert.match(q,/revoke all on function public\.cgma_assembly_2026_chair_note_read\(\) from public,anon,authenticated/);
+ assert.match(q,/n\.revision=p_revision/);assert.doesNotMatch(q,/is_platform_admin|insert into|cgma_assembly_2026_read\(\)/i);
+ const ui=read('./programs/assembly/2026/assembly.js');assert.match(ui,/P\.rpc\('cgma_assembly_2026_chair_note_read'/);assert.match(ui,/speech\.textContent=note\.body/);assert.match(ui,/if\(!current\(\)\|\|!note\|\|typeof note\.body/);assert.match(ui,/clearPrivateChairNote/);
+ assert.match(read('./programs/assembly/2026/assembly.css'),/@media print\{\.private-chair-note\{display:none!important\}/);
+ });
