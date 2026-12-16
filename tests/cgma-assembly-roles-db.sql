@@ -36,3 +36,48 @@ do $$ declare r jsonb:=public.cgma_assembly_2026_read(); begin
  if r->>'role'<>'anonymous' or (r->>'reportsVisible')::boolean or r->'published' ? 'progress' then raise exception 'anon %',r; end if; end $$;
 reset role;
 select 'CGMA_ASSEMBLY_ROLES_DB_TEST_PASS';
+
+
+-- Chair note: only one expressly bound auth account, even if another account
+-- belongs to the same person or is an officer. No actual user data.
+reset role;
+create table if not exists auth.users(id uuid primary key);
+insert into auth.users select auth_user_id from public.login_identities on conflict do nothing;
+alter table public.login_identities add column if not exists email text;
+alter table public.login_identities add column if not exists email_verified boolean default false;
+update public.login_identities set email=auth_user_id::text||'@fixture.invalid',email_verified=true;
+create table if not exists public.site_access_registry(email text,tenant_id uuid,role text,status text);
+insert into public.site_access_registry select li.email,w.tenant_id,w.role,w.status from public.login_identities li join public.test_workspaces w on w.user_id=li.auth_user_id where w.role='tenant_admin';
+\ir ../migrations/supabase/20261216_cgma_assembly_private_chair_note.sql
+\ir ../migrations/supabase/20261216_cgma_assembly_private_chair_note.sql
+do $$ begin
+ if has_function_privilege('anon','public.cgma_assembly_2026_chair_note_read()','execute') or has_function_privilege('anon','public.cgma_assembly_2026_chair_note_save(text,bigint)','execute') or has_table_privilege('authenticated','private.cgma_assembly_2026_chair_note','select') then raise exception 'note privilege leak'; end if;
+end $$;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+do $$ begin if public.cgma_assembly_2026_chair_note_read() is not null then raise exception 'unbound note must deny'; end if; end $$;
+reset role;
+insert into private.cgma_assembly_2026_chair_note(id,owner_auth_user_id,body) values (1,'10000000-0000-4000-8000-000000000001','FIXTURE_ONLY');
+-- Simulate an alternative login for the exact same canonical person, also admin.
+update public.login_identities set person_id='00000000-0000-4000-8000-000000000001' where auth_user_id='10000000-0000-4000-8000-000000000002';
+set role authenticated;
+do $$ declare u text; begin
+ foreach u in array array['10000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000004','10000000-0000-4000-8000-000000000009'] loop
+  perform set_config('request.jwt.claim.sub',u,false);
+  if public.cgma_assembly_2026_chair_note_read() is not null then raise exception 'nonowner note read'; end if;
+  begin perform public.cgma_assembly_2026_chair_note_save('wrong',0); raise exception 'UNEXPECTED_SUCCESS'; exception when others then if sqlerrm<>'not_allowed_or_stale' then raise; end if; end;
+ end loop;
+end $$;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+do $$ begin
+ if public.cgma_assembly_2026_chair_note_read()->>'body' is distinct from 'FIXTURE_ONLY' then raise exception 'owner note missing';end if;
+ if public.cgma_assembly_2026_chair_note_save('FIXTURE_EDITED',0)->>'body' is distinct from 'FIXTURE_EDITED' then raise exception 'owner save failed';end if;
+ begin perform public.cgma_assembly_2026_chair_note_save('stale',0);raise exception 'UNEXPECTED_SUCCESS';exception when others then if sqlerrm<>'not_allowed_or_stale' then raise;end if;end;
+ if public.cgma_assembly_2026_read()::text like '%FIXTURE_EDITED%' then raise exception 'private note mixed into assembly';end if;
+end $$;
+reset role;
+update public.site_access_registry set status='inactive' where email='10000000-0000-4000-8000-000000000001@fixture.invalid';
+set role authenticated;
+do $$ begin if public.cgma_assembly_2026_chair_note_read() is not null then raise exception 'revoked owner read';end if;end $$;
+reset role;
+select 'CGMA_PRIVATE_CHAIR_NOTE_DB_TEST_PASS';
