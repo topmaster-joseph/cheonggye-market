@@ -484,13 +484,46 @@ function prepTab(){const d=plan()||{},st=prepState(),n=Math.max(Number(s.attendi
  +'<li><a href="?tab=예산안">총회 예산안(2026 결산·2027 예산)</a></li><li><a href="?tab=참석관리">참석관리(정회원 명단·참석 신청)</a></li><li><a href="?tab=회의안건">회의안건/순서</a></li><li><a href="?tab=경과보고">경과보고</a></li>'
  +'<li><a href="/cgma/admin/accounting?tab=accounts" target="_blank" rel="noopener">수입·지출 관리 · 통장사본</a></li><li><a href="/cgma/admin/member" target="_blank" rel="noopener">정회원 · 신청 승인</a></li>'
  +'<li><a href="https://foxcg.com/banner-design-guide/" target="_blank" rel="noopener">현수막 규격·파일 만드는 법(참고, 2026)</a></li></ul></section>';}
+// The private note uses its own account-bound server authorization, never the broad chair() flag.
+async function mountPrivateChairNote(){
+ if(!authenticated||!officer()||active!=='회의안건'||editing())return;
+ const mount=document.createElement('div');$('content').append(mount);
+ const current=()=>mount.isConnected&&authenticated&&active==='회의안건'&&!editing()&&!document.hidden;
+ let note;
+ try{note=await P.rpc('cgma_assembly_2026_chair_note_read',{},{auth:true});}catch{return;}
+ if(!current()||!note||typeof note.body!=='string'||!Number.isSafeInteger(note.revision))return;
+ const section=document.createElement('section');section.className='private-chair-note';
+ const heading=document.createElement('h3');heading.textContent='회장 인사말 · 회장 전용';
+ const speech=document.createElement('div');speech.className='private-chair-speech';speech.textContent=note.body||'등록된 원고가 없습니다.';
+ const edit=document.createElement('button');edit.type='button';edit.textContent='원고 수정';
+ section.append(heading,speech,edit);mount.append(section);
+ edit.onclick=()=>{
+  if(!current())return;
+  const area=document.createElement('textarea');area.rows=12;area.maxLength=12000;area.value=note.body;area.setAttribute('aria-label','회장 인사말 원고');
+  const saveNote=document.createElement('button');saveNote.type='button';saveNote.textContent='원고 저장';
+  const cancel=document.createElement('button');cancel.type='button';cancel.textContent='취소';
+  const status=document.createElement('p');status.setAttribute('role','status');
+  section.replaceChildren(heading,area,saveNote,cancel,status);
+  cancel.onclick=()=>render();
+  saveNote.onclick=async()=>{
+   if(!current()||saveNote.disabled)return;saveNote.disabled=true;
+   try{const next=await P.rpc('cgma_assembly_2026_chair_note_save',{p_body:area.value,p_revision:note.revision},{auth:true});
+    if(!current())return;if(!next||typeof next.body!=='string')throw Error('invalid_note');render();}
+   catch{if(current())status.textContent='저장하지 못했습니다. 로그인과 최신 원고를 확인해 주세요.';}
+   finally{saveNote.disabled=false;}
+  };
+ };
+}
+function clearPrivateChairNote(){document.querySelectorAll('.private-chair-note').forEach(e=>e.parentElement?.remove());}
+window.addEventListener('pagehide',clearPrivateChairNote);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)clearPrivateChairNote();else if(s&&active==='회의안건')render();});
 function render(){
  $('account').replaceChildren();const status=document.createElement('small');
  const grade=chair()?'회장(최고관리자)':officer()?'임원':s.role==='member'?'정회원':s.role==='guest'?'상권 관계자':s.role==='unverified'?'통합 신원 확인 필요':'';
  // 2026-12-09: 「로그인」 글자와 「로그아웃」 버튼이 함께 보여 헷갈린다는 지적 → 로그인 중이면 ● 이름 · 등급 + [로그아웃], 아니면 ○ 비로그인 + [통합 로그인].
  status.className='account-state';status.innerHTML=authenticated?'<span class="on" aria-label="로그인 중">●</span> <b>'+E(myName||'이름 미등록')+'</b> · '+E(grade||'등급 확인 중'):'<span class="off">○ 비로그인</span>';$('account').append(status);
  if(!authenticated){const a=document.createElement('a');a.className='action';a.href=P.loginUrl();a.textContent='에코디 통합 로그인';$('account').append(a);}
- else{const b=document.createElement('button');b.textContent='로그아웃';b.onclick=async()=>{try{await P.signOut();location.reload()}catch{$('message').textContent='로그아웃 실패'}};$('account').append(b);}
+ else{const b=document.createElement('button');b.textContent='로그아웃';b.onclick=async()=>{clearPrivateChairNote();try{await P.signOut();location.reload()}catch{$('message').textContent='로그아웃 실패'}};$('account').append(b);}
  const sections=memberView()?{'기본계획':basicPlan,'회의안건':agendaTab,'경과보고':progressTab,'예산안':budgetTab,'참가신청':signup,'출석체크':checkinTab,...(officer()?{'참석관리':attendance,'준비점검':prepTab,'공개관리':publishTab}:{'참석자명단':roster})}
   :reportsView()?{'기본계획':basicPlan,'회의안건':agendaTab,'경과보고':progressTab,'예산안':budgetTab,'참가신청':signup,'출석체크':checkinTab}
   :{'기본계획':basicPlan,'회의안건':agendaTab,'참가신청':signup,'출석체크':checkinTab};
@@ -498,6 +531,7 @@ function render(){
  $('tabs').replaceChildren();$('tabs').dataset.count=String(Object.keys(sections).length);
  for(const name of Object.keys(sections)){const b=document.createElement('button');b.textContent=name==='회의안건'?AGENDA_TITLE:name;b.setAttribute('aria-pressed',String(active===name));b.onclick=()=>{active=name;const u=new URL(location.href);u.searchParams.set('tab',name);history.replaceState(history.state,'',u);$('message').textContent='';render()};$('tabs').append(b);}
  $('content').innerHTML=sections[active]();
+ if(active==='회의안건')void mountPrivateChairNote();
  bindCheckin();if(active==='참석관리')bindQr();scheduleRefresh();
  const bind=(id,fn)=>{const f=$(id);if(f)f.onsubmit=e=>{e.preventDefault();fn(Object.fromEntries(new FormData(f)));}};
  bindInlineEdit();
