@@ -172,7 +172,7 @@ create or replace function public.cgma_member_join_status()
 returns jsonb language sql stable security definer set search_path='' as $$
  select case when not public.cgma_member_join_identity() then jsonb_build_object('state','unverified')
  when private.cgma_join_receipt_active((public.cgma_deliberation_session_context()->>'personId')::uuid,auth.uid()) then jsonb_build_object('state','approved')
- when exists(select 1 from private.cgma_new_member_account_approvals a where a.person_id=(public.cgma_deliberation_session_context()->>'personId')::uuid)
+ when exists(select 1 from private.cgma_new_member_account_approvals a where a.person_id=(public.cgma_deliberation_session_context()->>'personId')::uuid and a.verification_method is not null)
  then jsonb_build_object('state','blocked')
  else jsonb_build_object('state','unlinked') end
 $$;
@@ -212,4 +212,17 @@ begin
 end$$;
 revoke all on function public.cgma_member_join_revoke(uuid,text) from public,anon,authenticated,service_role;
 grant execute on function public.cgma_member_join_revoke(uuid,text) to authenticated;
+-- Chair-only canonical membership decision set. Historical revoked receipts
+-- are included so no older D1 roster link can restore a revoked permission.
+create or replace function public.cgma_member_join_decisions()
+returns jsonb language plpgsql stable security definer set search_path='' as $$
+begin
+ if not coalesce(public.cgma_deliberation_office_context()->>'officeKey'='chair',false) then raise exception 'reviewer_required' using errcode='42501';end if;
+ return coalesce((select jsonb_agg(jsonb_build_object('personId',a.person_id,
+  'state',case when private.cgma_join_receipt_active(a.person_id,r.user_id) then 'approved' else 'blocked' end))
+  from private.cgma_new_member_account_approvals a join public.site_access_requests r on r.id=a.request_id
+  where a.verification_method is not null and r.site_key='cgma' and r.tenant_id='c1b26bcc-05f8-4392-b665-ec5c44008e91'::uuid),'[]'::jsonb);
+end$$;
+revoke all on function public.cgma_member_join_decisions() from public,anon,authenticated,service_role;
+grant execute on function public.cgma_member_join_decisions() to authenticated;
 commit;
