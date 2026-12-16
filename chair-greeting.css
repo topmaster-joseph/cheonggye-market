@@ -1,0 +1,12 @@
+/* Public chair greeting, confined to the existing About tab. */
+.cgma-chair-greeting{box-sizing:border-box;display:grid;grid-template-columns:minmax(110px,160px) minmax(0,1fr);align-items:start;gap:clamp(14px,3vw,30px);margin:20px 0;padding:clamp(14px,3vw,28px);border:1px solid #dce8e0;border-radius:16px;background:#f7faf8;color:#183c30}
+.cgma-chair-greeting .cgma-chair-portrait{margin:0;min-width:0;text-align:center}
+.cgma-chair-greeting .cgma-chair-portrait img{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;object-position:center;border-radius:10px;background:#e8eeea}
+.cgma-chair-greeting figcaption{margin:8px 0 0;font-size:13px;line-height:1.45}
+.cgma-chair-greeting figcaption strong{display:block;font-size:18px;color:#164e3a}
+.cgma-chair-greeting .cgma-chair-copy{min-width:0}
+.cgma-chair-greeting .cgma-chair-copy h3{margin:0 0 8px;font-size:14px;font-weight:700;color:#446452}
+.cgma-chair-greeting .cgma-chair-copy p{margin:0 0 9px;line-height:1.6;font-size:clamp(14px,1.6vw,16px);overflow-wrap:break-word;word-break:keep-all}
+.cgma-chair-greeting .cgma-chair-copy p:last-child{margin-bottom:0}
+.cgma-chair-greeting .cgma-chair-copy p.cgma-chair-lead{font-size:clamp(18px,3vw,28px);line-height:1.35;font-weight:800;letter-spacing:-.035em;color:#164e3a;margin-bottom:12px}
+@media(max-width:480px){.cgma-chair-greeting{grid-template-columns:minmax(0,1fr);gap:12px;margin:12px 0;padding:14px}.cgma-chair-greeting .cgma-chair-portrait{width:112px;justify-self:start}.cgma-chair-greeting .cgma-chair-copy p.cgma-chair-lead{font-size:20px}}
