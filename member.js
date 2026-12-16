@@ -126,13 +126,15 @@ async function requestSiteAccess(){
   if(errorMessage)return status('accessRequestStatus',errorMessage,'warn');
   button.disabled=true;
   try{
+    const {data:verified,error:identityError}=await sb.rpc('cgma_member_join_identity');
+    if(identityError||verified!==true){status('accessRequestStatus','먼저 에코디 로그인 계정의 본인 이메일 인증을 완료해 주세요.','warn');return;}
     const intake=await sharedJoinCall('submit',{name:d.applicantName,phone:d.applicantPhone.replace(/[^0-9]/g,''),storeName:d.storeName,consent:true});
     if(intake.enabled&&!['pending','completed'].includes(intake.status))throw Error('membership_intake_unavailable');
     const note=buildApplicationNote(d);
     const result=await api(ACCESS,'/request',{method:'POST',body:JSON.stringify({site:SITE,tenant:TENANT,role:'member',note,business_name:d.storeName,contact_phone:d.applicantPhone,business_number:d.businessNumber})});
-    if(result.already_authorized){status('accessRequestStatus','기존 계정 권한을 확인했습니다. 신규 가입 처리 여부는 관리자에게 확인해 주세요.');return;}
+    if(result.already_authorized){status('accessRequestStatus','정회원 계정 연결이 완료되어 있습니다. 별도 연결 신청은 필요하지 않습니다.');return;}
     const submittedNewStore=d.storeRegistryState==='new';
-    status('accessRequestStatus',intake.enabled?'가입 신청을 접수했습니다. 가입비 50,000원과 2027년도 연회비 60,000원 실제 납부 확인 및 별도 관리자 승인이 필요합니다.':result.already_pending?'이미 정회원 신청이 접수되어 검수 중입니다.':submittedNewStore?'정회원 신청과 신규 점포 정보가 함께 접수되었습니다. 임원 검수 후 점포 등록과 정회원 권한 연결을 진행합니다.':'정회원 신청이 접수되었습니다. 임원 검수 후 정회원 권한을 확인합니다.');
+    status('accessRequestStatus',intake.enabled?'본인 인증 계정으로 가입 신청을 접수했습니다. 실제 회비 납부 및 가입 승인 후 이 계정에 정회원 권한이 연결됩니다.':result.already_pending?'이미 정회원 신청이 접수되어 검수 중입니다.':submittedNewStore?'정회원 신청과 신규 점포 정보가 함께 접수되었습니다. 임원 검수 후 점포 등록과 정회원 권한 연결을 진행합니다.':'본인 인증 계정으로 정회원 신청이 접수되었습니다. 관리자 승인과 동시에 계정 연결이 완료됩니다.');
     setStage(3);
   }catch(e){status('accessRequestStatus',e.message==='unauthorized'?'Google 로그인을 다시 확인해 주세요.':'가입 접수 또는 계정 심사 요청을 확인하지 못했습니다. 다시 제출해도 동일 접수는 중복 생성되지 않습니다. 입력 내용이 다른 경우 담당 관리자에게 확인해 주세요.','error')}
   finally{button.disabled=false}
