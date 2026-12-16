@@ -26,4 +26,25 @@ returns jsonb language sql stable security definer set search_path='' as $$
 $$;
 revoke all on function public.cgma_deliberation_office_context() from public,anon,authenticated,service_role;
 grant execute on function public.cgma_deliberation_office_context() to authenticated;
+-- Own session context, including for approved roster claimants who are not officers.
+-- The worker verifies the exact account's approved D1 roster link separately.
+create or replace function public.cgma_deliberation_session_context()
+returns jsonb language sql stable security definer set search_path='' as $
+ select coalesce((
+  select jsonb_build_object('authenticated',true,'canonical',true,'active',true,
+    'authUserId',auth.uid(),'personId',q.person_id,
+    'office',public.cgma_deliberation_office_context())
+  from (select distinct li.person_id from public.login_identities li
+    join public.people p on p.id=li.person_id and p.status='active'
+    where li.auth_user_id=auth.uid() and li.status='active') q
+  join auth.users u on u.id=auth.uid() and u.deleted_at is null
+    and (u.banned_until is null or u.banned_until<=now())
+  where auth.uid() is not null
+   and (select count(distinct li.person_id) from public.login_identities li where li.auth_user_id=auth.uid() and li.status='active')=1
+   and exists(select 1 from auth.sessions s where s.user_id=auth.uid()
+     and s.id::text=auth.jwt()->>'session_id' and (s.not_after is null or s.not_after>now()))
+ ),'null'::jsonb)
+$;
+revoke all on function public.cgma_deliberation_session_context() from public,anon,authenticated,service_role;
+grant execute on function public.cgma_deliberation_session_context() to authenticated;
 commit;
