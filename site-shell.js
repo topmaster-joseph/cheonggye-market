@@ -80,7 +80,7 @@
   document.head.appendChild(style);
 
   // 2026-12-15 공통 헤더: 휴대폰에서 현재 메뉴가 가로 메뉴 밖에 있으면 보이도록 옮긴다.
-  const revealCurrentTab = () => { const bar = document.querySelector('.cgma-shared-header .cgma-header-tabs'); const cur = bar && bar.querySelector('[aria-current],.active'); if (bar && cur && bar.scrollWidth > bar.clientWidth) bar.scrollLeft = Math.max(0, cur.offsetLeft - (bar.clientWidth - cur.offsetWidth) / 2); };
+  const revealCurrentTab = () => { const bar = document.querySelector('.cgma-shared-header .cgma-header-tabs'); const cur = bar && bar.querySelector('[aria-current],.active'); if (bar && cur && bar.scrollWidth > bar.clientWidth) bar.scrollLeft += cur.getBoundingClientRect().left - bar.getBoundingClientRect().left - (bar.clientWidth - cur.offsetWidth) / 2; };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', revealCurrentTab); else revealCurrentTab();
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.cgma-header-tabs a')) setTimeout(revealCurrentTab, 60); });
 })();
