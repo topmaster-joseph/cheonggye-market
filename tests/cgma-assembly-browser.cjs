@@ -16,7 +16,7 @@ const fixtures={
  member:{role:'member',published,attendance:{choice:'참석',approved:true,revision:3}},
  anonymous:{role:'anonymous',published:null}
 };
-function fixtureBootstrap(data,role){window.CGMA_PROGRAMS={esc:v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),whenAuthReady:async()=>{},sessionToken:async()=>role==='anonymous'?null:'fixture-token',currentUser:async()=>role==='anonymous'?null:{id:'fixture'},rpc:async (fn,args)=>{if(fn!=='cgma_assembly_2026_read'){(window.__rpc=window.__rpc||[]).push([fn,args]);throw Error('writes disabled in fixture');}return data;},route:v=>v,loginUrl:()=>'/test-login'};}
+function fixtureBootstrap(data,role){window.CGMA_PROGRAMS={esc:v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),whenAuthReady:async()=>{},sessionToken:async()=>role==='anonymous'?null:'fixture-token',currentUser:async()=>role==='anonymous'?null:{id:'fixture'},rpc:async (fn,args)=>{if(fn==='cgma_assembly_2026_chair_note_read')return role==='chair'?{body:'FIXTURE_ONLY <b>plain text</b>',revision:0}:null;if(fn!=='cgma_assembly_2026_read'){(window.__rpc=window.__rpc||[]).push([fn,args]);throw Error('writes disabled in fixture');}return data;},route:v=>v,loginUrl:()=>'/test-login'};}
 const server=createServer((req,res)=>{
  try{let p=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
  if(p.endsWith('/'))p+='index.html';
@@ -68,6 +68,13 @@ const server=createServer((req,res)=>{
    }else{
     assert.ok(await page.getByText('2026년 12월 17일(목) 오후 3시~4시').isVisible());
     await open('회의안건/순서');assert.equal(await page.locator('table.agenda-table tbody tr').count(),7);assert.ok(await page.getByText('진행 : 정경탁 기획팀장').isVisible());assert.equal(await page.locator('table.agenda-table thead th').allTextContents().then(x=>x.join('|')),'순|시간|제목|구분|세부내용|담당');{const hs=await page.locator('table.agenda-table tbody tr').evaluateAll(rs=>rs.map(r=>r.cells.length));assert.ok(hs.every(n=>n===6),'one row per agenda item');}assert.ok(await page.getByText('지난 1년간 경과보고').first().isVisible());
+    if(role==='chair'){
+      const note=page.locator('.private-chair-note');await note.waitFor();
+      assert.equal(await note.locator('.private-chair-speech').textContent(),'FIXTURE_ONLY <b>plain text</b>');
+      assert.equal(await note.locator('.private-chair-speech b').count(),0,'speech is text, never markup');
+      await fit('private speech');await page.emulateMedia({media:'print'});assert.equal(await note.isVisible(),false,'speech excluded from print');await page.emulateMedia({media:'screen'});
+      await note.getByRole('button',{name:'원고 수정'}).click();assert.equal(await note.locator('textarea').inputValue(),'FIXTURE_ONLY <b>plain text</b>');await note.getByRole('button',{name:'취소'}).click();
+    }else{assert.equal(await page.locator('.private-chair-note').count(),0,'no note for nonowner');}
     await open('경과보고');assert.equal(await page.locator('ol.progress > li').count(),8);{const ps=await page.locator('ol.progress > li .period').allTextContents();const k=t=>{const m=String(t).match(/(\d{4})\D?(\d{1,2})?\D?(\d{1,2})?/);return m?m[1]+String(m[2]||'0').padStart(2,'0')+String(m[3]||'0').padStart(2,'0'):''};for(let i=1;i<ps.length;i++)assert.ok(k(ps[i-1])>=k(ps[i]),'progress desc '+ps.join(','));}assert.equal(await page.locator('ol.progress > li.todo').count(),1);assert.equal(await page.getByText('상품권').count(),0);
     await open('예산안');assert.equal(await page.locator('table.budget tbody tr').count(),5);
     assert.ok(await page.locator('table.budget tfoot').getByText('595,000원').isVisible());
