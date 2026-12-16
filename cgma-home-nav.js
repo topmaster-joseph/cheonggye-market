@@ -17,6 +17,25 @@ const homeTab=document.querySelector('[data-cgma-home-tab]');
 const ticker=document.querySelector('.ticker');
 const homeOnlySections=[...document.querySelectorAll('[data-home-only]')];
 
+const moreToggle=document.getElementById('cgmaMoreToggle');
+const moreMenu=document.getElementById('cgmaMoreMenu');
+function setMoreOpen(open){
+  if(!moreToggle||!moreMenu)return;
+  moreMenu.hidden=!open;
+  moreToggle.setAttribute('aria-expanded',String(open));
+}
+function syncMoreActive(group){
+  const active=Boolean(moreMenu&&[...moreMenu.querySelectorAll('[data-home-section]')].some(link=>link.dataset.homeSection===group));
+  moreToggle?.classList.toggle('active',active);
+}
+moreToggle?.addEventListener('click',()=>setMoreOpen(moreMenu.hidden));
+document.addEventListener('click',event=>{
+  if(!event.target.closest('#cgmaMoreMenu,#cgmaMoreToggle'))setMoreOpen(false);
+});
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&moreMenu&&!moreMenu.hidden){setMoreOpen(false);moreToggle?.focus();}
+});
+
 function groupForTarget(target){
   if(!target)return null;
   for(const [group,ids] of Object.entries(homeGroups)){
@@ -40,6 +59,8 @@ function setCollapsed(){
     link.removeAttribute('aria-current');
   });
   document.body.removeAttribute('data-home-view');
+  setMoreOpen(false);
+  syncMoreActive(null);
 }
 
 // The About sub-tabs use the existing hash/history router, not a second router.
@@ -86,6 +107,7 @@ function activateHomeGroup(group,target,{scroll=true,history=true}={}){
   });
   homeTab?.removeAttribute('aria-current');
   document.body.dataset.homeView=group;
+  syncMoreActive(group);
   if(group==='about')syncAboutTab(target);
   const destination=target||document.getElementById(homeRoot[group]);
   if(history&&destination){
@@ -150,8 +172,8 @@ document.addEventListener('click',event=>{
   const group=link.dataset.homeSection||groupForTarget(target);
   if(!group)return;
   event.preventDefault();
-  activateHomeGroup(group,target,{scroll:!link.closest('.cgma-header-tabs, .cgma-about-tabs'),history:true});
-  if(link.closest('.cgma-header-tabs'))window.scrollTo({top:0,behavior:'instant'});
+  activateHomeGroup(group,target,{scroll:!link.closest('.cgma-header-tabs, .cgma-about-tabs, .cgma-more-menu'),history:true});
+  if(link.closest('.cgma-header-tabs, .cgma-more-menu'))window.scrollTo({top:0,behavior:'instant'});
 });
 
 window.addEventListener('popstate',()=>{

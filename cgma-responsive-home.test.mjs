@@ -77,3 +77,17 @@ test('shared header overflow starts at first menu and short pages keep footer at
  assert.match(read('site-shell.js'),/cur\.getBoundingClientRect\(\)\.left - bar\.getBoundingClientRect\(\)\.left/);
  assert.match(html,/name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/);
 });
+
+test('Five primary menu entries preserve all eight service links and native disclosure',()=>{
+ const header=html.match(/<header class="header[^"]*">[\s\S]*?<\/header>/)[0];
+ const primary=header.match(/<div class="cgma-header-tabs"[^>]*>[\s\S]*?<\/div>/)[0];
+ const more=header.match(/<div class="cgma-more-menu"[^>]*>[\s\S]*?<\/div>/)[0];
+ assert.equal((primary.match(/<a /g)||[]).length,4);
+ assert.match(primary,/id="cgmaMoreToggle" aria-expanded="false" aria-controls="cgmaMoreMenu"/);
+ assert.equal((more.match(/<a /g)||[]).length,4);
+ assert.match(more,/id="cgmaMoreMenu"[^>]*hidden/);
+ for(const name of ['about','market-map','schedule','resources','news','events','live','member'])assert.ok(header.includes('data-home-section="'+name+'"'));
+ assert.match(header,/data-cgma-home-tab aria-current="page" href="#top"/);
+ const nav=read('cgma-home-nav.js');assert.match(nav,/moreMenu\.hidden=!open/);assert.match(nav,/event\.key==='Escape'/);assert.match(nav,/syncMoreActive\(group\)/);
+ const compact=read('cgma-compact-ui.css');assert.match(compact,/repeat\(5,minmax\(0,1fr\)\)/);assert.match(compact,/\.cgma-more-menu\[hidden\]/);assert.match(compact,/\.cgma-compact-day\{aspect-ratio:auto;min-height:25px;height:25px/);assert.match(compact,/max-height:none;padding:8px!important/);
+});
