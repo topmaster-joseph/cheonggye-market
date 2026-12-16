@@ -2,7 +2,7 @@ const homeGroups={
   'market-map':['market-map','registered-market'],
   resources:['resources'],
   news:['news'],
-  about:['about','cgma-story'],
+  about:['about'],
   schedule:['schedule'],
   events:['cgmaProgramsStrip'],
   live:['live','cgma-social-home'],
@@ -42,6 +42,37 @@ function setCollapsed(){
   document.body.removeAttribute('data-home-view');
 }
 
+// The About sub-tabs use the existing hash/history router, not a second router.
+function syncAboutTab(target){
+  const about=document.getElementById('about');
+  if(!about)return;
+  const tabs=[...about.querySelectorAll('.cgma-about-tabs [role="tab"]')];
+  const panels=[...about.querySelectorAll('[data-about-panel]')];
+  const selected=panels.find(panel=>target&&panel.contains(target))||panels[0];
+  if(!selected)return;
+  panels.forEach(panel=>{panel.hidden=panel!==selected;});
+  tabs.forEach(tab=>{
+    const active=tab.getAttribute('aria-controls')===selected.id;
+    tab.setAttribute('aria-selected',String(active));
+    tab.tabIndex=active?0:-1;
+  });
+}
+
+document.getElementById('about')?.querySelector('.cgma-about-tabs')?.addEventListener('keydown',event=>{
+  const tabs=[...event.currentTarget.querySelectorAll('[role="tab"]')];
+  const index=tabs.indexOf(event.target);
+  if(index<0)return;
+  let next;
+  if(event.key==='ArrowRight')next=(index+1)%tabs.length;
+  else if(event.key==='ArrowLeft')next=(index-1+tabs.length)%tabs.length;
+  else if(event.key==='Home')next=0;
+  else if(event.key==='End')next=tabs.length-1;
+  else return;
+  event.preventDefault();
+  tabs[next].focus();
+  tabs[next].click();
+});
+
 function activateHomeGroup(group,target,{scroll=true,history=true}={}){
   if(!homeGroups[group])return false;
   setCollapsed();
@@ -55,6 +86,7 @@ function activateHomeGroup(group,target,{scroll=true,history=true}={}){
   });
   homeTab?.removeAttribute('aria-current');
   document.body.dataset.homeView=group;
+  if(group==='about')syncAboutTab(target);
   const destination=target||document.getElementById(homeRoot[group]);
   if(history&&destination){
     const nextHash=`#${destination.id}`;
@@ -75,6 +107,7 @@ function openFromHash({scroll=false}={}){
   return group?activateHomeGroup(group,target,{scroll,history:false}):false;
 }
 
+syncAboutTab(document.getElementById(hashTargetId()));
 setCollapsed();
 openFromHash({scroll:false});
 
@@ -117,7 +150,7 @@ document.addEventListener('click',event=>{
   const group=link.dataset.homeSection||groupForTarget(target);
   if(!group)return;
   event.preventDefault();
-  activateHomeGroup(group,target,{scroll:!link.closest('.cgma-header-tabs'),history:true});
+  activateHomeGroup(group,target,{scroll:!link.closest('.cgma-header-tabs, .cgma-about-tabs'),history:true});
   if(link.closest('.cgma-header-tabs'))window.scrollTo({top:0,behavior:'instant'});
 });
 
