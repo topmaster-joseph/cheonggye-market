@@ -56,6 +56,7 @@ const covers=(item,date)=>item.startDate<=date&&item.endDate>=date;
 
 // Public, read-only pointer: never carries auth state or admin flags.
 function shareUrl(item){
+  if(item.source&&item.link)return item.link;
   const url=new URL(route('/'),location.origin);
   url.searchParams.set('schedule',String(item.id));
   url.searchParams.set('date',item.startDate);
@@ -114,11 +115,11 @@ const today=kstToday();
 const shared=parseShared();
 const state={
   month:(shared?.date||today).slice(0,7),selected:shared?.date||'',highlight:shared?.id||0,
-  items:[],upcoming:[],token:'',loading:false,error:''
+  items:[],upcoming:[],token:'',loading:false,error:'',linkedPartial:false
 };
 
 async function fetchMonth(){
-  state.loading=true;state.error='';renderApp();
+  state.loading=true;state.error='';renderApp();renderHomeCalendar();
   const params=new URLSearchParams({month:state.month,upcoming:'5'});
   if(state.token)params.set('manage','1');
   params.set('t',String(Date.now()));
@@ -131,6 +132,7 @@ async function fetchMonth(){
     if((res.status===401||res.status===403)&&state.token){revoked=true}
     else{
       if(!res.ok)throw new Error(data.error||data.reason||'schedule_load_failed');
+      state.linkedPartial=Boolean(data.linkedPartial);
       state.items=Array.isArray(data.items)?data.items:[];
       state.upcoming=Array.isArray(data.upcoming)?data.upcoming:[];
     }
@@ -187,23 +189,32 @@ function renderHomeCalendar(){
   for(let i=0;i<first;i++)grid.append(make('span','cgma-compact-day is-outside'));
   for(let day=1;day<=daysIn(state.month);day++){
     const date=state.month+'-'+String(day).padStart(2,'0');
-    const count=state.items.filter(item=>covers(item,date)).length;
+    const count=state.items.filter(item=>item.status!=='hidden'&&covers(item,date)).length;
     const weekday=weekdayOf(date);
     const cls='cgma-compact-day'+(weekday===0?' is-sun':weekday===6?' is-sat':'')+
       (date===today?' is-today':'')+(date===state.selected?' is-selected':'')+(count?' has-events':'');
     const el=button(String(day),cls,()=>{
       state.selected=date;renderApp();renderHomeCalendar();
-      const link=document.querySelector('#nav a[href="#schedule"]');
-      if(link)link.click();else location.hash='schedule';
+      root.querySelector('.cgma-compact-day.is-selected')?.focus({preventScroll:true});
     });
     el.setAttribute('role','gridcell');
-    el.setAttribute('aria-label',dot(date)+(count?' 일정 '+count+'건':' 일정 없음')+' 전체 일정으로 이동');
+    el.setAttribute('aria-label',dot(date)+(count?' 일정 '+count+'건':' 일정 없음')+' 제목 보기');
     if(count)el.title='일정 '+count+'건';
     grid.append(el);
   }
   const legend=make('p','cgma-compact-legend');
   legend.append(make('span','', '일정 있는 날은 초록색으로 표시됩니다.'));
   root.append(heading,grid,legend);
+  const results=make('section','cgma-day-results');results.setAttribute('aria-live','polite');
+  if(state.selected){results.append(make('h3','',shortDate(state.selected)+' 일정'));
+    const rows=state.items.filter(item=>item.status!=='hidden'&&covers(item,state.selected));
+    if(state.loading)results.append(make('p','schedule-empty','일정을 불러오는 중입니다.'));
+    else if(state.error)results.append(make('p','schedule-empty',state.error));
+    else if(!rows.length)results.append(make('p','schedule-empty','등록된 일정이 없습니다.'));
+    else rows.forEach(item=>results.append(titleDisclosure(item)));
+  }
+  if(state.linkedPartial)results.append(make('p','schedule-empty','일부 연동 일정을 불러오지 못했습니다.'));
+  if(results.childNodes.length)root.append(results);
 }
 
 // ---- full calendar ----
@@ -240,10 +251,7 @@ function renderApp(){
     cell.setAttribute('aria-pressed',date===state.selected?'true':'false');
     cell.setAttribute('aria-label',dot(date)+(events.length?' 일정 '+events.length+'건':' 일정 없음'));
     cell.append(make('span','schedule-num',day));
-    const marks=make('span','schedule-marks');
-    events.slice(0,2).forEach(item=>marks.append(make('span','schedule-mark'+(item.status==='hidden'?' is-hidden':''),item.title)));
-    if(events.length>2)marks.append(make('span','schedule-more','+'+(events.length-2)));
-    cell.append(marks);
+    if(events.length)cell.append(make('span','schedule-more',events.length+'건'));
     grid.append(cell);
   }
   cal.append(head,grid);
@@ -257,15 +265,21 @@ function renderApp(){
   if(state.loading&&!state.items.length)list.append(make('p','schedule-empty','일정을 불러오는 중입니다.'));
   else if(state.error)list.append(make('p','schedule-empty',state.error));
   else if(!rows.length)list.append(make('p','schedule-empty',state.selected?'이 날에는 등록된 일정이 없습니다.':'이달에 등록된 일정이 없습니다.'));
-  rows.forEach(item=>list.append(card(item)));
+  rows.forEach(item=>list.append(titleDisclosure(item)));
+  if(state.linkedPartial)list.append(make('p','schedule-empty','일부 연동 일정을 불러오지 못했습니다.'));
   app.append(cal,list);
   const target=state.highlight&&app.querySelector('[data-schedule-id="'+state.highlight+'"]');
-  if(target){target.classList.add('is-shared');target.scrollIntoView({behavior:'smooth',block:'center'});state.highlight=0}
+  if(target){target.open=true;target.classList.add('is-shared');target.scrollIntoView({behavior:'smooth',block:'center'});state.highlight=0}
 }
 
+function titleDisclosure(item){
+  const details=make('details','schedule-title-disclosure');details.dataset.scheduleId=String(item.id);
+  details.append(make('summary','',item.title),card(item));
+  return details;
+}
 function card(item){
   const art=make('article','schedule-card'+(item.status==='hidden'?' is-hidden':''));
-  art.dataset.scheduleId=String(item.id);
+
   const meta=make('div','schedule-card-meta');
   meta.append(make('span','schedule-chip',item.category));
   if(item.status==='hidden')meta.append(make('span','schedule-chip is-private','비공개'));
@@ -279,10 +293,11 @@ function card(item){
     const a=make('a','schedule-link','자세히 보기 ↗');a.href=item.link;a.target='_blank';a.rel='noopener noreferrer';actions.append(a);
   }
   if(item.status!=='hidden')actions.append(button('공유','schedule-share',()=>share(item)));
-  if(state.token){
+  if(state.token&&!item.source){
     actions.append(button('수정','schedule-edit',()=>openEditor(item)));
     actions.append(button('삭제','schedule-delete',()=>remove(item)));
   }
+  if(item.source)actions.append(make('span','schedule-source','행사 원본에서 관리'));
   art.append(actions);
   return art;
 }
@@ -344,7 +359,7 @@ function buildEditor(){
   editorEl.append(formEl);
 }
 function openEditor(item){
-  if(!state.token)return;
+  if(!state.token||item?.source)return;
   if(!formEl)buildEditor();
   if(!formEl)return;
   formEl.reset();
@@ -401,6 +416,7 @@ async function submit(event){
   }finally{save.disabled=false}
 }
 async function remove(item){
+  if(item.source)return;
   if(!confirm('「'+item.title+'」 일정을 삭제할까요? 삭제하면 되돌릴 수 없습니다.'))return;
   try{
     await write('DELETE','/api/schedule?id='+encodeURIComponent(item.id));

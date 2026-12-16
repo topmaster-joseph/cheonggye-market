@@ -18,8 +18,8 @@
     section.className='cgp-assembly';
     section.href=P.route('/programs/assembly/2026/');
     const tag=document.createElement('span');tag.className='cgp-assembly-tag';tag.textContent=p?'정기총회 · 참가신청 중':'임원 작업본(공개 전)';
-    const name=document.createElement('strong');name.textContent='제3회 청계면상인회 정기총회';
-    const when=document.createElement('small');when.textContent=p?'12월 17일(목) '+p.start+'~'+p.end+(p.venue?' · '+p.venue+(p.venueConfirmed?'':'(예정)'):''):'공개 전 작업본입니다';
+    const name=document.createElement('strong');name.textContent=p?.title||'제3회 청계면상인회 정기총회';
+    const when=document.createElement('small');when.textContent=p?(p.date?new Intl.DateTimeFormat('ko-KR',{month:'long',day:'numeric',weekday:'short',timeZone:'Asia/Seoul'}).format(new Date(p.date+'T00:00:00+09:00')):'')+' '+p.start+'~'+p.end+(p.venue?' · '+p.venue+(p.venueConfirmed?'':'(예정)'):''):'공개 전 작업본입니다';
     const go=document.createElement('span');go.className='cgp-assembly-go';go.textContent=p?'안내·참가신청 →':'작업본 보기 →';
     section.append(tag,name,when,go);
     const title=root.querySelector('h1,h2');

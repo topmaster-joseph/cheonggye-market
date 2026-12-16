@@ -24,6 +24,9 @@ function stubSupabase(){
   globalThis.fetch=async(url,init={})=>{
     const auth=new Headers(init.headers).get('Authorization')||'';
     const token=auth.replace('Bearer ','');
+    if(String(url).endsWith('/rpc/cgma_programs_public'))return Response.json([]);
+    if(String(url).endsWith('/rpc/cgma_assembly_2026_read'))return Response.json({published:null});
+    if(String(url).endsWith('/rpc/cgma_ai_edu_2026_public_stats'))return Response.json({sessions:[]});
     if(String(url).endsWith('/auth/v1/user')){
       return token===ADMIN||token===MEMBER?Response.json({email:token===ADMIN?'chair@cgma.or.kr':'member@example.com'}):new Response('no',{status:401});
     }
@@ -172,4 +175,38 @@ test('calendar cells keep their height under the gateway readability stylesheet'
   // A bare .schedule-day (0,1,0) loses and collapses every day to 40px; regression seen live 2026-10-19.
   assert.match(css,/\.schedule-grid \.schedule-day\{display:flex;[^}]*min-height:78px/);
   assert.doesNotMatch(css,/(?<!\.schedule-grid )\.schedule-day\{[^}]*min-height/);
+});
+
+test('linked public assembly, program and education data project without copying or exposing drafts',async()=>{
+ const {projectPublicSchedules,mergeSchedules}=await import('./functions/_shared/cgma-linked-schedules.js');
+ const program={slug:'ai-marketing-2026',title:'AI 교육',category:'교육',starts_on:'2026-12-03',ends_on:'2026-12-16',apply_url:'/programs/ai-marketing-2026/'};
+ const assembly={published:{title:'정기총회',date:'2026-12-17',start:'15:00',end:'16:00',venue:'청계면 도시재생센터'},draft:{title:'비공개'}};
+ const rows=projectPublicSchedules([program,{slug:'private-event',title:'비공개',is_public:false,starts_on:'2026-12-17'}],assembly,{sessions:[{no:1,date:'2026-12-03',start:'14:00',end:'16:00',title:'첫 회차'}]});
+ assert.deepEqual(rows.map(x=>x.startDate),['2026-12-17','2026-12-03']);
+ assert.equal(rows[0].startTime,'15:00');assert.equal(rows[0].place,'청계면 도시재생센터');
+ assert.equal(rows[0].link,'https://cgma.or.kr/programs/assembly/2026/');
+ assert.equal(projectPublicSchedules([],{draft:assembly.published},{}).length,0);
+ assert.equal(mergeSchedules([{...rows[0],id:1,source:undefined}],rows).length,2);
+ assert.equal(mergeSchedules([{...rows[0],id:1,status:'hidden'}],rows).length,3);
+ assert.equal(rows.some(x=>x.title.includes('비공개')),false);
+});
+test('linked schedule reads are anonymous and assembly is present in public API',async()=>{
+ const original=globalThis.fetch;
+ globalThis.fetch=async(url,init)=>{
+   assert.ok(String(url).includes('/rpc/'));
+   assert.equal(init.method,'POST');
+   if(String(url).endsWith('cgma_programs_public'))return Response.json([]);
+   if(String(url).endsWith('cgma_assembly_2026_read'))return Response.json({published:{title:'정기총회',date:'2026-12-17',start:'15:00',end:'16:00',venue:'청계면 도시재생센터'},draft:{title:'비공개'}});
+   return Response.json({sessions:[]});
+ };
+ try{const r=await call(onRequestGet,req('GET','?month=2026-12'),{cheonggye_market_notices:d1()});assert.equal(r.status,200);assert.equal(r.data.linkedPartial,false);assert.equal(r.data.items[0].source,'assembly');assert.equal(r.data.items[0].startDate,'2026-12-17');assert.equal(r.data.items[0].title,'정기총회');}finally{globalThis.fetch=original}
+});
+test('calendar date expands titles locally and linked records cannot be edited as D1 rows',async()=>{
+ const [client,css]=await Promise.all(['schedule-board.js','schedule-board.css'].map(f=>readFile(new URL('./'+f,import.meta.url),'utf8')));
+ assert.match(client,/state\.selected=date;renderApp\(\);renderHomeCalendar\(\);/);
+ assert.match(client,/rows\.forEach\(item=>results\.append\(titleDisclosure\(item\)\)\)/);
+ assert.match(client,/make\('details','schedule-title-disclosure'\)/);
+ assert.match(client,/if\(state\.token&&!item\.source\)/);
+ assert.doesNotMatch(client,/전체 일정으로 이동/);
+ assert.match(css,/\.schedule-layout\{grid-template-columns:minmax\(0,1fr\)/);
 });

@@ -234,3 +234,12 @@ body.cgma-user-page .cgma-home-calendar .cgma-compact-day.has-events:after{botto
 body.cgma-user-page .cgma-home-calendar .cgma-compact-legend{font-size:10px;margin:3px 0 0}
 body.cgma-user-page .cgma-home-calendar .cgma-schedule-preview{display:none!important}
 @media(max-width:720px){body.cgma-user-page .cgma-home-stage{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}body.cgma-user-page .cgma-home-stage .cgma-home-calendar{width:min(100%,300px);justify-self:center;box-sizing:border-box}}
+
+/* Compact anchored disclosure rather than a page-wide second header row. */
+body.cgma-user-page header.cgma-shared-header .cgma-more-menu{position:absolute;top:100%;right:12px;left:auto;grid-row:auto;grid-column:auto;width:min(230px,calc(100vw - 24px));grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;padding:6px;box-shadow:0 8px 24px #123d3226;border:1px solid #dce8df;z-index:10}
+body.cgma-user-page header.cgma-shared-header .cgma-more-menu>a{min-height:36px}
+body.cgma-user-page .cgma-home-calendar .cgma-day-results{border-top:1px solid #dce8df;margin-top:5px;padding-top:5px}
+body.cgma-user-page .cgma-home-calendar .cgma-day-results h3{font-size:13px;margin:0 0 4px;color:#164e3a}
+body.cgma-user-page .cgma-home-calendar .cgma-day-results .schedule-empty{padding:5px;font-size:12px}
+body.cgma-user-page .cgma-home-calendar .schedule-title-disclosure{margin:3px 0}
+body.cgma-user-page .cgma-home-calendar .schedule-title-disclosure summary{font-size:12px;padding:5px 6px}
