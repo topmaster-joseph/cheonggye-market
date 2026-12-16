@@ -487,7 +487,7 @@ function prepTab(){const d=plan()||{},st=prepState(),n=Math.max(Number(s.attendi
 // The private note uses its own account-bound server authorization, never the broad chair() flag.
 async function mountPrivateChairNote(){
  if(!authenticated||!officer()||active!=='회의안건'||editing())return;
- const mount=document.createElement('div');$('content').append(mount);
+ const mount=document.createElement('div');mount.dataset.privateChairMount='';$('content').append(mount);
  const current=()=>mount.isConnected&&authenticated&&active==='회의안건'&&!editing()&&!document.hidden;
  let note;
  try{note=await P.rpc('cgma_assembly_2026_chair_note_read',{},{auth:true});}catch{return;}
@@ -514,9 +514,10 @@ async function mountPrivateChairNote(){
   };
  };
 }
-function clearPrivateChairNote(){document.querySelectorAll('.private-chair-note').forEach(e=>e.parentElement?.remove());}
+function clearPrivateChairNote(){document.querySelectorAll('[data-private-chair-mount]').forEach(e=>e.remove());}
 window.addEventListener('pagehide',clearPrivateChairNote);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)clearPrivateChairNote();else if(s&&active==='회의안건')render();});
+window.addEventListener('storage',e=>{if(e.key===null||e.key==='sb-renzehysxirjilvdxacv-auth-token'){clearPrivateChairNote();void load();}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)clearPrivateChairNote();else if(s&&active==='회의안건'&&!editing())render();});
 function render(){
  $('account').replaceChildren();const status=document.createElement('small');
  const grade=chair()?'회장(최고관리자)':officer()?'임원':s.role==='member'?'정회원':s.role==='guest'?'상권 관계자':s.role==='unverified'?'통합 신원 확인 필요':'';
