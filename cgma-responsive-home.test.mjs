@@ -34,7 +34,7 @@ test('verified association social destinations open safely',()=>{
  assert.doesNotMatch(html,/lit\.link\/cgma/);
  assert.match(html,/class="cgma-social-home" id="cgma-social-home"/);
  assert.match(read("cgma-home-nav.js"),/live:\[\x27live\x27,\x27cgma-social-home\x27\]/);
- assert.match(read("cgma-home-nav.js"),/about:\[\x27about\x27,\x27cgma-story\x27\]/);
+ assert.match(read("cgma-home-nav.js"),/about:\[\x27about\x27\]/);
  assert.doesNotMatch(html,/instagram\.com\/cgma4989|facebook\.com\/cgma4989/);
  assert.match(html,/target="_blank" rel="noopener noreferrer"/);
 });
@@ -46,4 +46,22 @@ test('Korean display fonts, keyboard navigation, mobile breakpoint and hidden st
  assert.match(css,/@media\(max-width:720px\)\{/);
  assert.match(css,/\.cgma-compact-day:focus-visible/);
  assert.match(html,/class="menu-btn" aria-expanded="false" aria-controls="nav"/);
+});
+
+test('About tabs preserve existing content and expose one panel at a time',()=>{
+ const nav=read('cgma-home-nav.js');
+ const tabs=[...html.matchAll(/id="tab-([^"]+)" href="#([^"]+)" role="tab" aria-controls="panel-([^"]+)"/g)];
+ assert.equal(tabs.length,6);
+ for(const [,id,href,controls] of tabs){
+   assert.equal(id,href);assert.equal(id,controls);
+   assert.ok(html.includes('id="panel-'+id+'" role="tabpanel" aria-labelledby="tab-'+id+'"'));
+   assert.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1);
+ }
+ assert.ok(html.includes('chairman-portrait.jpg'));
+ assert.match(nav,/if\(group==='about'\)syncAboutTab\(target\)/);
+ assert.match(nav,/panel\.hidden=panel!==selected/);
+ assert.match(nav,/tab\.setAttribute\('aria-selected',String\(active\)\)/);
+ assert.match(nav,/event\.key==='ArrowRight'/);
+ assert.match(nav,/event\.key==='End'/);
+ assert.match(read('cgma-about-tabs.css'),/\.cgma-about-panel\[hidden\]/);
 });
