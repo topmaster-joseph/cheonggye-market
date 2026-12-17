@@ -62,7 +62,18 @@ do $$declare r jsonb:=public.cgma_assembly_2026_read();begin
 end $$;
 reset role;
 select set_config('fixture.session','10000000-0000-4000-8000-000000000005',false),set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000005',false);
+update auth.sessions set not_after=now()-interval '1 minute';
 set role authenticated;
+do $begin
+ if public.cgma_assembly_2026_read()->>'role' is distinct from 'unverified' then raise exception 'expired session';end if;
+ begin perform public.cgma_assembly_2026_checkin('{"code":"abcdefghijkl","name":"fixture name","store":"fixture shop 1"}');raise exception 'expired checkin';exception when others then if sqlerrm<>'verified_rsvp_required' then raise;end if;end;
+end $;
+reset role;
+update auth.sessions set not_after=null;
+set role authenticated;
+do $declare r jsonb:=public.cgma_assembly_2026_read();begin
+ if r->'attendance'?'verifiedAccount' or r->'attendance'->>'choice' is distinct from '참석' then raise exception 'own projection';end if;
+end $;
 select public.cgma_assembly_2026_checkin('{"code":"abcdefghijkl","name":"fixture name","store":"fixture shop 1"}');
 reset role;
 do $$begin
@@ -72,5 +83,6 @@ update private.cgma_assembly_2026_roster_release set enabled=false where id=1;
 set role authenticated;
 do $$begin
  if public.cgma_assembly_2026_read()->>'rosterParticipationPaused' is distinct from 'true' then raise exception 'unsafe rollback';end if;
+ begin perform public.cgma_assembly_2026_public_rsvp('{"store":"shop","name":"visitor"}');raise exception 'reopened signup';exception when others then if sqlerrm<>'verified_rsvp_required' then raise;end if;end;
 end $$;
 reset role;
