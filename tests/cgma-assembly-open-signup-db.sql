@@ -3,7 +3,7 @@
 reset role;
 alter table public.people add column if not exists display_name text;
 update public.people set display_name='회원'||right(id::text,1);
-update public.cgma_assembly_2026 set published=jsonb_set(published,'{date}','"2026-12-17"');
+update public.cgma_assembly_2026 set published=jsonb_set(published,'{date}',to_jsonb((now() at time zone 'Asia/Seoul')::date));
 \ir ../migrations/supabase/20261202_cgma_assembly_2026_open_signup.sql
 \ir ../migrations/supabase/20261202_cgma_assembly_2026_open_signup.sql
 grant usage on schema public to anon,authenticated;

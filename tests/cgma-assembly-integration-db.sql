@@ -16,6 +16,7 @@ create table public.organization_office_rules(tenant_id uuid,office_key text,act
 create table public.site_access_requests(id uuid primary key,user_id uuid,email text,site_key text,tenant_id uuid,requested_role text,status text,reviewed_by uuid,reviewed_at timestamptz,admin_note text,business_name text,applicant_note text);
 create table public.site_access_registry(email text,site_key text,tenant_id uuid,role text,status text,source text,note text,plan text,updated_at timestamptz,primary key(email,site_key,tenant_id,role));
 create table public.tenant_members(tenant_id uuid,user_id uuid,role text,status text,primary key(tenant_id,user_id,role));
+alter table public.people add column display_name text;
 alter table public.login_identities add column email_verified boolean default true, add column email text;
 insert into auth.users(id) select auth_user_id from public.login_identities;
 insert into auth.sessions select id,id,null from auth.users;
@@ -55,8 +56,8 @@ select public.cgma_assembly_2026_verified_rsvp('10000000-0000-4000-8000-00000000
 reset role;
 set role anon;
 do $$declare r jsonb:=public.cgma_assembly_2026_read();begin
- if r->>'rosterParticipationVersion' is distinct from '1' or r?'roster' or r->'published'?'agenda' or r::text like '%01000001234%' then raise exception 'public exposure';end if;
- begin perform public.cgma_assembly_2026_public_rsvp('{}');raise exception 'legacy signup';exception when others then if sqlerrm<>'verified_rsvp_required' then raise;end if;end;
+ if r->>'materialsReleaseVersion' is distinct from '2' or r->>'rosterParticipationVersion' is distinct from '1' or r?'roster' or r->'published'?'agenda' or r::text like '%01000001234%' then raise exception 'public exposure';end if;
+ begin perform public.cgma_assembly_2026_public_rsvp('{"store":"shop","name":"visitor"}');raise exception 'legacy signup';exception when others then if sqlerrm<>'verified_rsvp_required' then raise;end if;end;
  begin perform public.cgma_assembly_2026_checkin('{"code":"abcdefghijkl","name":"fixture name","store":"fixture shop 1"}');raise exception 'anonymous checkin';exception when others then if sqlerrm<>'verified_rsvp_required' then raise;end if;end;
 end $$;
 reset role;
