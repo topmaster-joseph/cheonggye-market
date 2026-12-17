@@ -2,6 +2,8 @@ name: CGMA Assembly Isolated Database CI
 on:
   pull_request:
     paths:
+      - 'migrations/supabase/20261217154805_cgma_assembly_authority_integration.sql'
+      - 'tests/cgma-assembly-integration-db.sql'
       - 'migrations/supabase/20261130_cgma_assembly_2026_proposal.sql'
       - 'tests/cgma-assembly-disposable-db.sql'
       - 'migrations/supabase/20261130b_cgma_assembly_2026_confirmed.sql'
@@ -68,3 +70,6 @@ jobs:
           psql -h 127.0.0.1 -p 5432 -U postgres -d cgma_assembly_checkin -v ON_ERROR_STOP=1 -f tests/cgma-assembly-checkin-db.sql
           createdb -h 127.0.0.1 -p 5432 -U postgres cgma_assembly_roles
           psql -h 127.0.0.1 -p 5432 -U postgres -d cgma_assembly_roles -v ON_ERROR_STOP=1 -f tests/cgma-assembly-roles-db.sql
+
+          createdb -h 127.0.0.1 -p 5432 -U postgres cgma_integration
+          psql -h 127.0.0.1 -p 5432 -U postgres -d cgma_integration -v ON_ERROR_STOP=1 -f tests/cgma-assembly-integration-db.sql
