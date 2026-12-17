@@ -203,8 +203,10 @@ assert.equal(isOwnerAdminPath('/cgma/admin/member/'), true);
 assert.equal(isOwnerAdminPath('/cgma/admin/assets/cgma-member-admin.js'), true);
 assert.equal(isOwnerAdminPath('/cgma/admin/publishing'), true);
 assert.equal(isOwnerAdminPath('/cgma/admin/marketing'), true);
-assert.equal(isOwnerAdminPath('/cgma/admin'), false);
-assert.equal(isOwnerAdminPath('/cgma/admin/'), false);
+assert.equal(isOwnerAdminPath('/cgma/admin'), true); // 2026-12-09: admin home is the EKODI site admin too
+assert.equal(isOwnerAdminPath('/cgma/admin/'), true);
+assert.equal(isOwnerAdminPath('/cgma/administration'), false);
+assert.equal(isOwnerAdminPath('/cgma/operations-admin/'), false);
 
 let delegatedOverride='';
 const delegatedResponse = await gateway.fetch(new Request('https://ekodi.kr/cgma/marketing', {
@@ -250,8 +252,9 @@ globalThis.fetch = async request => {
   fetchedUrl = request.url;
   return new Response('<html><head></head><body><header>CGMA</header><a href="/admin">Admin</a></body></html>', {headers:{'content-type':'text/html','content-security-policy':"default-src 'self'; style-src 'self'; script-src 'self'"}});
 };
-const htmlResponse = await gateway.fetch(new Request('https://ekodi.kr/cgma/admin'));
-assert.equal(fetchedUrl, 'https://cheonggye-market.pages.dev/admin');
+// /cgma/admin is EKODI-owned now (2026-12-09); the legacy console page that Pages still serves is /operations-admin.
+const htmlResponse = await gateway.fetch(new Request('https://ekodi.kr/cgma/operations-admin'));
+assert.equal(fetchedUrl, 'https://cheonggye-market.pages.dev/operations-admin');
 assert.equal(htmlResponse.status, 200);
 assert.equal(htmlResponse.headers.get('x-ekodi-route'), 'cgma-root-gateway');
 assert.equal(htmlResponse.headers.get('x-ekodi-tenant-readability'), 'v1');
@@ -262,10 +265,19 @@ assert.match(htmlBody, /href="\/cgma\/admin"/);
 assert.match(htmlBody, /data-ekodi-tenant-readability="v1"/);
 assert.match(htmlBody, /data-ekodi-fixed-header="v1"/);
 
-globalThis.fetch = async () => new Response(null, {status:308,headers:{location:'/admin/'}});
-const redirectResponse = await gateway.fetch(new Request('https://ekodi.kr/cgma/admin'));
+globalThis.fetch = async () => new Response(null, {status:308,headers:{location:'/operations-admin/'}});
+const redirectResponse = await gateway.fetch(new Request('https://ekodi.kr/cgma/operations-admin'));
 assert.equal(redirectResponse.status, 308);
-assert.equal(redirectResponse.headers.get('location'), 'https://ekodi.kr/cgma/admin/');
+assert.equal(redirectResponse.headers.get('location'), 'https://ekodi.kr/cgma/operations-admin/');
+
+// The admin home itself goes to the EKODI site admin (no Pages fetch at all).
+let pagesHit = false;
+globalThis.fetch = async () => { pagesHit = true; return new Response('legacy'); };
+let delegated = '';
+const adminHome = await gateway.fetch(new Request('https://ekodi.kr/cgma/admin/'), { EKODI_SHARED: { fetch: async r => { delegated = r.url; return new Response('ekodi admin', { headers: { 'x-ekodi-route': 'workspace-admin' } }); } } });
+assert.equal(pagesHit, false);
+assert.equal(delegated, 'https://ekodi.kr/cgma/admin/');
+assert.equal(await adminHome.text(), 'ekodi admin');
 
 let forwardedFestivalUrl='',forwardedFestivalBody='',forwardedFestivalOrigin='';
 globalThis.fetch = async request => {
@@ -310,6 +322,44 @@ assert.match(await (await import('node:fs/promises')).readFile(new URL('./cgma-r
     assert.equal(pagesCalls, 0, 'festival path must never reach the Pages upstream');
   } finally { globalThis.fetch = savedFetch; }
   console.log('CGMA motor festival delegation OK');
+}
+
+// 행사 현장 출석체크(QR): EKODI_SHARED에 위임, 전용 라우트 헤더(cgma-checkin)만 통과, Pages SPA로 절대 가지 않음.
+{
+  const { isCheckinPath } = await import('./cgma-root-gateway.js');
+  for (const p of ['/cgma/checkin','/cgma/checkin/','/cgma/checkin/app.js','/cgma/checkin/admin/','/cgma/checkin/admin/app.js','/cgma/checkin/admin/qr.js']) assert.equal(isCheckinPath(p), true, p);
+  for (const p of ['/cgma/checkinx','/cgma/check','/cgma/admin','/cgma/member']) assert.equal(isCheckinPath(p), false, p);
+  let pagesCalls = 0; const savedFetch = globalThis.fetch;
+  globalThis.fetch = async () => { pagesCalls++; return new Response('<html>Pages SPA</html>', { status: 200, headers: { 'content-type': 'text/html' } }); };
+  try {
+    let delegated = '';
+    const ok = await gateway.fetch(new Request('https://ekodi.kr/cgma/checkin/?e=assembly-2026'), { EKODI_SHARED: { fetch: async r => { delegated = r.url; return new Response('정회원 출석하기', { status: 200, headers: { 'content-type': 'text/html', 'x-ekodi-route': 'cgma-checkin' } }); } } });
+    assert.equal(ok.status, 200);
+    assert.equal(delegated, 'https://ekodi.kr/cgma/checkin/?e=assembly-2026');
+    assert.match(await ok.text(), /정회원 출석하기/);
+    const wrongRoute = await gateway.fetch(new Request('https://ekodi.kr/cgma/checkin/admin/'), { EKODI_SHARED: { fetch: async () => new Response('x', { status: 200, headers: { 'x-ekodi-route': 'workspace-admin' } }) } });
+    assert.equal(wrongRoute.status, 502);
+    assert.equal((await gateway.fetch(new Request('https://ekodi.kr/cgma/checkin/'), {})).status, 503);
+    assert.equal(pagesCalls, 0, 'check-in path must never reach the Pages upstream');
+  } finally { globalThis.fetch = savedFetch; }
+  console.log('CGMA check-in delegation OK');
+}
+
+// 상인회 마이페이지(/cgma/my): 같은 표로 위임, cgma-my 라우트만 통과.
+{
+  const { isMyPagePath } = await import('./cgma-root-gateway.js');
+  for (const p of ['/cgma/my','/cgma/my/','/cgma/my/app.js']) assert.equal(isMyPagePath(p), true, p);
+  for (const p of ['/cgma/mypage','/cgma/member','/cgma/myx']) assert.equal(isMyPagePath(p), false, p);
+  const savedFetch = globalThis.fetch; let pagesCalls = 0;
+  globalThis.fetch = async () => { pagesCalls++; return new Response('spa', { status: 200 }); };
+  try {
+    const ok = await gateway.fetch(new Request('https://ekodi.kr/cgma/my/?tab=member'), { EKODI_SHARED: { fetch: async () => new Response('상인회 메뉴', { status: 200, headers: { 'x-ekodi-route': 'cgma-my' } }) } });
+    assert.equal(ok.status, 200);
+    const wrong = await gateway.fetch(new Request('https://ekodi.kr/cgma/my/'), { EKODI_SHARED: { fetch: async () => new Response('x', { status: 200, headers: { 'x-ekodi-route': 'cgma-checkin' } }) } });
+    assert.equal(wrong.status, 502);
+    assert.equal(pagesCalls, 0);
+  } finally { globalThis.fetch = savedFetch; }
+  console.log('CGMA My page delegation OK');
 }
 
  

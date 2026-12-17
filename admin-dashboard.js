@@ -3,7 +3,7 @@
 const groups=Object.freeze({
   review:{label:'심사·승인',items:[['memberReview','정회원 신청 승인'],['festivalManager','축제 참여부스 선정']]},
   oversight:{label:'운영 감독',items:[['controlTower','상권 운영 현황'],['petitionManager','민원·동의 접수'],['ipArchive','지식재산권 자료실']]},
-  settings:{label:'제한 설정',items:[['languageManager','다국어 게시 검증']]}
+  settings:{label:'사이트 설정',items:[['languageManager','다국어 번역·게시']]}
 });
 const legacy=Object.freeze({
   merchantManager:'점포·회원 명부',noticeManager:'공지·행사 관리',couponManager:'쿠폰 관리',
@@ -49,6 +49,7 @@ function renderSubtabs(id,group){
   if(!subnav)return;
   const items=groups[group]?.items||[[id,owner[id].label]];
   subnav.replaceChildren(...items.map(([key,label])=>makeTab(key,label)));
+  subnav.classList.toggle('is-single',items.length<2); // one item = left menu already says it
   subnav.querySelectorAll('[role="tab"]').forEach(tab=>{
     const active=tab.dataset.adminPanel===id;
     tab.setAttribute('aria-selected',String(active));

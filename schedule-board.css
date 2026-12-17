@@ -97,3 +97,13 @@
 }
 @media (prefers-reduced-motion:reduce){.schedule-card,.schedule-day{transition:none}}
 .schedule-login-hint[hidden]{display:none}
+
+/* Date → titles immediately below → explicit detail expansion, on both views. */
+.schedule-layout{grid-template-columns:minmax(0,1fr);gap:8px;max-width:720px;margin-inline:auto}
+.schedule-list{max-height:none;overflow:visible;gap:4px}
+.schedule-title-disclosure{border:1px solid #dbe4e0;border-radius:8px;background:#fff;min-width:0}
+.schedule-title-disclosure summary{cursor:pointer;font-weight:750;font-size:14px;color:#164e3a;padding:9px 10px;overflow-wrap:anywhere}
+.schedule-title-disclosure .schedule-card{border:0;border-top:1px solid #e3ebe6;border-radius:0;padding:9px}
+.schedule-title-disclosure .schedule-card h4{display:none}
+.schedule-title-disclosure.is-shared{outline:2px solid #719c85}
+.schedule-source{font-size:11px;color:#60706a;align-self:center}

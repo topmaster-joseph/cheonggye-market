@@ -91,8 +91,20 @@ test('CGMA public/admin/customer interfaces use the live canonical EKODI API ori
   assert.match(client,/const API='https:\/\/ekodi\.kr'/);
   assert.match(clientHtml,/connect-src https:\/\/ekodi\.kr /);
   assert.match(clientHtml,/client\.js\?v=20261103-canonical-api-v1/);
-  assert.match(publicHtml,/cgma-i18n\.js\?v=20261103-canonical-api-v1/);
+  assert.doesNotMatch(publicHtml,/cgma-i18n\.js/);
   for(const file of [source,i18n,client,clientHtml]){
     assert.doesNotMatch(file,/api\.ekodi\.kr/);
   }
+});
+
+test('language list is grouped into tabs with a compact table (2026-12-05 layout)',async()=>{
+  const h=harness(async()=>({ok:true,status:200,json:async()=>({site:{languages:[
+    {locale:'ko-KR',status:'source',public:true},{locale:'en',status:'published',public:true},{locale:'ja',status:'queued',public:false}]}})}));
+  h.start();
+  await h.settle();
+  const out=h.get('languageAdminList').innerHTML;
+  for(const tab of ['all','published','ready','pending'])assert.match(out,new RegExp(`data-language-tab="${tab}"`));
+  assert.match(out,/전체<b>3<\/b>/);
+  assert.match(out,/class="lang-table"/);
+  assert.match(out,/data-language-toggle/);
 });

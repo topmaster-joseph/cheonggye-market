@@ -7,6 +7,8 @@ on:
       - 'migrations/supabase/20261130b_cgma_assembly_2026_confirmed.sql'
       - 'tests/cgma-assembly-confirmed-db.sql'
       - 'migrations/supabase/20261130c_cgma_assembly_2026_progress_gift.sql'
+      - 'migrations/supabase/20261202_cgma_assembly_2026_open_signup.sql'
+      - 'tests/cgma-assembly-open-signup-db.sql'
       - 'tests/cgma-assembly-progress-db.sql'
       - 'migrations/supabase/20261201_cgma_assembly_verified_rsvp.sql'
       - 'tests/cgma-assembly-verified-rsvp-db.sql'
@@ -16,6 +18,12 @@ on:
       - 'migrations/supabase/20261202_cgma_new_member_account_approval.sql'
       - 'migrations/supabase/20261216_cgma_deliberation_office_context.sql'
       - 'tests/cgma-deliberation-authority-db.sql'
+      - 'tests/cgma-assembly-attendance-db.sql'
+      - 'tests/cgma-assembly-checkin-db.sql'
+      - 'tests/cgma-assembly-roles-db.sql'
+      - 'migrations/supabase/20261215_*.sql'
+      - 'migrations/supabase/20261214_*.sql'
+      - 'migrations/supabase/20261209_*.sql'
       - 'programs/assembly/2026/**'
       - '.github/workflows/cgma-assembly-isolated-db.yml'
 permissions:
@@ -52,3 +60,11 @@ jobs:
           psql -h 127.0.0.1 -p 5432 -U postgres -d cgma_assembly_verified -v ON_ERROR_STOP=1 -f tests/cgma-assembly-verified-rsvp-db.sql
           createdb -h 127.0.0.1 -p 5432 -U postgres cgma_deliberation_fixture
           psql -h 127.0.0.1 -p 5432 -U postgres -d cgma_deliberation_fixture -v ON_ERROR_STOP=1 -f tests/cgma-deliberation-authority-db.sql
+          createdb -h 127.0.0.1 -p 5432 -U postgres cgma_assembly_open_signup
+          psql -h 127.0.0.1 -p 5432 -U postgres -d cgma_assembly_open_signup -v ON_ERROR_STOP=1 -f tests/cgma-assembly-open-signup-db.sql
+          createdb -h 127.0.0.1 -p 5432 -U postgres cgma_assembly_attendance
+          psql -h 127.0.0.1 -p 5432 -U postgres -d cgma_assembly_attendance -v ON_ERROR_STOP=1 -f tests/cgma-assembly-attendance-db.sql
+          createdb -h 127.0.0.1 -p 5432 -U postgres cgma_assembly_checkin
+          psql -h 127.0.0.1 -p 5432 -U postgres -d cgma_assembly_checkin -v ON_ERROR_STOP=1 -f tests/cgma-assembly-checkin-db.sql
+          createdb -h 127.0.0.1 -p 5432 -U postgres cgma_assembly_roles
+          psql -h 127.0.0.1 -p 5432 -U postgres -d cgma_assembly_roles -v ON_ERROR_STOP=1 -f tests/cgma-assembly-roles-db.sql

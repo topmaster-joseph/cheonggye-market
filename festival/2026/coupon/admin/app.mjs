@@ -97,7 +97,7 @@ async function boot() {
   $('adminEmail').textContent = session.email || '관리자';
   $('adminAuthority').textContent = session.authority === 'platform' ? 'EKODI 최고관리자' : '상인회 관리자';
   $('formLink').href = route('/festival/2026/coupon/');
-  $('legacyAdmin').href = route('/admin/#couponManager');
+  $('legacyAdmin').href = route('/operations-admin/#couponManager');
   bind();
   selectTab(location.hash.replace('#', '') || 'list', false);
   await loadApplicants();

@@ -8,9 +8,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="../styles.css">
   <link rel="stylesheet" href="../admin-control.css?v=20260908-review-due-queue-v16">
-  <link rel="stylesheet" href="../admin-resources.css?v=20260906-control-plane">
+  <link rel="stylesheet" href="../admin-resources.css?v=20261205-lang-tabs-v1">
   <link rel="stylesheet" href="../admin-ip-archive.css?v=20261102-v2">
-  <link rel="stylesheet" href="../admin-navigation.css?v=20261102-ux1">
+  <link rel="stylesheet" href="../admin-navigation.css?v=20261206-embedded-v5">
   <style>[hidden]{display:none!important}@media(max-width:800px){.admin-side{position:fixed;top:0;left:0;right:0;padding-top:calc(10px + env(safe-area-inset-top,0px))}}</style>
 <style>
 #festivalManager .festival-table{width:100%;min-width:850px;border-collapse:collapse;font-size:13px;text-align:left}
@@ -51,24 +51,34 @@ html.cgma-embedded-workbench .admin-control-tower.admin-tab-hidden{display:none!
         <a href="#controlTower" data-admin-group="oversight">상권 운영 현황</a>
         <a href="#petitionManager" data-admin-group="oversight">민원·동의 접수</a>
         <a href="#ipArchive" data-admin-group="oversight">지식재산권 자료실</a>
-        <span class="admin-nav-label">제한 설정</span>
-        <a href="#languageManager" data-admin-group="settings">다국어 게시 검증</a>
+        <span class="admin-nav-label">사이트 설정</span>
+        <a href="#languageManager" data-admin-group="settings">다국어 번역·게시</a>
+        <span class="admin-nav-label">통합 관리 (ekodi.kr)</span>
+        <a class="admin-nav-external" href="https://ekodi.kr/cgma/admin/member">정회원 명단 ↗</a>
+        <a class="admin-nav-external" href="https://ekodi.kr/cgma/admin/accounting">수입·지출 관리 ↗</a>
+        <a class="admin-nav-external" href="https://ekodi.kr/cgma/admin/edocs">전자문서·서명 ↗</a>
+        <a class="admin-nav-external" href="https://ekodi.kr/cgma/admin/festival">모터페스티벌 신청 ↗</a>
+        <a class="admin-nav-external" href="https://ekodi.kr/cgma/admin/documents">문서함 ↗</a>
+        <a class="admin-nav-external" href="https://ekodi.kr/cgma/admin/members">관리자·권한 ↗</a>
+        <a class="admin-nav-external" href="https://ekodi.kr/cgma/admin">전체 관리자 메뉴 ↗</a>
       </nav>
 
     </aside>
     <main class="admin-main" id="dashboard">
       <div class="admin-title-row"><div><span class="admin-kicker">청계면상인회 / 관리자</span><h1 id="adminViewTitle">심사·승인</h1><p id="adminContextBreadcrumb" class="admin-context-breadcrumb">심사·승인 / 정회원 신청 승인</p></div><div class="admin-title-actions"><a class="admin-view-link" href="../">사용자 화면에서 관리 ↗</a></div></div>
       <p class="access-state" id="accessState"></p>
+      <div class="admin-tabbar">
       <div class="admin-toolbar">
         <div class="admin-workspace-tabs" role="tablist" aria-label="관리자 전용 영역">
           <button type="button" role="tab" data-admin-tab="review" aria-selected="true">심사·승인</button>
           <button type="button" role="tab" data-admin-tab="oversight" aria-selected="false">운영 감독</button>
-          <button type="button" role="tab" data-admin-tab="settings" aria-selected="false">제한 설정</button>
+          <button type="button" role="tab" data-admin-tab="settings" aria-selected="false">사이트 설정</button>
         </div>
 
       </div>
       <nav class="admin-subtabs" id="adminSubtabs" role="tablist" aria-label="세부 관리 업무"></nav>
-      <nav class="admin-outbound-links" aria-label="사용자 화면 업무 바로가기"><a href="../programs/#manage">행사·활동 등록·관리 ↗</a><a href="../programs/ai-marketing-2026/manage/">AI 교육 신청현황 ↗</a><a href="../member/">정회원 신청 화면 ↗</a></nav>
+      </div>
+      <nav class="admin-outbound-links" aria-label="사용자 화면 업무 바로가기"><a class="admin-outbound-full" href="https://ekodi.kr/cgma/admin">전체 관리자 메뉴 ↗</a><a href="../programs/#manage">행사·활동 등록·관리 ↗</a><a href="../programs/ai-marketing-2026/manage/">AI 교육 신청현황 ↗</a><a href="../member/">정회원 신청 화면 ↗</a></nav>
       <section class="admin-metrics" aria-label="현재 업무 현황">
         <article class="admin-metric" data-admin-metric="merchant"><span>공개 점포</span><b id="merchantCount">…</b><p>상권지도·명부 공개 점포</p></article>
         <article class="admin-metric" data-admin-metric="regular"><span>정회원 점포</span><b id="regularMerchantCount">…</b><p>정회원으로 공개된 점포</p></article>
@@ -169,7 +179,7 @@ html.cgma-embedded-workbench .admin-control-tower.admin-tab-hidden{display:none!
         <div class="admin-site-preview"><small id="siteModePreviewLabel">정상 홈페이지</small><h3 id="siteModePreviewTitle">정상 홈페이지</h3><p id="siteModePreviewMessage">현재 홈페이지 전체 콘텐츠가 공개됩니다.</p></div>
       </section>
       <section class="admin-resource-panel" id="languageManager" hidden>
-        <header class="admin-resource-head"><div><small>LANGUAGE CONTROL · SHARED LEDGER</small><h2>다국어 번역·게시</h2><p>청계면상인회 사이트의 번역 진행 상태와 실제 게시 여부를 관리합니다. EKODI 최고관리자 화면과 같은 중앙 원장을 사용합니다.</p></div><button class="admin-action" id="languageAdminRefresh" type="button">새로고침</button></header>
+        <header class="admin-resource-head"><div><small>LANGUAGE CONTROL · SHARED LEDGER</small><h2>다국어 번역·게시</h2><p>청계면상인회 사이트의 번역 상태와 게시 여부를 이 사이트 관리자 메뉴에서 관리합니다. 에코디 중앙 원장과 자동 연동됩니다.</p></div><button class="admin-action" id="languageAdminRefresh" type="button">새로고침</button></header>
         <div class="admin-member-summary"><strong id="languagePublishedCount">—</strong><span>현재 게시 언어</span><strong id="languageReadyCount">—</strong><span>번역완료 언어</span></div>
         <p class="admin-resource-status" id="languageAdminStatus" role="status">다국어 상태를 확인합니다.</p>
         <div class="admin-resource-list" id="languageAdminList"></div>
@@ -239,19 +249,19 @@ html.cgma-embedded-workbench .admin-control-tower.admin-tab-hidden{display:none!
   <script src="../site-path.js?v=20260902-root-path"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../admin-overview.js?v=20260906-control-plane"></script>
-  <script src="../admin-control-tower.js?v=20260908-review-due-queue-v16"></script>
+  <script src="../admin-control-tower.js?v=20261205-declutter-v4"></script>
   <script src="../admin-merchants.js?v=20260906-control-plane"></script>
   <script src="../admin-notices.js?v=20260906-control-plane"></script>
   <script src="../admin-festival.js?v=20261016-intake-v1"></script>
   <script src="../admin-coupon.js?v=20261016-coupon-v1"></script>
   <script src="../admin-site-mode.js?v=20260907-maintenance-preview"></script>
-  <script src="../admin-language-management.js?v=20261103-visible-state-v1"></script>
+  <script src="../admin-language-management.js?v=20261205-lang-tabs-v1"></script>
   <script src="../admin-resources.js?v=20260906-control-plane"></script>
   <script src="../admin-ip-archive.js?v=20261101-v1"></script>
   <script src="../admin-ip-sharing.js?v=20261102-v1"></script>
   <script src="../admin-petition.js?v=20260906-control-plane"></script>
   <script src="../admin-education-survey.js?v=20261017-ranked-v3"></script>
-  <script src="../admin-dashboard.js?v=20261103-authreturn-v2"></script>
+  <script src="../admin-dashboard.js?v=20261205-layout-v2"></script>
   <script>
     const client=window.supabase.createClient('https://renzehysxirjilvdxacv.supabase.co','sb_publishable_0QjB0WzZbjrd-FJ5D5cR7A_xUkXyOY_');
     const route=value=>window.CGMA_ROUTE?.route(value)||value;
@@ -280,6 +290,38 @@ html.cgma-embedded-workbench .admin-control-tower.admin-tab-hidden{display:none!
     }
     const authUrl=()=>`https://ekodi.kr/auth/?site=cgma&direct=1&return_to=${encodeURIComponent(returnUrl())}`;
     const loginLink=document.querySelector('#adminLoginLink');if(loginLink)loginLink.href=authUrl();
+    // EKODI 통합 관리자(ekodi.kr/cgma/admin/*)가 같은 출처 iframe(/cgma/operations-admin/?inline=1&section=…)으로 이 화면을 띄운다.
+    // 토큰은 부모 창이 postMessage로 넘기며 URL·저장소에 남기지 않는다. 권한은 아래 /api/admin-session이 그대로 검증한다.
+    async function embeddedSession(){
+      const url=new URL(location.href);
+      // cgma.or.kr is the outside address of ekodi.kr/cgma (2026-12-06): both origins embed the same console.
+      const EMBED_ORIGINS=new Set(['https://ekodi.kr','https://cgma.or.kr']);
+      const enabled=EMBED_ORIGINS.has(url.origin) && url.pathname==='/cgma/operations-admin/' && url.searchParams.get('inline')==='1';
+      if(!enabled)throw new Error('CGMA_EMBEDDED_ORIGIN_REQUIRED');
+      const section=url.searchParams.get('section');
+      const allowed=new Set(['memberReview','festivalManager','controlTower','petitionManager','ipArchive','educationSurveyManager']);
+      if(!allowed.has(section)||window.parent===window)throw new Error('CGMA_EMBEDDED_SECTION_FORBIDDEN');
+      document.documentElement.classList.add('cgma-embedded-workbench');
+      return new Promise((resolve,reject)=>{
+        const timer=setTimeout(()=>{window.removeEventListener('message',receive);reject(new Error('CGMA_EMBEDDED_AUTH_TIMEOUT'));},12000);
+        function receive(event){
+          if(event.source!==window.parent||event.origin!==url.origin)return;
+          if(event.data?.type!=='ekodi:cgma-admin:session')return;
+          const accessToken=event.data.accessToken;
+          clearTimeout(timer);window.removeEventListener('message',receive);
+          if(typeof accessToken!=='string'||accessToken.length<16||accessToken.length>8192){reject(new Error('CGMA_EMBEDDED_TOKEN_INVALID'));return;}
+          resolve({access_token:accessToken});
+        }
+        window.addEventListener('message',receive);
+        window.parent.postMessage({type:'ekodi:cgma-admin:ready',section},url.origin);
+      });
+    }
+    function reportEmbeddedHeight(){
+      if(!document.documentElement.classList.contains('cgma-embedded-workbench'))return;
+      const report=()=>window.parent.postMessage({type:'ekodi:cgma-admin:height',height:Math.min(5000,Math.max(260,document.body.scrollHeight))},location.origin);
+      if(typeof ResizeObserver==='function')new ResizeObserver(report).observe(document.body);
+      requestAnimationFrame(report);
+    }
     async function consumeHandoff(){
       const hash=new URLSearchParams(location.hash.replace(/^#/,'')),tokenHash=hash.get('ekodi_token');
       if(!tokenHash){restoreReturnPanel();return {present:false,ok:true}};
@@ -290,9 +332,15 @@ html.cgma-embedded-workbench .admin-control-tower.admin-tab-hidden{display:none!
       catch(error){console.error('CGMA admin auth handoff',error);return {present:true,ok:false}}
     }
     (async()=>{
-      const handoff=await consumeHandoff();
-      if(handoff.present&&!handoff.ok)return deny('통합인증 연결이 만료되었거나 이미 사용되었습니다. 다시 로그인해 주세요.');
-      const {data}=await client.auth.getSession(),session=data.session,token=session?.access_token;
+      const inline=new URLSearchParams(location.search).get('inline')==='1'&&location.pathname==='/cgma/operations-admin/';
+      let session;
+      if(inline){try{session=await embeddedSession()}catch(error){console.warn('CGMA embedded authentication',error.message);return deny('통합 관리자 인증 연결에 실패했습니다.')}}
+      else{
+        const handoff=await consumeHandoff();
+        if(handoff.present&&!handoff.ok)return deny('통합인증 연결이 만료되었거나 이미 사용되었습니다. 다시 로그인해 주세요.');
+        const {data}=await client.auth.getSession();session=data.session;
+      }
+      const token=session?.access_token;
       if(!token)return deny('먼저 EKODI에 로그인해 주세요.');
       try{
         const response=await fetch(route('/api/admin-session'),{headers:{Authorization:`Bearer ${token}`}}),result=await response.json();
@@ -300,6 +348,7 @@ html.cgma-embedded-workbench .admin-control-tower.admin-tab-hidden{display:none!
         document.querySelector('#adminDenied').hidden=true;document.querySelector('#adminLoading').hidden=true;document.querySelector('#adminApp').hidden=false;
         const authorityLabel=result.authority==='platform'?'EKODI 최고관리자 위임':'청계면상인회 관리자';
         const accessState=document.querySelector('#accessState');accessState.textContent=`현재 권한: ${authorityLabel}`;accessState.title=`${result.email||'로그인 계정'} · ${authorityLabel} · 청계면상인회 조회 및 수정 가능`;
+        if(inline)reportEmbeddedHeight();
         window.CGMA_ADMIN_OVERVIEW?.start(session);
         window.CGMA_CONTROL_TOWER?.start(session);
         window.CGMA_MERCHANT_ADMIN?.start(session);

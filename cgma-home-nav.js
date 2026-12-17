@@ -2,7 +2,7 @@ const homeGroups={
   'market-map':['market-map','registered-market'],
   resources:['resources'],
   news:['news'],
-  about:['about','cgma-story'],
+  about:['about'],
   schedule:['schedule'],
   events:['cgmaProgramsStrip'],
   live:['live','cgma-social-home'],
@@ -16,6 +16,37 @@ const serviceLinks=[...document.querySelectorAll('[data-home-section]')];
 const homeTab=document.querySelector('[data-cgma-home-tab]');
 const ticker=document.querySelector('.ticker');
 const homeOnlySections=[...document.querySelectorAll('[data-home-only]')];
+
+const moreToggle=document.getElementById('cgmaMoreToggle');
+const moreMenu=document.getElementById('cgmaMoreMenu');
+function placeMoreMenu(){
+  if(!moreMenu||moreMenu.hidden||!moreToggle)return;
+  const header=moreToggle.closest('header');
+  if(!header)return;
+  const rect=header.getBoundingClientRect(),trigger=moreToggle.getBoundingClientRect();
+  const width=moreMenu.getBoundingClientRect().width;
+  moreMenu.style.left=Math.max(8,Math.min(trigger.right-rect.left-width,rect.width-width-8))+'px';
+  moreMenu.style.right='auto';
+  moreMenu.style.top=(trigger.bottom-rect.top+4)+'px';
+}
+window.addEventListener('resize',placeMoreMenu);
+function setMoreOpen(open){
+  if(!moreToggle||!moreMenu)return;
+  moreMenu.hidden=!open;
+  moreToggle.setAttribute('aria-expanded',String(open));
+  if(open)placeMoreMenu();
+}
+function syncMoreActive(group){
+  const active=Boolean(moreMenu&&[...moreMenu.querySelectorAll('[data-home-section]')].some(link=>link.dataset.homeSection===group));
+  moreToggle?.classList.toggle('active',active);
+}
+moreToggle?.addEventListener('click',()=>setMoreOpen(moreMenu.hidden));
+document.addEventListener('click',event=>{
+  if(!event.target.closest('#cgmaMoreMenu,#cgmaMoreToggle'))setMoreOpen(false);
+});
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&moreMenu&&!moreMenu.hidden){setMoreOpen(false);moreToggle?.focus();}
+});
 
 function groupForTarget(target){
   if(!target)return null;
@@ -40,7 +71,40 @@ function setCollapsed(){
     link.removeAttribute('aria-current');
   });
   document.body.removeAttribute('data-home-view');
+  setMoreOpen(false);
+  syncMoreActive(null);
 }
+
+// The About sub-tabs use the existing hash/history router, not a second router.
+function syncAboutTab(target){
+  const about=document.getElementById('about');
+  if(!about)return;
+  const tabs=[...about.querySelectorAll('.cgma-about-tabs [role="tab"]')];
+  const panels=[...about.querySelectorAll('[data-about-panel]')];
+  const selected=panels.find(panel=>target&&panel.contains(target))||panels[0];
+  if(!selected)return;
+  panels.forEach(panel=>{panel.hidden=panel!==selected;});
+  tabs.forEach(tab=>{
+    const active=tab.getAttribute('aria-controls')===selected.id;
+    tab.setAttribute('aria-selected',String(active));
+    tab.tabIndex=active?0:-1;
+  });
+}
+
+document.getElementById('about')?.querySelector('.cgma-about-tabs')?.addEventListener('keydown',event=>{
+  const tabs=[...event.currentTarget.querySelectorAll('[role="tab"]')];
+  const index=tabs.indexOf(event.target);
+  if(index<0)return;
+  let next;
+  if(event.key==='ArrowRight')next=(index+1)%tabs.length;
+  else if(event.key==='ArrowLeft')next=(index-1+tabs.length)%tabs.length;
+  else if(event.key==='Home')next=0;
+  else if(event.key==='End')next=tabs.length-1;
+  else return;
+  event.preventDefault();
+  tabs[next].focus();
+  tabs[next].click();
+});
 
 function activateHomeGroup(group,target,{scroll=true,history=true}={}){
   if(!homeGroups[group])return false;
@@ -55,6 +119,8 @@ function activateHomeGroup(group,target,{scroll=true,history=true}={}){
   });
   homeTab?.removeAttribute('aria-current');
   document.body.dataset.homeView=group;
+  syncMoreActive(group);
+  if(group==='about')syncAboutTab(target);
   const destination=target||document.getElementById(homeRoot[group]);
   if(history&&destination){
     const nextHash=`#${destination.id}`;
@@ -75,6 +141,7 @@ function openFromHash({scroll=false}={}){
   return group?activateHomeGroup(group,target,{scroll,history:false}):false;
 }
 
+syncAboutTab(document.getElementById(hashTargetId()));
 setCollapsed();
 openFromHash({scroll:false});
 
@@ -117,8 +184,8 @@ document.addEventListener('click',event=>{
   const group=link.dataset.homeSection||groupForTarget(target);
   if(!group)return;
   event.preventDefault();
-  activateHomeGroup(group,target,{scroll:!link.closest('.cgma-header-tabs'),history:true});
-  if(link.closest('.cgma-header-tabs'))window.scrollTo({top:0,behavior:'instant'});
+  activateHomeGroup(group,target,{scroll:!link.closest('.cgma-header-tabs, .cgma-about-tabs, .cgma-more-menu'),history:true});
+  if(link.closest('.cgma-header-tabs, .cgma-more-menu'))window.scrollTo({top:0,behavior:'instant'});
 });
 
 window.addEventListener('popstate',()=>{

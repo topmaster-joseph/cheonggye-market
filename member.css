@@ -1,2 +1,42 @@
 @import url("member-base.css");
 @import url("responsive.css");
+
+/* 목록에 없는 점포 → 바로 신규 점포 가입신청 (2026-12-08) */
+.new-store-form{margin-top:12px;padding:14px;border:1px solid #d9e4dc;border-radius:14px;background:#f7faf8}
+.new-store-form h3{margin:0 0 8px;font-size:15px}
+
+/* 2026-12-12 회장 요청: 같은 항목의 이름과 입력칸은 한 줄로(이름 왼쪽 · 입력칸 오른쪽) */
+.member-user-page .identity-grid>div,.member-user-page .field-row{display:grid;grid-template-columns:7.2em minmax(0,1fr);align-items:center;column-gap:8px;row-gap:2px;margin:4px 0}
+.member-user-page .identity-grid>div>label,.member-user-page .field-row>label{margin:0;line-height:1.25;word-break:keep-all}
+.member-user-page .identity-grid>div>.microcopy{grid-column:2;margin:0}
+.member-user-page .identity-grid{gap:0 12px}
+.member-user-page .store-list .store[aria-pressed="true"]{outline:2px solid #1f6b47}
+
+/* 2026-12-12 비로그인 상인회 회원가입: 이메일 아이디·비밀번호 + 가입 항목 한 화면 */
+.member-user-page .signup-account{margin:4px 0 10px;padding:10px 12px;border:1px solid #d9e4dc;border-radius:12px;background:#f7faf8}
+.member-user-page .inline-pair{display:flex;gap:6px;min-width:0}
+.member-user-page .inline-pair input{flex:1 1 auto;min-width:0}
+.member-user-page .inline-pair button{flex:0 0 auto;white-space:nowrap;padding:0 12px}
+.member-user-page #suEmailState,.member-user-page #fiResult{margin:2px 0 4px calc(7.2em + 8px);font-size:12px}
+.member-user-page #suEmailState[data-tone="ok"]{color:#1f6b47;font-weight:700}
+.member-user-page #suEmailState[data-tone="warn"]{color:#a33a1f;font-weight:700}
+.member-user-page .signup-links{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:8px 0 0;font-size:12.5px;color:#5b6b61}
+.member-user-page .link-btn{background:none;border:0;padding:2px 0;min-height:0;color:#1f6b47;font:inherit;font-weight:750;text-decoration:underline;cursor:pointer}
+.member-user-page .find-id{margin-top:8px;padding-top:8px;border-top:1px dashed #cfdcd3}
+@media(max-width:420px){.member-user-page #suEmailState,.member-user-page #fiResult{margin-left:0}}
+.member-user-page .inline-pair button{min-height:0;padding:0 9px;font-size:12.5px;border-radius:10px}
+.member-user-page .signup-account .field-row{grid-template-columns:6.4em minmax(0,1fr)}
+.member-user-page .signup-account #suEmailState{margin-left:calc(6.4em + 8px)}
+@media(max-width:420px){.member-user-page .signup-account #suEmailState{margin-left:0}}
+
+/* 2026-12-13 가입 동의 전 정관·회비 확인 */
+.member-user-page .consent-docs{display:grid;gap:6px;margin:10px 0 0}
+.member-user-page .consent-doc{border:1px solid #d9e4dc;border-radius:11px;background:#fafcfa}
+.member-user-page .consent-doc>summary{cursor:pointer;padding:9px 12px;font-size:13px;font-weight:800;color:#1f6b47;list-style-position:inside}
+.member-user-page .consent-doc[open]>summary{border-bottom:1px solid #e3ebe5}
+.member-user-page .consent-doc-body{max-height:320px;overflow:auto;padding:8px 14px;font-size:12.5px;line-height:1.6;color:#2b3a31}
+.member-user-page .consent-doc-body h3{font-size:14px;margin:4px 0 6px}
+.member-user-page .consent-doc-body h4{font-size:13px;margin:10px 0 4px;color:#1f6b47}
+.member-user-page .consent-doc-body p{margin:2px 0}
+.member-user-page .consent-doc-body ul{margin:4px 0;padding-left:18px}
+.member-user-page .consent-doc-link{display:inline-block;margin:2px 14px 10px;font-size:12px;font-weight:750;color:#1f6b47}

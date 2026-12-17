@@ -1,4 +1,5 @@
 import { cgmaAdmin } from '../_shared/cgma-admin.js';
+import {readLinkedSchedules,mergeSchedules} from '../_shared/cgma-linked-schedules.js';
 import {
   SCHEDULE_TABLE,SCHEDULE_LIMITS,ensureScheduleSchema,parseScheduleInput,
   scheduleId,validMonth,monthRange,kstToday,publicEvent,adminEvent
@@ -46,10 +47,11 @@ export async function onRequestGet({request,env}){
     const rows=await db.prepare(`SELECT ${COLUMNS} FROM ${SCHEDULE_TABLE} WHERE ${visibility} AND start_date<=? AND end_date>=? ${ORDER} LIMIT ${SCHEDULE_LIMITS.monthRows}`).bind(last,first).all();
     const upcoming=upcomingLimit?await db.prepare(`SELECT ${COLUMNS} FROM ${SCHEDULE_TABLE} WHERE status='published' AND end_date>=? ${ORDER} LIMIT ${upcomingLimit}`).bind(today).all():{results:[]};
     const single=id?await db.prepare(`SELECT ${COLUMNS} FROM ${SCHEDULE_TABLE} WHERE ${visibility} AND id=?`).bind(id).first():null;
+    const linked=await readLinkedSchedules();
     return reply({
-      month,today,manage,
-      items:(rows.results||[]).map(shape),
-      upcoming:(upcoming.results||[]).map(publicEvent),
+      month,today,manage,linkedPartial:linked.partial,
+      items:mergeSchedules((rows.results||[]).map(shape),linked.items.filter(i=>i.startDate<=last&&i.endDate>=first)),
+      upcoming:mergeSchedules((upcoming.results||[]).map(publicEvent),linked.items.filter(i=>i.endDate>=today)).slice(0,upcomingLimit),
       event:single?shape(single):null
     },200,manage?'no-store':'public, max-age=15, s-maxage=30');
   }catch(error){

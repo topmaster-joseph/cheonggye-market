@@ -5,6 +5,9 @@
 
 /member  /member/index.html  200
 /admin  /admin/index.html  200
+# EKODI 통합 관리자 화면 안에 넣는 상인회 업무 화면(같은 관리자 HTML, inline 전용 경로)
+/operations-admin  /admin/index.html  200
+/operations-admin/*  /admin/index.html  200
 /member-admin  /member-admin/index.html  200
 /payment-success  /payment-success.html  200
 /payment-fail  /payment-fail.html  200

@@ -85,6 +85,30 @@ async function delegatedMotorFestivalResponse(request, env) {
   return new Response('CGMA motor festival unavailable', { status: 502, headers: { 'cache-control': 'no-store' } });
 }
 
+// EKODI 소유 상인회 화면(2026-12-13): 경로 접두사 → EKODI 전용 라우트 표시. 여기서는 그 라우트의 응답만 통과시키고
+// Pages SPA로는 절대 보내지 않는다(데이터·권한은 EKODI가 서버에서 확인).
+//   /cgma/checkin  행사 현장 출석체크(QR) · /cgma/my  상인회 마이페이지(업무 메뉴 탭)
+const EKODI_OWNED_ROUTES = Object.freeze([
+  Object.freeze({ prefix: `${PREFIX}/checkin`, route: 'cgma-checkin', label: 'CGMA check-in' }),
+  Object.freeze({ prefix: `${PREFIX}/my`, route: 'cgma-my', label: 'CGMA My page' }),
+]);
+function ekodiOwnedRoute(pathname) {
+  const path = String(pathname || '');
+  return EKODI_OWNED_ROUTES.find(r => path === r.prefix || path.startsWith(`${r.prefix}/`)) || null;
+}
+function isCheckinPath(pathname) { return ekodiOwnedRoute(pathname)?.route === 'cgma-checkin'; }
+function isMyPagePath(pathname) { return ekodiOwnedRoute(pathname)?.route === 'cgma-my'; }
+
+async function delegatedEkodiOwnedResponse(request, env, owned) {
+  if (!env?.EKODI_SHARED?.fetch) return new Response(`${owned.label} unavailable`, { status: 503, headers: { 'cache-control': 'no-store' } });
+  try {
+    const response = await env.EKODI_SHARED.fetch(request);
+    if (response?.headers?.get('x-ekodi-route') === owned.route) return response;
+  } catch {}
+  return new Response(`${owned.label} unavailable`, { status: 502, headers: { 'cache-control': 'no-store' } });
+}
+async function delegatedCheckinResponse(request, env) { return delegatedEkodiOwnedResponse(request, env, EKODI_OWNED_ROUTES[0]); }
+
 function isBoardPath(pathname) {
   return pathname === `${PREFIX}/board` || pathname.startsWith(`${PREFIX}/board/`);
 }
@@ -154,10 +178,24 @@ async function delegatedBoardResponse(request, env) {
   } });
 }
 
+// 정회원 수입·지출 열람 화면(ekodi.kr/cgma/member/accounting)은 EKODI Shared Site가 제공한다.
+// 로그인한 정회원 토큰으로만 자료를 조회하므로 페이지 자체는 그대로 위임한다.
+const MEMBER_ACCOUNTING_PATH = `${PREFIX}/member/accounting`;
+function isMemberAccountingPath(pathname) {
+  return pathname === MEMBER_ACCOUNTING_PATH || pathname === MEMBER_ACCOUNTING_PATH + '/';
+}
+async function delegatedMemberAccountingResponse(request, env) {
+  if (!['GET','HEAD'].includes(request.method)) return new Response('Method Not Allowed', { status: 405, headers: { allow: 'GET, HEAD' } });
+  if (!env?.EKODI_SHARED?.fetch) return new Response('CGMA member accounting unavailable', { status: 503, headers: { 'cache-control': 'no-store' } });
+  try { return await env.EKODI_SHARED.fetch(request); }
+  catch { return new Response('CGMA member accounting unavailable', { status: 502, headers: { 'cache-control': 'no-store' } }); }
+}
+
+// 2026-12-09 회장 확인: '상인회 관리' → cgma.or.kr/admin 이 옛 콘솔로 열렸음. 관리자 첫 화면도 EKODI 사이트 관리자.
+// 옛 콘솔은 /cgma/operations-admin/ 에서만 연다(EKODI 관리자 안의 임베드·딥링크용).
 function isOwnerAdminPath(pathname) {
   const path = String(pathname || '');
-  if (path === `${PREFIX}/admin` || path === `${PREFIX}/admin/`) return false;
-  return path.startsWith(`${PREFIX}/admin/`);
+  return path === `${PREFIX}/admin` || path.startsWith(`${PREFIX}/admin/`);
 }
 
 async function delegatedLiveResponse(request, env) {
@@ -329,8 +367,14 @@ function rewriteHtml(html, upstreamPath = '/') {
   if (!/data-ekodi-fixed-header=/i.test(next)) {
     next = next.replace(/<header\b([^>]*)>/i, `<header$1 data-ekodi-fixed-header="${TENANT_READABILITY_VERSION}">`);
   }
+  // 에코디 소식지 모듈(EKODI-NEWSLETTER-MODULE-001): 상인회 메뉴에 '소식지'(관리자 화면은 '소식지 관리', 마이페이지는
+  // '내 소식지 설정') 링크를 단다. 링크는 /sosik/cgma 의 상인회 소식지로 이어진다. 절대 주소라 /cgma 경로 재작성의 대상이 아니다.
+  if (/<\/body>/i.test(next) && !/data-ekodi-newsletter-embed=/i.test(next)) {
+    next = next.replace(/<\/body>/i, `<script src="${NEWSLETTER_EMBED_SCRIPT}" defer data-ekodi-newsletter-embed="v1"></script></body>`);
+  }
   return next;
 }
+const NEWSLETTER_EMBED_SCRIPT = 'https://ekodi.kr/sosik/embed.js';
 
 function extendCspDirective(csp, name, origin) {
   const parts = String(csp || '').split(';').map(value => value.trim()).filter(Boolean);
@@ -362,8 +406,10 @@ export default {
     const url = new URL(request.url);
     if (!isCgmaPath(url.pathname)) return new Response('Not Found', { status: 404 });
     if (isAccountingNoticePath(url.pathname)) return delegatedAccountingNoticeResponse(request,env);
+    if (isMemberAccountingPath(url.pathname)) return delegatedMemberAccountingResponse(request, env);
     if (isAiEducationPath(url.pathname)) return delegatedAiEducationResponse(request, env);
     if (isMotorFestivalPath(url.pathname)) return delegatedMotorFestivalResponse(request, env);
+    { const owned = ekodiOwnedRoute(url.pathname); if (owned) return delegatedEkodiOwnedResponse(request, env, owned); }
     if (isBoardPath(url.pathname)) return delegatedBoardResponse(request, env);
     if (isLivePath(url.pathname)) return delegatedLiveResponse(request, env);
     if (isOwnerAdminPath(url.pathname)) return delegatedOwnerAdminResponse(request, env);
@@ -412,4 +458,4 @@ export default {
   },
 };
 
-export { PREFIX, UPSTREAM_ORIGIN, upstreamUrl, canonicalLocation, rewriteHtml, publicCanonical, isAccountingNoticePath, delegatedAccountingNoticeResponse, isAiEducationPath, delegatedAiEducationResponse, isBoardPath, delegatedBoardResponse, isLivePath, delegatedLiveResponse, isMarketingPath, delegatedMarketingResponse, isOwnerAdminPath, delegatedOwnerAdminResponse, isMotorFestivalPath, delegatedMotorFestivalResponse };
+export { PREFIX, UPSTREAM_ORIGIN, upstreamUrl, canonicalLocation, rewriteHtml, publicCanonical, isAccountingNoticePath, delegatedAccountingNoticeResponse, isAiEducationPath, delegatedAiEducationResponse, isBoardPath, delegatedBoardResponse, isLivePath, delegatedLiveResponse, isMarketingPath, delegatedMarketingResponse, isOwnerAdminPath, delegatedOwnerAdminResponse, isCheckinPath, isMyPagePath, ekodiOwnedRoute, delegatedCheckinResponse, isMotorFestivalPath, delegatedMotorFestivalResponse };

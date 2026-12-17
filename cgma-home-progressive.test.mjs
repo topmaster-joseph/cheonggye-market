@@ -17,12 +17,10 @@ test('homepage exposes compact progressive services',()=>{
   assert.ok(index.includes('cgma-home-nav.js?v=20261130-header-v3'));
 });
 
-test('language picker is icon-free and pill-shaped',()=>{
-  const picker=index.match(/<label class="language-picker"[\s\S]*?<\/label>/)?.[0]||'';
-  assert.ok(picker);
-  assert.equal(picker.includes('🌐'),false);
-  assert.ok(css.includes('.header .language-picker'));
-  assert.ok(css.includes('border-radius:999px'));
+test('association site has no language picker (Korean only, 2026-12-02 owner decision)',()=>{
+  assert.equal(index.includes('language-picker'),false);
+  assert.equal(index.includes('id="siteLanguage"'),false);
+  assert.equal(index.includes('cgma-i18n.js'),false);
 });
 
 test('membership apply stays hidden until sign-in',()=>{
@@ -84,7 +82,7 @@ test('official merchants festival hero uses real event footage and source credit
  assert.match(index,/sizes="\(max-width: 900px\) 100vw, 50vw"/);
 });
 
-test('one permanent header tab set, legacy duplicate shortcuts hidden',()=>{const header=index.match(/<header class="header">[\s\S]*?<\/header>/)[0];assert.equal((index.match(/class="cgma-header-tabs"/g)||[]).length,1);assert.match(header,/class="cgma-header-tabs"/);assert.doesNotMatch(index,/<nav class="cgma-section-tabs"/);assert.match(index,/class="cgma-home-quick" hidden data-legacy-hidden/);assert.match(index,/class="cgma-mobile-dock" hidden data-legacy-hidden/);assert.match(homeNav,/events:\['cgmaProgramsStrip'\]/);assert.match(homeNav,/section\.dataset\.expires/);});
+test('one permanent header tab set, legacy duplicate shortcuts hidden',()=>{const header=index.match(/<header class="header[^"]*">[\s\S]*?<\/header>/)[0];assert.equal((index.match(/class="cgma-header-tabs"/g)||[]).length,1);assert.match(header,/class="cgma-header-tabs"/);assert.doesNotMatch(index,/<nav class="cgma-section-tabs"/);assert.match(index,/class="cgma-home-quick" hidden data-legacy-hidden/);assert.match(index,/class="cgma-mobile-dock" hidden data-legacy-hidden/);assert.match(homeNav,/events:\['cgmaProgramsStrip'\]/);assert.match(homeNav,/section\.dataset\.expires/);});
 
 test('media permission only after explicit meeting join; no eager Jitsi iframe',()=>{
  const meeting=readFileSync(new URL('./cgma-meeting-opt-in.js',import.meta.url),'utf8');

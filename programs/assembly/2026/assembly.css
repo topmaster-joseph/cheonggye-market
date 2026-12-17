@@ -76,3 +76,212 @@ section#content{padding:20px 22px;border-radius:12px;min-height:165px}
  #content h2{font-size:18px;margin-bottom:10px}
 }
 @media(max-width:360px){.overview-facts{grid-template-columns:1fr}.overview-policy{grid-column:auto}.fields{grid-template-columns:1fr}.tab-grid button{font-size:12px}}
+/* 예산안 세부 보기(총회 예산 · 결산 · 다음 해 예산) */
+.subtabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.subtabs button{min-height:40px;padding:0 14px;border:1px solid #cfe0d4;border-radius:999px;background:#fff;color:#173e34;font:inherit;font-size:14px;cursor:pointer}.subtabs button[aria-pressed="true"]{background:#174837;border-color:#174837;color:#fff;font-weight:800}
+.subhead{font-size:17px;margin:4px 0 8px}h4{font-size:15px;margin:14px 0 6px}.sum-line{margin:12px 0 4px;padding:10px 12px;border-radius:8px;background:#eff5f0;font-variant-numeric:tabular-nums}
+table.settle{width:100%;border-collapse:collapse;font-size:14px}table.settle th,table.settle td{border-bottom:1px solid #e6ede7;padding:7px 6px;text-align:left;vertical-align:top}table.settle thead th{font-size:12px;color:#526b60;white-space:nowrap;background:#f5f8f5}table.settle td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}table.settle tfoot th,table.settle tfoot td{font-weight:800;border-top:2px solid #173e34}
+@media (max-width:520px){table.settle{font-size:13px}table.settle th,table.settle td{padding:6px 4px}}
+.rsvp label:not(.choice){display:flex;flex-direction:column;gap:4px;font-size:14px;color:#526b60}.rsvp input:not([type=radio]){min-height:44px;padding:0 12px;border:1px solid #cfe0d4;border-radius:8px;font:inherit;font-size:16px}.muted{color:#8a9b93}table.roster td:first-child{width:3.5em}
+
+/* 화면 그대로 수정(임원) */
+.edit-toggle{margin:14px 0 0}.edit-toggle button{min-height:44px;padding:0 16px;border:1px dashed #087252;border-radius:10px;background:#f1f7f3;color:#174837;font:inherit;font-weight:800;cursor:pointer}
+.ce{display:inline-block;min-width:3em;min-height:1.4em;padding:2px 6px;margin:1px 0;border-radius:6px;outline:1px dashed #9cc4ad;background:#fbfdfb;cursor:text}
+.ce:focus{outline:2px solid #087252;background:#fff}.ce:empty::before{content:attr(data-ph);color:#9aa9a2}
+.ce.wide,.ce.title,.ce.detail{display:block}.ce.title{font-weight:800}.ce.detail{color:#3e5a4f;font-size:14px}
+ol.editing li{position:relative}ol.agenda.editing li{padding-right:4px}.agenda-head select{min-height:32px;border:1px solid #cfe0d4;border-radius:6px;font:inherit;font-size:13px}
+.row-tools{display:inline-flex;gap:4px;margin-left:auto}.row-tools button{min-width:36px;min-height:32px;border:1px solid #cfe0d4;border-radius:6px;background:#fff;font:inherit;font-size:13px;cursor:pointer}.row-tools button.danger,.row-tools button[data-armed="true"]{color:#b42318}.row-tools button[data-armed="true"]{background:#fef3f2;font-weight:800}
+ol.progress.editing li{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:start}
+.inline-num{width:5em;min-height:34px;padding:0 6px;border:1px solid #cfe0d4;border-radius:6px;font:inherit;text-align:right}.inline-num.wide{width:7em}.inline-check{font-size:14px;margin-left:6px;white-space:nowrap}
+table.budget.editing td,table.budget.editing th{vertical-align:middle}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.savebar{position:sticky;bottom:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:16px -4px 0;padding:10px 12px;border:1px solid #b9d9c8;border-radius:12px;background:#fff;box-shadow:0 -4px 16px rgba(23,62,52,.12)}.savebar span{flex:1 1 200px;font-size:13px;color:#526b60}.savebar button{min-height:44px;padding:0 16px;border:1px solid #cfe0d4;border-radius:10px;background:#fff;font:inherit;font-weight:700;cursor:pointer}.savebar button.primary{background:#174837;border-color:#174837;color:#fff}
+button[data-armed="true"]{background:#fef3f2;color:#b42318;border-color:#f3b8b1}
+@media (max-width:520px){ol.progress.editing li{grid-template-columns:1fr}.row-tools{margin-left:0}}
+/* 편집 중인 예산표: 휴대폰에서도 수량·단가 칸을 그 자리에서 보이게 */
+table.budget.editing tbody td:nth-of-type(2),table.budget.editing tbody td:nth-of-type(3){display:revert}
+@media (max-width:760px){
+ table.budget.editing tbody tr{grid-template-columns:auto auto minmax(0,1fr);grid-template-areas:"item item item" "basis basis basis" "qty unit amount" "tools tools tools"}
+ table.budget.editing tbody td:nth-of-type(2){display:block;grid-area:qty}table.budget.editing tbody td:nth-of-type(3){display:block;grid-area:unit}
+ table.budget.editing tbody td:nth-of-type(4){align-self:center}table.budget.editing tbody td:nth-of-type(5){grid-area:tools}
+ table.budget.editing tbody td:nth-of-type(2)::before{content:"수량 ";font-size:12px;color:#526b60}table.budget.editing tbody td:nth-of-type(3)::before{content:"단가 ";font-size:12px;color:#526b60}
+}
+
+/* 준비점검(임원) */
+.prep-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;margin:10px 0}
+.prep-card{border:1px solid #dfe6e2;border-radius:12px;padding:12px 14px;background:#fff}
+.prep-card h3{margin:0 0 8px;font-size:1rem}
+.prep-spec{margin:0 0 8px;display:grid;gap:4px}
+.prep-spec div{display:grid;grid-template-columns:76px 1fr;gap:6px;font-size:.86rem;line-height:1.45}
+.prep-spec dt{color:#5b6b66;font-weight:700}
+.prep-spec dd{margin:0}
+.prep-check{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.prep-check label{display:flex;gap:6px;align-items:center;font-size:.9rem;cursor:pointer}
+.prep-check input:checked+span{color:#5b6b66;text-decoration:line-through}
+.prep-check small{display:block;margin-left:22px;color:#5b6b66}
+.prep-links ul{margin:0;padding-left:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:4px 16px}
+@media print{.prep-card{break-inside:avoid}}
+
+/* 참석관리: 줄마다 상태 바로 변경, 체크칸은 오른쪽 */
+.bulk{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #dbe5dc}.bulk select{display:inline-block;width:auto;max-width:100%;min-height:40px}.bulk button{min-height:40px}.bulk .bulk-all{display:inline-flex;align-items:center;gap:6px;margin:0 0 0 auto;font-weight:700}
+.att-row{display:flex;align-items:center;gap:8px;min-height:48px;border-top:1px solid #dbe5dc;padding:4px 0}.att-row .who{flex:1 1 auto;min-width:0}
+.att-row select.att-set{display:inline-block;width:auto;min-width:118px;min-height:38px;padding:5px 8px;font-size:14px;font-weight:700}
+.att-row select.st-pending{background:#fff8e6;border-color:#e0b85a;color:#744c0d}.att-row select.st-confirmed{background:#eef7f2}.att-row select.st-present,.att-row select.st-gift{background:#174e3b;color:#fff}
+input.pick,#pickAll{width:22px;height:22px;flex:0 0 auto;margin:0;accent-color:#174e3b}
+/* 2026-12-09 회장 요청: 참석자 한 줄에 이름·상태·체크, 여백·줄간격 최소 */
+.att-row{flex-wrap:nowrap!important;gap:6px;min-height:0;padding:3px 0}
+.att-row .who{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px;line-height:1.3}
+.att-row .who small{font-size:12px}
+.att-row select.att-set{flex:0 0 auto;width:auto;min-width:0;min-height:32px;height:32px;padding:2px 22px 2px 8px;font-size:13px;line-height:1.2;margin:0}
+.att-row input.pick{width:20px;height:20px}
+.bulk{gap:6px;padding:4px 0}.bulk select{min-height:34px;height:34px;padding:2px 22px 2px 8px;font-size:14px;margin:0}.bulk button{min-height:34px;padding:4px 10px;font-size:14px}.bulk span,.bulk small{font-size:13px}
+.bulk .bulk-all{font-size:14px}
+/* 결산 통장현황·통장사본 */
+.bank-proofs{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin:8px 0}.bank-proofs figure{margin:0;border:1px solid #dbe5dc;border-radius:10px;overflow:hidden;background:#fff}.bank-proofs img{display:block;width:100%;max-height:360px;object-fit:contain;background:#f4f7f5}.bank-proofs figcaption{padding:6px 8px;font-size:13px;color:#526b60}
+
+/* 로그인 상태·참석자 명단 수정 */
+.account-state{display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:14px}.account-state b{font-weight:800}.account-state .on{color:#174e3b;font-weight:800}.account-state .off{color:#8a5a00;font-weight:700}
+table.roster tr.roster-edit input{width:100%;min-height:34px;padding:4px 6px;font:inherit;border:1px solid #9bb8a8;border-radius:6px;box-sizing:border-box}table.roster .roster-edit-btn{min-height:28px;padding:2px 8px;font-size:13px;margin-left:4px}
+
+/* 참석관리 = 정회원 명단 + 참석 신청 */
+.att-row .no{flex:0 0 auto;min-width:26px;font-size:12px;color:#6b7a72;text-align:right}
+.att-row.is-none .who{color:#6b7a72}
+.att-row .att-none{flex:0 0 auto;font-size:12px;color:#8a5a00;background:#fff8e6;border:1px solid #f0d49a;border-radius:999px;padding:1px 8px}
+.att-row .att-edit{flex:0 0 auto;min-height:28px;height:28px;width:28px;padding:0;border:1px solid #c9d6cd;border-radius:6px;background:#fff;font-size:13px;line-height:1}
+.att-row.roster-edit input{flex:1 1 0;min-width:0;min-height:32px;padding:3px 6px;font-size:14px;border:1px solid #9bb8a8;border-radius:6px}
+.att-row.roster-edit button{flex:0 0 auto;min-height:32px;padding:2px 8px;font-size:13px}
+.att-chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.att-chip{min-height:32px;padding:3px 12px;border-radius:999px;border:1px solid #c9d6cd;background:#fff;font-size:14px}.att-chip.active{background:#174e3b;color:#fff;border-color:#174e3b}
+.att-extra{font-size:14px;margin:10px 0 2px;color:#174e3b}
+
+.att-row .att-check{flex:0 0 auto;min-height:32px;height:32px;padding:0 10px;border:1px solid #174e3b;border-radius:8px;background:#fff;color:#174e3b;font-weight:800;font-size:13px}
+.att-row .att-check.on{background:#174e3b;color:#fff}
+.att-print{margin-left:auto;min-height:32px;padding:3px 12px;border-radius:8px;border:1px solid #174e3b;background:#fff;color:#174e3b;font-weight:800;font-size:14px}
+.att-sheet .po,.att-sheet .sign{display:none}
+/* 2026-12-09 회의안건/순서: 한 안건 = 표 한 줄(시간·제목·구분·세부내용·담당) */
+.agenda-host{margin:2px 0 6px;font-size:15px}.agenda-host b{color:#174e3b}
+.agenda-table{width:100%;border-collapse:collapse;font-size:14px}
+.agenda-table th,.agenda-table td{border-top:1px solid #e1e9e3;padding:6px 6px;text-align:left;vertical-align:middle}
+.agenda-table thead th{background:#eff5f0;font-size:12px;color:#405a4e;white-space:nowrap}
+.agenda-table .c-no{width:26px;text-align:center;color:#6b7a72;font-size:12px}
+.agenda-table.editing tbody{counter-reset:agr}.agenda-table.editing tbody tr{counter-increment:agr}.agenda-table.editing tbody .c-no::before{content:counter(agr)}
+.agenda-table .c-time,.agenda-table .c-kind,.agenda-table .c-owner{white-space:nowrap}
+.agenda-table .c-time{font-variant-numeric:tabular-nums;color:#526b60;font-size:13px}
+.agenda-table .c-detail{color:#4a5d54;font-size:13px}
+.agenda-table .c-kind select{min-height:30px;font-size:13px;border:1px solid #cfe0d4;border-radius:6px}
+.agenda-table .ce{display:inline-block;min-width:3em}
+/* 참석 명부: 화면도 인쇄 양식과 같은 표 */
+.att-wrap{overflow-x:auto}
+.att-table{width:100%;border-collapse:collapse;font-size:14px}
+.att-table th,.att-table td{border:1px solid #d5e1d8;padding:3px 5px;vertical-align:middle;white-space:nowrap}
+.att-table thead th{background:#eff5f0;font-size:12px;color:#405a4e;text-align:center}
+.att-table td.no{text-align:right;font-size:12px;color:#6b7a72;width:30px}
+.att-table .c-name b{font-weight:700}.att-table .c-name small{font-size:11px;color:#6b7a72}
+.att-table .tel{font-size:12px;color:#2f5d8a;text-decoration:none;margin-left:4px;font-variant-numeric:tabular-nums}
+.att-table .c-box{text-align:center;width:40px}.att-table .c-box input{width:20px;height:20px;margin:0;vertical-align:middle}
+.att-table select.att-set{min-height:30px;height:30px;padding:1px 20px 1px 6px;font-size:13px;width:auto;margin:0}
+.att-table .c-tools{white-space:nowrap;text-align:right;width:1%}.att-table .c-tools .att-edit{width:28px;height:28px;min-height:28px;padding:0;margin-right:4px}.att-table .c-tools .pick{width:20px;height:20px;vertical-align:middle}
+.att-table tr.is-none td{color:#6b7a72}.att-table tr.is-none .c-name b{font-weight:500}
+.att-table .att-none{font-size:11px;color:#8a5a00;background:#fff8e6;border:1px solid #f0d49a;border-radius:999px;padding:0 6px;margin-right:4px}
+.att-table .att-add{min-height:26px;height:26px;padding:0 8px;font-size:12px;border:1px solid #174e3b;border-radius:6px;background:#fff;color:#174e3b;font-weight:800}
+.att-table tr.att-extra th{background:#f6f9f6;text-align:left;font-size:13px;color:#174e3b}
+.att-table tr.roster-edit input{min-height:30px;padding:2px 6px;font-size:14px;width:100%;min-width:80px}
+@media print{
+ body *{visibility:hidden!important}
+ #attSheet,#attSheet *{visibility:visible!important}
+ #attSheet{position:absolute;left:0;top:0;width:100%;font-size:10.5pt;color:#000}
+ #attSheet .np{display:none!important}
+ #attSheet .po{display:block!important}#attSheet tr.po{display:table-row!important}#attSheet span.po{display:inline!important}
+ #attSheet .sign{display:table-cell!important;width:20%}
+ #attSheet h1{font-size:15pt;margin:0 0 4px}#attSheet .sheet-title p,#attSheet .foot{margin:0 0 6px;font-size:9.5pt}
+ #attSheet .att-wrap{overflow:visible}
+ #attSheet table{width:100%;border-collapse:collapse}#attSheet th,#attSheet td{border:1px solid #000!important;padding:2px 4px;height:22px;background:#fff!important;color:#000!important}
+ #attSheet .tel{color:#000;font-size:9pt}
+ #attSheet tr{page-break-inside:avoid}#attSheet thead{display:table-header-group}
+ @page{size:A4;margin:12mm}
+}
+}
+
+.att-row .att-add{flex:0 0 auto;min-height:30px;height:30px;padding:0 10px;border:1px solid #174e3b;border-radius:8px;background:#fff;color:#174e3b;font-weight:800;font-size:13px}
+.att-proxy{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0;padding:8px;border:1px dashed #9bb8a8;border-radius:10px}.att-proxy b{font-size:14px}.att-proxy input{flex:1 1 120px;min-width:0;min-height:34px;padding:3px 8px;font-size:14px}.att-proxy button{min-height:34px;padding:3px 12px}
+@media print{.att-proxy{display:none!important}}
+/* 좁은 화면: 안건은 한 행을 유지하고 표 안에서 옆으로 밀어 보기, 명부는 성명 칸을 고정해 옆으로 밀어도 누구인지 보이게 */
+.agenda-table{min-width:660px}.agenda-table .c-title{white-space:nowrap}.agenda-table .c-detail{min-width:200px}
+.agenda-table.editing{min-width:760px}
+@media (max-width:600px){.att-table{font-size:13px}.att-table .tel{font-size:11px}.att-table select.att-set{font-size:12px;padding-right:16px}}
+.att-table .dup{font-size:11px;font-weight:800;color:#a4282a;background:#fdecec;border:1px solid #f1b8b8;border-radius:999px;padding:0 6px;margin-right:2px}
+.att-table .c-tools small{font-size:11px;color:#6b7a72;margin-right:4px}
+.att-table .att-merge{min-height:24px;height:24px;padding:0 8px;font-size:12px;border:1px solid #a4282a;border-radius:6px;background:#fff;color:#a4282a;font-weight:800;margin-right:6px}
+.counts .dup-note{display:block;font-size:11px;color:#a4282a;font-weight:800}
+/* 2026-12-10 명부 촘촘하게: 안쪽 여백·줄간격 최소화(큰 글씨 설정 폰에서도 한 줄 30px 안팎) */
+.att-table{font-size:13px;line-height:1.2}
+.att-table th,.att-table td{padding:1px 4px}
+.att-table thead th{font-size:11px;padding:3px 4px}
+.att-table td.no{width:22px;font-size:11px}
+.att-table .tel{font-size:11px;margin-left:3px}
+.att-table .c-box{width:30px}.att-table .c-box input{width:17px;height:17px}
+.att-table select.att-set{min-height:24px;height:24px;font-size:12px;padding:0 16px 0 4px;border-radius:5px}
+.att-table .c-tools .att-edit{width:24px;height:24px;min-height:24px;font-size:12px}.att-table .c-tools .pick{width:17px;height:17px}
+.att-table .att-add,.att-table .att-merge{min-height:22px;height:22px;padding:0 6px;font-size:11px}
+.att-table .att-none,.att-table .dup{font-size:10px;padding:0 5px}
+.att-table .c-tools small{font-size:10px}
+.att-table tr.att-extra th{padding:2px 4px;font-size:12px}
+@media (max-width:600px){.att-table{font-size:12px}.att-table .tel{font-size:10.5px}.att-table td.c-store{max-width:6.5em;overflow:hidden;text-overflow:ellipsis}}
+/* 같은 사람 후보(확인 후 합치기) */
+.att-suggest{margin:6px 0;padding:6px 8px;border:1px solid #f1d39a;background:#fffaf0;border-radius:8px;font-size:13px}
+.att-suggest>b{color:#8a5a00}.att-suggest>small{color:#6b7a72;font-size:11px}
+.att-suggest ul{margin:4px 0 0;padding:0;list-style:none}
+.att-suggest li{padding:3px 0;border-top:1px dashed #f1d39a;line-height:1.5}
+.att-suggest .why{font-size:11px;font-weight:800;color:#8a5a00;background:#fff1d6;border-radius:999px;padding:0 6px}
+.att-suggest small{font-size:11px;color:#6b7a72}
+.att-suggest .att-merge,.att-suggest .att-notsame{min-height:24px;height:24px;padding:0 8px;font-size:12px;border-radius:6px;margin-left:4px;font-weight:800}
+.att-suggest .att-merge{border:1px solid #a4282a;background:#fff;color:#a4282a}
+.att-suggest .att-notsame{border:1px solid #c9d6cd;background:#fff;color:#526b60}
+@media print{.att-suggest{display:none!important}}
+/* 명부 줄 누르면 정회원 정보 수정 */
+.att-table tr[data-member-row] td.c-store,.att-table tr[data-member-row] td.c-name{cursor:pointer}
+.att-table tr.member-edit td{background:#fffaf0}
+.att-table tr.member-edit input{min-height:28px;height:28px;padding:1px 6px;font-size:13px;width:100%;min-width:80px;margin:1px 0;border:1px solid #c9d6cd;border-radius:5px}
+.att-table tr.member-edit td:nth-child(3) input{width:48%;min-width:70px;display:inline-block}
+.att-table tr.member-edit td:nth-child(3) input+input{margin-left:2%}
+.att-table tr.member-edit button{min-height:26px;height:26px;padding:0 10px;font-size:12px;border-radius:6px}
+@media print{.att-table tr.member-edit{display:none}}
+.att-table .nophone{font-size:10.5px;color:#a4282a;margin-left:3px}
+.att-table .att-sync{min-height:22px;height:22px;padding:0 6px;font-size:11px;border:1px solid #2f5d8a;border-radius:6px;background:#fff;color:#2f5d8a;font-weight:800;margin-right:4px}
+.att-source{margin:0 0 4px;font-size:12px;color:#526b60}.att-source a{color:#174e3b;font-weight:700}
+@media print{.att-table .nophone{color:#000}}
+
+/* 2026-12-14 총회 출석 QR 체크 */
+.checkin-card{border:2px solid #1f6b47;border-radius:14px;background:#f3faf5;padding:14px 16px;margin:0 0 16px}
+.checkin-card h2{margin:0 0 6px;font-size:1.2rem}
+.checkin-card.done{background:#eaf7ee}
+.checkin-who{font-size:1.05rem;margin:4px 0}
+.checkin-form{display:grid;gap:8px;margin-top:8px}
+.checkin-form>label{display:grid;grid-template-columns:4.5em minmax(0,1fr);align-items:center;gap:8px;font-weight:700}
+.checkin-form input[type=text],.checkin-form input:not([type]){min-height:44px;font-size:16px;padding:6px 10px;border:1px solid #b9c9be;border-radius:10px}
+.checkin-mode{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center}
+.checkin-mode legend{font-weight:700;float:left;width:4.5em;margin-right:8px}
+.checkin-mode label{display:inline-flex!important;align-items:center;gap:6px;font-weight:600;white-space:nowrap;margin:0}.checkin-mode input{width:auto;min-height:0;margin:0}
+.checkin-submit{min-height:48px;font-size:1.05rem}
+.qr-panel{border:1px solid #cfdcd3;border-radius:12px;padding:10px 12px;margin:10px 0;background:#fbfdfb}
+.qr-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.qr-head small{color:#5b6b61}
+.qr-head button{margin-left:auto}
+.qr-box{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;margin-top:10px}
+.qr-box canvas{display:block;width:240px;height:240px;border:1px solid #dfe8e2;border-radius:8px;background:#fff}
+.qr-info p{margin:4px 0}.qr-title{font-size:1.15rem;font-weight:800}
+.qr-url{font-size:12px;color:#5b6b61;word-break:break-all}
+.qr-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+@media print{
+ body.qr-printing header,body.qr-printing main>*:not(#content),body.qr-printing #content>*:not(.qr-panel),body.qr-printing .qr-panel>*:not(.qr-box),body.qr-printing .qr-actions,body.qr-printing .ekodi-common-footer{display:none!important}
+ body.qr-printing .qr-panel{display:block!important;border:0;background:#fff}
+ body.qr-printing #qrPanel,body.qr-printing #qrPanel *{visibility:visible!important}
+ body.qr-printing .qr-box{flex-direction:column;justify-content:center;text-align:center;margin-top:20mm}
+ body.qr-printing .qr-box canvas{width:120mm;height:120mm;border:0}
+ body.qr-printing .qr-title{font-size:28pt}body.qr-printing .qr-info p{font-size:16pt}body.qr-printing .qr-url{font-size:10pt}
+}
+/* 2026-12-15 휴대폰에서 회의안건 표의 구분 칸이 잘리지 않게: 시간은 ~ 뒤에서 줄바꿈 */
+@media(max-width:600px){.agenda-table .c-time{white-space:normal;font-size:12px;min-width:3.4em}.agenda-table th,.agenda-table td{padding:5px 4px}.agenda-table .c-kind .kind{font-size:12px;padding:1px 4px}}
+.agenda-table .m-sub{display:none}
+@media(max-width:600px){.agenda-table:not(.editing) tr>:nth-child(5),.agenda-table:not(.editing) tr>:nth-child(6){display:none}.agenda-table:not(.editing){min-width:0!important;width:100%}.agenda-table .m-sub{display:block;font-size:11.5px;color:#5b6b61;font-weight:500;margin-top:1px}}
+
+/* 2026-12-15 출석체크 탭 추가: 누구나 보는 4개 탭은 모바일에서도 한 줄 */
+nav[data-count="4"]{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:480px){nav[data-count="4"]{grid-template-columns:repeat(4,minmax(0,1fr))}nav[data-count="4"] button{font-size:13px;padding:6px 2px;min-width:0}}

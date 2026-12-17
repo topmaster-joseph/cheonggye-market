@@ -66,12 +66,24 @@ function applyServerSchedule(data){
 if(S)renderSessionChoices();
 $('all-sessions').addEventListener('click',()=>{const bs=box.querySelectorAll('input');const all=[...bs].every(b=>b.checked);bs.forEach(b=>{b.checked=!all});$('all-sessions').textContent=all?'전체 선택':'전체 해제'});
 
+async function educationStarted(){
+  try{
+    const rows=await rpc('cgma_programs_public',{});
+    const p=(Array.isArray(rows)?rows:[]).find(r=>r.slug==='ai-marketing-2026'||/programs\/ai-marketing-2026/.test(String(r.apply_url||'')));
+    if(!p||!p.starts_on)return false;
+    const today=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
+    if(p.apply_until&&String(p.apply_until)>=today)return false;
+    return String(p.starts_on)<=today;
+  }catch{return false}
+}
 async function loadSeats(){
   const el=$('seats');
   try{
     const s=await rpc('cgma_ai_edu_2026_public_stats',{});
     applyServerSchedule(s);
-    if(!s.is_open){el.textContent='신청이 마감되었습니다.';el.className='seats closed';$('submit').disabled=true;return}
+    // 2026-12-16: 교육이 시작되면 모집 자동 종료(행사 목록의 '모집 연장 마감일'이 오늘 이후면 계속 받음)
+    const started=await educationStarted();
+    if(!s.is_open||started){el.textContent=started&&s.is_open?'교육이 시작되어 모집이 종료되었습니다.':'신청이 마감되었습니다.';el.className='seats closed';$('submit').disabled=true;return}
     const left=Math.max(0,s.capacity-s.active);
     el.innerHTML=left>0?`선착순 <b>${s.capacity}명</b> · 남은 자리 <b>${left}석</b>`:`정원 ${s.capacity}명이 찼습니다 · 지금 신청하면 <b>대기 ${s.waiting+1}번</b>으로 접수됩니다`;
   }catch{el.textContent='선착순 15명 모집'}

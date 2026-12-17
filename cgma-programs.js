@@ -80,7 +80,8 @@ async function rpc(fn,body,{auth=false,timeout=12000}={}){
       body:JSON.stringify(body||{})
     });
     const data=await res.json().catch(()=>null);
-    if(!res.ok)throw Object.assign(new Error('http_'+res.status),{code:res.status===401?'login_required':'unavailable'});
+    // Keep the server's short reason (e.g. already_registered) so pages can show a precise message.
+    if(!res.ok)throw Object.assign(new Error('http_'+res.status+(data&&typeof data.message==='string'?':'+data.message.slice(0,80):'')),{code:res.status===401?'login_required':'unavailable',reason:data&&typeof data.message==='string'?data.message.slice(0,80):''});
     return data;
   }finally{clearTimeout(timer)}
 }
@@ -218,6 +219,9 @@ function presentation(p,today){
   const mnu=/(?:^|\/)programs\/mnu-accelerator-2026(?:\/|$|[?#])/.test(href);
   const start=iso(p.starts_on),end=iso(p.ends_on)||(festival?"2026-10-28":"");
   let status=p.status;
+  // 2026-12-16: 교육은 시작일이 지나면 모집 자동 종료. 모집 연장 마감일(apply_until)이 오늘 이후면 계속 모집.
+  const extended=iso(p.apply_until)&&iso(p.apply_until)>=today;
+  if(p.category==="교육"&&status==="모집중"&&start&&start<=today&&!extended)status="마감";
   if(status==="종료"||(end&&end<today))return {...p,displayStatus:"종료",phase:"past"};
   if(mnu&&today>"2026-11-10"&&status==="모집중")status="마감";
   if(start&&start>today)return {...p,displayStatus:status==="모집중"?"모집 중":status==="마감"?"접수 마감":"예정",phase:"soon"};
@@ -264,18 +268,22 @@ async function homeStrip(el){
   let list=[],phase='now';
   const inEvents=()=>document.body.dataset.homeView==='events';
   const pick=key=>list.filter(p=>p.phase===key);
+  const assemblyEntry=()=>el.querySelector('[data-assembly-entry][data-public-phase]');
   function render(){
     if(tabs)tabs.hidden=!inEvents();
-    buttons.forEach(b=>{const chosen=b.dataset.homeEventPhase===phase;b.setAttribute('aria-selected',String(chosen));b.tabIndex=chosen?0:-1;b.querySelector('span').textContent=String(pick(b.dataset.homeEventPhase).length);});
+    buttons.forEach(b=>{const chosen=b.dataset.homeEventPhase===phase;b.setAttribute('aria-selected',String(chosen));b.tabIndex=chosen?0:-1;b.querySelector('span').textContent=String(pick(b.dataset.homeEventPhase).length+(assemblyEntry()?.dataset.publicPhase===b.dataset.homeEventPhase?1:0));});
     if(inEvents()){grid.setAttribute('role','tabpanel');grid.setAttribute('aria-labelledby','home-event-'+phase);}
     else{grid.removeAttribute('role');grid.removeAttribute('aria-labelledby');}
     if(el.dataset.state==='error'){grid.innerHTML='<p class="cgp-empty">행사 목록을 불러오지 못했습니다. 전체 행사 보기에서 다시 확인해 주세요.</p>';return;}
     if(el.dataset.state!=='live')return;
     const items=inEvents()?pick(phase):list.filter(p=>p.phase!=='past').slice(0,5);
-    grid.innerHTML=items.length?items.map(p=>compactRow(p)).join(''):'<p class="cgp-empty">'+(inEvents()?'해당 상태의 행사가 없습니다.':'현재 진행·예정된 활동이 없습니다.')+'</p>';
+    const assembly=assemblyEntry();
+    if(assembly)assembly.hidden=inEvents()?assembly.dataset.publicPhase!==phase:assembly.dataset.publicPhase==='past';
+    grid.innerHTML=items.length?items.map(p=>compactRow(p)).join(''):assembly&&!assembly.hidden?'':'<p class="cgp-empty">'+(inEvents()?'해당 상태의 행사가 없습니다.':'현재 진행·예정된 활동이 없습니다.')+'</p>';
   }
   buttons.forEach((b,i)=>{const choose=next=>{phase=next.dataset.homeEventPhase;render();next.focus();};b.addEventListener('click',()=>choose(b));b.addEventListener('keydown',e=>{let n;if(e.key==='ArrowRight')n=(i+1)%buttons.length;else if(e.key==='ArrowLeft')n=(i+buttons.length-1)%buttons.length;else if(e.key==='Home')n=0;else if(e.key==='End')n=buttons.length-1;else return;e.preventDefault();choose(buttons[n]);});});
   new MutationObserver(render).observe(document.body,{attributes:true,attributeFilter:['data-home-view']});
+  el.addEventListener('cgma-assembly-ready',render);
   try{const rows=await rpc('cgma_programs_public');if(!Array.isArray(rows))throw Error('invalid_programs');list=rows.filter(p=>p.is_public!==false).map(p=>presentation(p,todayKst())).sort((a,b)=>(a.phase==='soon')-(b.phase==='soon')||(Number(a.sort_order||0)-Number(b.sort_order||0)));el.dataset.state='live';}
   catch(e){console.warn('[cgma-programs] public list unavailable',e?.code||e);el.dataset.state='error';}
   render();
@@ -296,6 +304,7 @@ const FIELDS=[
   ['period_label','기간 표시','text',{maxlength:60,placeholder:'예: 11.13(금) – 1.1(금) · 매주 금 2시간'}],
   ['starts_on','시작일','date',{}],
   ['ends_on','종료일','date',{}],
+  ['apply_until','모집 연장 마감일 (교육 시작 후에도 받을 때만)','date',{}],
   ['summary','소개 (300자 이내)','textarea',{maxlength:300}],
   ['apply_url','신청·안내 주소','text',{placeholder:'/programs/... 또는 https://...'}],
   ['apply_label','버튼 문구','text',{maxlength:30,placeholder:'예: 참가 신청'}],
@@ -394,7 +403,7 @@ async function hub(el){
   if(location.hash==='#manage')bar.scrollIntoView({block:'start'});
 }
 
-window.CGMA_PROGRAMS=Object.freeze({rpc,token,isAdmin,loginUrl,rosterSelf,rosterReviewAuthority,rosterReview,assemblyMaterials,verifiedRsvp,currentUser,signOut,whenAuthReady:()=>authReady,authError:()=>authReturnError,route,esc});
+window.CGMA_PROGRAMS=Object.freeze({rpc,token,sessionToken,isAdmin,loginUrl,rosterSelf,rosterReviewAuthority,rosterReview,assemblyMaterials,verifiedRsvp,currentUser,signOut,whenAuthReady:()=>authReady,authError:()=>authReturnError,route,esc});
 function boot(){
   expireStatic();
   const strip=document.getElementById('cgmaProgramsStrip');if(strip)homeStrip(strip);
