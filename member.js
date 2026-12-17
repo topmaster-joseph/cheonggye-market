@@ -113,6 +113,12 @@ function buildApplicationNote(d){
     '개인정보·정관·회비 안내 확인: 동의'
   ].join('\n');
 }
+let sharedJoin=null;
+async function sharedJoinCall(action,p={}){
+ const {data,error}=await sb.rpc('cgma_new_member_application',{p_action:action,p});
+ if(error||!data||typeof data.enabled!=='boolean')throw Error('membership_intake_unavailable');
+ return data;
+}
 async function requestSiteAccess(){
   const button=$('requestAccess');
   const d=applicationData();
@@ -120,13 +126,17 @@ async function requestSiteAccess(){
   if(errorMessage)return status('accessRequestStatus',errorMessage,'warn');
   button.disabled=true;
   try{
+    const {data:verified,error:identityError}=await sb.rpc('cgma_member_join_identity');
+    if(identityError||verified!==true){status('accessRequestStatus','먼저 에코디 로그인 계정의 본인 이메일 인증을 완료해 주세요.','warn');return;}
+    const intake=await sharedJoinCall('submit',{name:d.applicantName,phone:d.applicantPhone.replace(/[^0-9]/g,''),storeName:d.storeName,consent:true});
+    if(intake.enabled&&!['pending','completed'].includes(intake.status))throw Error('membership_intake_unavailable');
     const note=buildApplicationNote(d);
     const result=await api(ACCESS,'/request',{method:'POST',body:JSON.stringify({site:SITE,tenant:TENANT,role:'member',note,business_name:d.storeName,contact_phone:d.applicantPhone,business_number:d.businessNumber})});
-    if(result.already_authorized){status('accessRequestStatus','이미 정회원 권한이 확인되었습니다. 화면을 다시 불러옵니다.');setTimeout(()=>location.reload(),500);return;}
+    if(result.already_authorized){status('accessRequestStatus','정회원 계정 연결이 완료되어 있습니다. 별도 연결 신청은 필요하지 않습니다.');return;}
     const submittedNewStore=d.storeRegistryState==='new';
-    status('accessRequestStatus',result.already_pending?'이미 정회원 신청이 접수되어 검수 중입니다.':submittedNewStore?'정회원 신청과 신규 점포 정보가 함께 접수되었습니다. 임원 검수 후 점포 등록과 정회원 권한 연결을 진행합니다.':'정회원 신청이 접수되었습니다. 임원 검수 후 이 계정에 정회원 권한이 자동 연결됩니다.');
+    status('accessRequestStatus',intake.enabled?'본인 인증 계정으로 가입 신청을 접수했습니다. 실제 회비 납부 및 가입 승인 후 이 계정에 정회원 권한이 연결됩니다.':result.already_pending?'이미 정회원 신청이 접수되어 검수 중입니다.':submittedNewStore?'정회원 신청과 신규 점포 정보가 함께 접수되었습니다. 임원 검수 후 점포 등록과 정회원 권한 연결을 진행합니다.':'본인 인증 계정으로 정회원 신청이 접수되었습니다. 관리자 승인과 동시에 계정 연결이 완료됩니다.');
     setStage(3);
-  }catch(e){status('accessRequestStatus',e.message==='unauthorized'?'Google 로그인을 다시 확인해 주세요.':'정회원 신청을 처리하지 못했습니다.','error')}
+  }catch(e){status('accessRequestStatus',e.message==='unauthorized'?'Google 로그인을 다시 확인해 주세요.':'가입 접수 또는 계정 심사 요청을 확인하지 못했습니다. 다시 제출해도 동일 접수는 중복 생성되지 않습니다. 입력 내용이 다른 경우 담당 관리자에게 확인해 주세요.','error')}
   finally{button.disabled=false}
 }
 
@@ -209,11 +219,44 @@ async function signedInUI(s){
   if(!$('applicantPhone').value&&s.user.phone)$('applicantPhone').value=s.user.phone;
   try{
     const access=await loadSiteAccess();
-    if(access.status==='active'||access.status==='pre_registered')await authorizedUI();
-    else{unregisteredUI(s,access);if(autoRequestAfterSignup&&access.status!=='pending'){autoRequestAfterSignup=false;await requestSiteAccess();}}
+    sharedJoin=await sharedJoinCall('read');
+    const newApplicant=sharedJoin.enabled&&sharedJoin.kind==='same_day_member';
+    const accountAllowed=access.status==='active'||access.status==='pre_registered';
+    if(accountAllowed&&newApplicant){
+      // An account's access registry is not by itself proof of paid CGMA membership.
+      // Keep new applicants pending until both receipts, active account and fresh
+      // verified roster link refer to the same store. Existing members without a
+      // new application keep their prior account workflow.
+      let confirmed=false;
+      if(access.status==='active'&&['pending','completed'].includes(sharedJoin.status)&&sharedJoin.joiningFeeConfirmed===true&&sharedJoin.annualFeeConfirmed===true&&sharedJoin.accountApproved===true&&sharedJoin.storeId&&location.origin==='https://ekodi.kr'){
+        try{
+          const response=await fetch('/api/control/storage/google/cheonggye-members/self',{headers:{authorization:'Bearer '+s.access_token},credentials:'same-origin',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(12000)});
+          const proof=await response.json();
+          confirmed=response.ok&&proof?.status==='confirmed'&&proof.membership==='regular'&&proof.profile?.storeId===sharedJoin.storeId;
+        }catch{}
+      }
+      if(confirmed){await authorizedUI();return;}
+      unregisteredUI(s,{status:'pending'});
+      status('accessRequestStatus','가입 접수 기록 있음 · 가입비 '+(sharedJoin.joiningFeeConfirmed?'확인':'미확인')+' · 2027년도 연회비 '+(sharedJoin.annualFeeConfirmed?'확인':'미확인')+' · 정회원 명부 및 관리자 승인 확인 대기');
+      return;
+    }
+    if(accountAllowed)await authorizedUI();
+    else {
+      unregisteredUI(s,access);
+      if(sharedJoin.enabled){
+        const waiting=['pending','completed'].includes(sharedJoin.status)&&sharedJoin.kind==='same_day_member';
+        if(waiting){
+          status('accessRequestStatus','가입 접수 기록 있음 · 가입비 '+(sharedJoin.joiningFeeConfirmed?'확인':'미확인')+' · 2027년도 연회비 '+(sharedJoin.annualFeeConfirmed?'확인':'미확인')+' · 관리자 승인 별도');
+          setStage(3);
+        }
+        // Older pending access requests may not yet have a matching receipt record.
+        if(access.status==='pending'&&!waiting)$('requestAccess').disabled=false;
+        if(autoRequestAfterSignup&&access.status!=='pending'&&!waiting){autoRequestAfterSignup=false;await requestSiteAccess();}
+      }else if(autoRequestAfterSignup&&access.status!=='pending'){autoRequestAfterSignup=false;await requestSiteAccess();}
+    }
   }catch{show('accessCard',true);show('storeCard',false);status('accessRequestStatus','정회원 권한 확인에 실패했습니다. 잠시 후 다시 시도해 주세요.','error');setStage(2)}
 }
-async function signedOutUI(){applyMemberState('signedOut');show('memberAdminEntry',false);show('loginCard',false);show('accountCard',false);show('accessCard',true);signupMode(true);show('storeCard',false);show('claimsCard',false);show('serviceCard',false);setStage(1);}
+async function signedOutUI(){sharedJoin=null;applyMemberState('signedOut');show('memberAdminEntry',false);show('loginCard',false);show('accountCard',false);show('accessCard',true);signupMode(true);show('storeCard',false);show('claimsCard',false);show('serviceCard',false);setStage(1);}
 
 // ── 비로그인 상인회 회원가입(2026-12-12 회장 요청) ──
 // EKODI 통합인증(같은 Supabase Auth)의 이메일 아이디·비밀번호로 가입하고, 메일 인증코드를 확인하면

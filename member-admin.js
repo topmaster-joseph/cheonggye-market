@@ -60,14 +60,16 @@ function renderAccess(requests){
     const store=row.business_name||noteField(row.applicant_note,'운영 상가명')||'신규 점포';
     const address=noteField(row.applicant_note,'상가 주소'),phone=row.contact_phone||noteField(row.applicant_note,'연락처');
     const business=row.business_number||noteField(row.applicant_note,'사업자등록번호'),type=noteField(row.applicant_note,'업종');
-    return `<article class="admin-member-card" data-access-id="${esc(row.id)}"><span class="admin-member-badge pending">신규 정회원</span><h3>${esc(store)}</h3><p>${esc(type)}${type&&address?' · ':''}${esc(address)}</p><p><b>신청 계정</b> ${esc(row.email||'')}</p><p><b>연락처</b> ${esc(phone||'미입력')} · <b>사업자번호</b> ${esc(business||'미입력')}</p><label>관리 메모 <span>선택</span><textarea class="review-note" placeholder="확인 메모"></textarea></label><div class="admin-member-actions"><button class="approve" type="button">정회원 승인</button><button class="reject" type="button">반려</button></div></article>`;
+    return `<article class="admin-member-card" data-access-id="${esc(row.id)}"><span class="admin-member-badge pending">신규 정회원</span><h3>${esc(store)}</h3><p>${esc(type)}${type&&address?' · ':''}${esc(address)}</p><p><b>신청 계정</b> ${esc(row.email||'')}</p><p><b>연락처</b> ${esc(phone||'미입력')} · <b>사업자번호</b> ${esc(business||'미입력')}</p><label>관리 메모 <span>선택</span><textarea class="review-note" placeholder="확인 메모"></textarea></label>${row.requested_role==='member'?'<label>본인 확인 방식<select class="verification-method"><option value="">선택</option><option value="in_person">대면 확인</option><option value="registered_contact">등록 연락처 확인</option></select></label><label><input type="checkbox" class="membership-confirmed"> 가입요건 및 실제 본인 계정 확인 완료</label>':''}<div class="admin-member-actions"><button class="approve" type="button">정회원 승인</button><button class="reject" type="button">반려</button></div></article>`;
   }).join('');
   root.querySelectorAll('[data-access-id]').forEach(card=>{
     const review=async decision=>{
       const buttons=card.querySelectorAll('button');buttons.forEach(button=>button.disabled=true);
       try{
         const row=requests.find(item=>String(item.id)===String(card.dataset.accessId));
-        await api(ACCESS,'/review',{method:'POST',body:JSON.stringify({request_id:card.dataset.accessId,decision,admin_note:card.querySelector('.review-note').value.trim()})});
+        const method=card.querySelector('.verification-method')?.value||'',confirmed=card.querySelector('.membership-confirmed')?.checked===true;
+        if(row?.requested_role==='member'&&decision==='approve'&&(!method||!confirmed)){setStatus('가입요건과 신청 계정의 실제 본인 확인을 완료한 뒤 승인해 주세요.','warn');return;}
+        await api(ACCESS,'/review',{method:'POST',body:JSON.stringify({request_id:card.dataset.accessId,decision,admin_note:card.querySelector('.review-note').value.trim(),verification_method:method,membership_confirmed:confirmed})});
         let syncWarning=false;
         if(decision==='approve'&&row){try{await syncApprovedMerchant(row)}catch(error){console.error('CGMA approved merchant sync',error);syncWarning=true}}
         await loadPending();
@@ -99,6 +101,34 @@ function renderClaims(claims){
   });
 }
 
+async function loadMemberBindings(){
+  const anchor=$('accessPending');if(!anchor)return;
+  let root=$('memberBindingList');
+  if(!root){root=document.createElement('section');root.id='memberBindingList';anchor.after(root)}
+  try{
+    const result=await api(ACCESS,'/cgma/membership-bindings');
+    root.replaceChildren();
+    const heading=document.createElement('h3');heading.textContent='정회원 계정 연결 관리 · 승인 해제 전까지 유지';root.append(heading);
+    for(const row of result.members||[]){
+      const item=document.createElement('article');item.className='admin-member-card';
+      const label=document.createElement('p');label.textContent=(row.businessName||'등록 정회원')+' · '+(row.state==='approved'?'연결 완료':'권한 해제 또는 확인 필요');item.append(label);
+      if(row.state==='approved'){
+        const reason=document.createElement('textarea');reason.placeholder='해제 사유';reason.maxLength=500;item.append(reason);
+        const button=document.createElement('button');button.type='button';button.textContent='정회원 권한 해제';item.append(button);
+        button.onclick=async()=>{
+          if(reason.value.trim().length<3){setStatus('권한 해제 사유를 입력해 주세요.','warn');return;}
+          if(!window.confirm('이 정회원 계정의 상인회 정회원 권한을 해제하시겠습니까?'))return;
+          button.disabled=true;
+          try{await api(ACCESS,'/cgma/membership-revoke',{method:'POST',body:JSON.stringify({person_id:row.personId,reason:reason.value.trim()})});await loadMemberBindings();setStatus('정회원 권한을 해제했습니다.');}
+          catch{setStatus('해제 권한 또는 연결 상태를 확인해 주세요.','error');}
+          finally{button.disabled=false;}
+        };
+      }
+      root.append(item);
+    }
+    if(!(result.members||[]).length){const p=document.createElement('p');p.textContent='아직 신규 가입 승인과 함께 연결된 계정이 없습니다.';root.append(p)}
+  }catch{root.textContent='정회원 계정 연결 목록을 확인할 수 없습니다.'}
+}
 async function loadPending(){
   if(!$('memberReview'))return;
   setStatus('신규 정회원과 점포 연결 신청을 확인하고 있습니다.');
@@ -110,7 +140,7 @@ async function loadPending(){
   const claims=claimResult.status==='fulfilled'?(claimResult.value.claims||[]):[];
   const reviewer=claimResult.status==='fulfilled'?claimResult.value.reviewer:null;
   if($('authorityLabel')&&reviewer?.authority==='platform')$('authorityLabel').textContent='EKODI 최고관리자 위임';
-  renderAccess(requests);renderClaims(claims);
+  renderAccess(requests);renderClaims(claims);await loadMemberBindings();
   $('memberReviewCount').textContent=`${requests.length+claims.length}건`;
   if($('memberPendingCount'))$('memberPendingCount').textContent=String(requests.length+claims.length);
   if(accessResult.status==='rejected'&&claimResult.status==='rejected')return setStatus('승인 대기 목록을 불러오지 못했습니다. 관리자 권한을 확인해 주세요.','error');

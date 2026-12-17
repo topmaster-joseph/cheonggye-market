@@ -1,0 +1,42 @@
+name: CGMA Membership Authority Isolated DB
+on:
+  push:
+    branches:
+      - ai/chatgpt/cgma-10460-roster-participation
+    paths:
+      - 'migrations/supabase/20261201_cgma_roster_reviewer_authority.sql'
+      - 'migrations/supabase/20261202_cgma_new_member_account_approval.sql'
+      - 'migrations/supabase/20261216_cgma_deliberation_office_context.sql'
+      - 'tests/cgma-deliberation-authority-db.sql'
+      - '.github/workflows/cgma-membership-authority-isolated-db.yml'
+  pull_request:
+    paths:
+      - 'migrations/supabase/20261216_cgma_deliberation_office_context.sql'
+      - 'tests/cgma-deliberation-authority-db.sql'
+      - '.github/workflows/cgma-membership-authority-isolated-db.yml'
+permissions:
+  contents: read
+jobs:
+  isolated-authority:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: fixture_only_password
+          POSTGRES_DB: cgma_authority_fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Verify account authority and membership lifecycle in disposable PostgreSQL
+        env:
+          PGPASSWORD: fixture_only_password
+        run: |
+          psql -h 127.0.0.1 -p 5432 -U postgres -d cgma_authority_fixture -v ON_ERROR_STOP=1 -f tests/cgma-deliberation-authority-db.sql
