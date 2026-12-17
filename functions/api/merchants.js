@@ -1,3 +1,4 @@
+import {reconcileMemberSplit,correctedFallback} from '../_shared/cgma-member-split.js';
 import { cgmaAdmin } from '../_shared/cgma-admin.js';
 import { merchantDefaults } from '../_shared/cgma-merchant-defaults.js';
 
@@ -58,7 +59,7 @@ async function reconcileOfficialMembership(db){
     .bind(BHC_DEFAULT.id,BHC_DEFAULT.name,BHC_DEFAULT.category,BHC_DEFAULT.industry,BHC_DEFAULT.address,BHC_DEFAULT.phone,BHC_DEFAULT.membership,BHC_DEFAULT.visible,BHC_DEFAULT.sort_order,BHC_DEFAULT.source).run();
   await db.prepare('INSERT OR IGNORE INTO cgma_data_migrations(id) VALUES(?)').bind(MEMBERSHIP_RECONCILIATION).run();
 }
-async function ready(db){await ensure(db);await seed(db);await reconcileOfficialMembership(db)}
+async function ready(db){await ensure(db);await seed(db);await reconcileOfficialMembership(db);return await reconcileMemberSplit(db)}
 function input(body){
   const membership=membershipValues.has(body?.membership)?body.membership:'associate';
   const category=categoryValues.has(body?.category)?body.category:'life';
@@ -71,7 +72,7 @@ function input(body){
 function fallback(includeHidden=false){
   const rows=merchantDefaults.map(row=>['목대부리또','맘스터치 목포대점'].includes(row.name)?{...row,membership:'regular'}:row);
   if(!rows.some(row=>row.name===BHC_DEFAULT.name))rows.push(BHC_DEFAULT);
-  return rows.filter(row=>includeHidden||Number(row.visible)!==0).map(row=>includeHidden?adminRow(row):publicRow(row));
+  return correctedFallback(rows).filter(row=>includeHidden||Number(row.visible)!==0).map(row=>includeHidden?adminRow(row):publicRow(row));
 }
 
 export async function onRequestGet({request,env}){
@@ -80,10 +81,11 @@ export async function onRequestGet({request,env}){
   const db=env.cheonggye_market_notices;
   if(!db)return reply({items:fallback(includeHidden),degraded:true,reason:'merchant_store_unavailable'});
   try{
-    await ready(db);
+    const reconciliation=await ready(db);
     const query=includeHidden?'SELECT * FROM cgma_merchants ORDER BY sort_order,name':'SELECT * FROM cgma_merchants WHERE visible=1 ORDER BY sort_order,name';
     const result=await db.prepare(query).all();
     const items=(result.results||[]).map(includeHidden?adminRow:publicRow);
+    if(reconciliation==='identity-conflict')return reply({items,degraded:true,reason:'roster_reconciliation_conflict'});
     return reply({items},200,includeHidden?'no-store':'public, max-age=30, s-maxage=60');
   }catch(error){console.warn('CGMA merchants fallback active',error?.message||error);return reply({items:fallback(includeHidden),degraded:true,reason:'merchant_load_failed'})}
 }

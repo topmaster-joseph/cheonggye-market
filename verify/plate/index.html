@@ -45,7 +45,8 @@
         <div class="name">${esc(item.name)}</div><div class="qr">${qrSvg(BASE+encodeURIComponent(item.id))}</div>
         <div class="hint">QR을 찍으면 상인회 명단에서<br>정회원 여부를 실시간으로 확인합니다</div><div class="url">cgma.or.kr/verify</div></article>`;
     }
-    fetch(route('/api/merchants')).then(r=>r.json()).then(data=>{
+    fetch(route('/api/merchants')).then(r=>{if(!r.ok)throw Error('roster unavailable');return r.json()}).then(data=>{
+      if(data.degraded)throw Error('live roster unavailable');
       const id=new URLSearchParams(location.search).get('id');
       const regular=(data.items||[]).filter(i=>i.membership==='regular');
       const list=id?regular.filter(i=>i.id===id):regular;

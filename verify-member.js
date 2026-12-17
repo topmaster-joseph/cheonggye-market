@@ -63,10 +63,9 @@
     if(!result||!form||!input)return;
     let items=[];
     try{
-      const data=await load();items=data.items;
+      const data=await load();if(data.degraded){result.innerHTML=' <p class="verify-warn">실시간 명단 확인을 할 수 없습니다. 잠시 후 다시 시도해 주세요.</p>';return;}items=data.items;
       const regular=items.filter(item=>item.membership==='regular').length;
       if(count)count.textContent=`현재 정회원 ${regular}곳`;
-      if(data.degraded)result.insertAdjacentHTML('beforebegin','<p class="verify-warn">명단 서버 응답이 늦어 기본 명단으로 보여드리고 있습니다.</p>');
     }catch(error){
       result.innerHTML='<p class="verify-warn">지금 명단을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p>';return;
     }
