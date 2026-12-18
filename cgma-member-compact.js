@@ -1,7 +1,7 @@
 (()=>{'use strict';
 const bar=document.getElementById('memberCompactTabs');
 if(!bar)return;
-const definitions=[['accessCard','정회원 신청'],['claimsCard','승인 상태'],['storeCard','내 가게'],['serviceCard','회원 서비스']];
+const definitions=[['accessCard','정회원 신청'],['claimsCard','승인 상태'],['storeCard','내 가게'],['serviceCard','회원 서비스'],['accountingCard','수입·지출']];
 const panels=definitions.map(([id,label])=>({id,label,node:document.getElementById(id)})).filter(p=>p.node);
 let selected='',manual=false;
 function render(){

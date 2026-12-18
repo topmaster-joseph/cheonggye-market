@@ -16,3 +16,26 @@
 .member-user-page .account-strip strong{overflow-wrap:anywhere}
 
 .member-user-page:has(>[data-ekodi-user-header-spacer]),.member-user-page:has(>[data-ekodi-mobile-header-spacer]){padding-top:0!important}
+
+/* 수입·지출 탭 */
+.accounting-card{min-width:0;overflow:hidden}
+.accounting-card>h2{margin:0 0 8px;font-size:1.05rem}
+.accounting-card #cgmaAccountingRoot{min-width:0;max-width:100%}
+.accounting-card .cgma-acc{overflow-wrap:normal;word-break:keep-all}
+.accounting-card .cgma-acc table.ledger td:nth-child(4){min-width:120px;white-space:normal;overflow-wrap:break-word}
+@media(max-width:560px){.accounting-card .cgma-acc table.ledger{min-width:0!important}.accounting-card .cgma-acc table.ledger th:nth-child(2),.accounting-card .cgma-acc table.ledger td:nth-child(2):not([colspan]){display:none}.accounting-card .cgma-acc table.ledger th,.accounting-card .cgma-acc table.ledger td{font-size:12.5px!important;padding:3px 4px!important}.accounting-card .cgma-acc table.ledger td:nth-child(4){min-width:96px}}
+@media(max-width:560px){.member-user-page .accounting-card{padding:10px}}
+.acc-pub-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px}
+.acc-pub-bar select{width:auto;flex:0 0 auto;min-height:40px;padding:0 10px;border:1px solid #cfdad4;border-radius:9px;background:#fff;color:#16312a;font:inherit;font-weight:700}
+.acc-pub-note{color:#5b6b66;font-size:.86rem}
+.acc-pub-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.acc-pub-card{min-width:0;padding:6px 8px;border:1px solid #dfe6e2;border-top:3px solid #2f7a5f;border-radius:10px;background:#fff}
+.acc-pub-card.out{border-top-color:#b42318}.acc-pub-card.bal{border-top-color:#b8892d}
+.acc-pub-card span{display:block;color:#5b6b66;font-size:.78rem}
+.acc-pub-card b{display:block;color:#16312a;font-size:clamp(.74rem,3.3vw,.95rem);letter-spacing:-.02em;white-space:nowrap}
+.acc-pub-table{overflow-x:auto;margin-bottom:8px;border:1px solid #dfe6e2;border-radius:10px;background:#fff}
+.acc-pub-table table{width:100%;border-collapse:collapse;font-size:.88rem;color:#16312a}
+.acc-pub-table th,.acc-pub-table td{padding:6px 8px;border-bottom:1px solid #edf1ef;text-align:left;color:#16312a}
+.acc-pub-table th{background:#f4f7f5;font-weight:800}
+.acc-pub-table .num{text-align:right;white-space:nowrap}
+.acc-pub-table tr.total td{font-weight:800;border-bottom:0;background:#fafcfb}
