@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
+const read = p => readFileSync(new URL('./' + p, import.meta.url), 'utf8');
 
 test('정회원 마이페이지에 수입·지출 탭이 공통 헤더·푸터 안에 들어 있다', () => {
   const html = read('member/index.html');

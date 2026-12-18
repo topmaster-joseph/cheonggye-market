@@ -152,6 +152,8 @@ jobs:
         run: node --test cgma-festival-coupon-admin.test.mjs
       - name: Test public approved coupon-merchant list (no PII) and its page
         run: node --test cgma-coupon-public-list.test.mjs
+      - name: Member accounting tab contract
+        run: node --test cgma-member-accounting.test.mjs
       - name: Verify live public coupon-merchant API exposes no personal data
         shell: bash
         run: |
