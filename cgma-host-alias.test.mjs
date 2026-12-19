@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { aliasTarget, publicLocation, proxyAlias, isOperationsAdminPath } from './functions/_shared/cgma-host-alias.js';
+import { aliasTarget, authRedirectTarget, publicLocation, proxyAlias, isOperationsAdminPath } from './functions/_shared/cgma-host-alias.js';
 
 test('cgma.or.kr tenant surfaces map to ekodi.kr/cgma, platform roots to ekodi.kr',()=>{
   assert.equal(aliasTarget('/admin'),'https://ekodi.kr/cgma/admin');
@@ -14,6 +14,13 @@ test('cgma.or.kr tenant surfaces map to ekodi.kr/cgma, platform roots to ekodi.k
   assert.equal(aliasTarget('/api/finance/v1/x'),'https://ekodi.kr/api/finance/v1/x');
   assert.equal(aliasTarget('/api/cgma/edocs'),'https://ekodi.kr/api/cgma/edocs');
   assert.equal(aliasTarget('/tenant-finance-admin.js'),'https://ekodi.kr/tenant-finance-admin.js');
+  // 2026-12-19: 정회원 신청 승인 → /admin/member → /my/?tab=member 가 cgma.or.kr 에서 404였다.
+  assert.equal(aliasTarget('/my/','?tab=member'),'https://ekodi.kr/cgma/my/?tab=member');
+  assert.equal(aliasTarget('/my'),'https://ekodi.kr/cgma/my');
+  assert.equal(aliasTarget('/sosik/embed.js'),'https://ekodi.kr/sosik/embed.js');
+  assert.equal(authRedirectTarget('/auth/','?site=cgma&direct=1'),'https://ekodi.kr/auth/?site=cgma&direct=1');
+  assert.equal(authRedirectTarget('/authority'),null);
+  assert.equal(aliasTarget('/mypage'),null);
 });
 
 test('Pages-owned content and Pages APIs stay local',()=>{
