@@ -72,3 +72,14 @@ test('highest cgma role wins; applicants see reports but not the roster',()=>{
  assert.doesNotMatch(q.slice(q.lastIndexOf("own:=case")),/'roster',roster/);
  assert.match(js,/const reportsView=\(\)=>memberView\(\)\|\|Boolean\(s\?\.reportsVisible\)/);
 });
+test('2026-12-19 참석관리: 본인·대리·기념품 열 전체 선택, cgma.or.kr 명단은 같은 주소로',()=>{
+ for(const k of ['self','proxy','gift'])assert.match(js,new RegExp('data-col-all="'+k+'"'));
+ assert.match(js,/function colPlan\(kind,on,persons\)/);
+ assert.match(js,/if\(kind==='gift'\)\{if\(!a\.present\)\{skip\+\+;continue;\}/,'기념품은 출석한 사람만');
+ assert.match(js,/if\(md\)\{skip\+\+;continue;\}/,'다른 방식으로 출석한 사람은 그대로');
+ assert.match(js,/colArm&&colArm\.key===key/,'같은 칸을 한 번 더 눌러 확정');
+ assert.doesNotMatch(js.slice(js.indexOf('const COL_LABEL'),js.indexOf('let colArm')),/confirm\(/,'휴대폰에서 막히는 confirm 창을 쓰지 않는다');
+ assert.match(js,/const SAME_ORIGIN_API=\['ekodi\.kr','cgma\.or\.kr'\]\.includes\(location\.hostname\)/);
+ assert.match(js,/const MEMBERS_URL=\(SAME_ORIGIN_API\?'':'https:\/\/ekodi\.kr'\)/);
+ assert.match(html,/assembly\.js\?v=26/);
+});
