@@ -92,7 +92,8 @@ const server=createServer((req,res)=>{
       const P8='00000000-0000-4000-8000-000000000008';assert.ok(await page.locator('[data-mode-person="'+P8+'"][data-mode=self]').isChecked(),'present without mode = 본인');assert.equal(await page.locator('[data-mode-person="'+P8+'"][data-mode=proxy]').isChecked(),false);
       await page.locator('[data-mode-person="'+P8+'"][data-mode=proxy]').click();await page.waitForTimeout(100);assert.deepEqual(await page.evaluate(()=>window.__rpc.at(-1)),['cgma_assembly_2026_attendance_set',{p:{person:P8,mode:'proxy',revision:10}}],'위임 체크 → mode');
       await page.locator('[data-walkin-name="회원갑"][data-mode=self]').click();await page.waitForTimeout(100);assert.deepEqual(await page.evaluate(()=>window.__rpc.at(-1)),['cgma_assembly_2026_attendance_add',{p:{store:'가게A',name:'회원갑',revision:10}}],'walk-in registers first');
-      const row=await page.locator('.att-table tbody tr[data-state]').first().boundingBox(),pick=await page.locator('.att-table .pick').first().boundingBox();assert.ok(pick.x>row.x+row.width-60,'checkbox on the right');assert.equal(await page.locator('[data-pick]').count(),2);await page.locator('#pickAll').check();assert.equal(await page.locator('[data-pick]:checked').count(),2,'select all');assert.match(await page.locator('#pickCount').textContent(),/2명 선택/);assert.equal(await page.locator('#bulkAction option').count(),4);}
+      const row=await page.locator('.att-table tbody tr[data-state]').first().boundingBox(),pick=await page.locator('.att-table .pick').first().boundingBox();assert.ok(pick.x>row.x+row.width-60,'checkbox on the right');assert.equal(await page.locator('[data-pick]').count(),2);await page.locator('#pickAll').check();assert.equal(await page.locator('[data-pick]:checked').count(),2,'select all');assert.match(await page.locator('#pickCount').textContent(),/2명 선택/);assert.equal(await page.locator('#bulkAction option').count(),4);
+      assert.equal(await page.locator('[data-col-all]').count(),3,'본인·대리·기념품 열 전체 선택');{const before=await page.evaluate(()=>window.__rpc.length);await page.locator('[data-col-all=gift]').click();await page.waitForTimeout(100);assert.equal(await page.evaluate(()=>window.__rpc.length),before,'첫 번째 누름은 확인 안내만');assert.ok(await page.locator('#attToast').isVisible(),'확인 안내가 화면 아래에 보인다');await page.locator('[data-col-all=gift]').click();await page.waitForTimeout(200);assert.deepEqual(await page.evaluate(()=>window.__rpc.at(-1)),['cgma_assembly_2026_attendance_set',{p:{person:P8,status:'gift',revision:10}}],'기념품 전체 = 출석한 사람에게만');}}
    }
    assert.deepEqual(errors,[]);await page.close();console.log('PASS',width,role);
   }
@@ -117,14 +118,14 @@ const server=createServer((req,res)=>{
   await page.getByText('테스트 진행 행사',{exact:true}).waitFor();
   const fit=async label=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+' home '+label+' horizontal overflow');
   const header=page.locator('.header .cgma-header-tabs');
-  assert.equal(await header.locator('a').count(),9);
+  assert.equal(await header.locator('a').count(),4);assert.equal(await header.locator('#cgmaMoreToggle').count(),1);assert.equal(await page.locator('#cgmaMoreMenu a').count(),4);
   assert.equal(await page.locator('.cgma-section-tabs').count(),0);
   assert.equal(await page.locator('.cgma-home-quick').isVisible(),false);
   assert.equal(await page.locator('.cgma-mobile-dock').isVisible(),false);
   assert.equal(await page.locator('[data-home-event-tabs]').isVisible(),false);
   assert.equal(await page.getByText('테스트 종료 행사',{exact:true}).count(),0);
   await fit('initial');
-  await header.getByText('행사·참여',{exact:true}).click();
+  await header.locator('#cgmaMoreToggle').click();await page.locator('#cgmaMoreMenu').getByText('행사·참여',{exact:true}).click();
   assert.equal(await page.locator('body').getAttribute('data-home-view'),'events');
   assert.equal(await page.locator('.cgma-home-stage').isVisible(),false);
   await page.locator('#home-event-soon').click();
@@ -133,21 +134,21 @@ const server=createServer((req,res)=>{
   assert.ok(await page.getByText('테스트 종료 행사',{exact:true}).isVisible());
   assert.equal(await page.locator('#home-event-panel .cgp-list-link').count(),0);
   await fit('events');
-  await header.getByText('홈',{exact:true}).click();
+  await page.locator('.header [data-cgma-home-tab]').click();
   assert.ok(await page.locator('.cgma-home-stage').isVisible());
   assert.equal(await page.locator('.cgma-festival-alert').isVisible(),false);
   assert.equal(await page.locator('.cgma-home-quick').isVisible(),false);
   assert.equal(await page.locator('[data-home-event-tabs]').isVisible(),false);
   assert.equal(await page.getByText('테스트 비공개 행사',{exact:true}).count(),0);
   assert.equal(await page.locator('iframe[src*="meet.jit.si"]').count(),0);
-  await header.getByText('온라인 소통',{exact:true}).click();
+  await header.locator('#cgmaMoreToggle').click();await page.locator('#cgmaMoreMenu').getByText('온라인 소통',{exact:true}).click();
   assert.equal(await page.locator('iframe[src*="meet.jit.si"]').count(),0);
   await page.getByRole('button',{name:'화상회의 참여하기',exact:true}).click();
   assert.equal(await page.locator('iframe[src*="meet.jit.si"]').count(),1);
   await page.getByRole('button',{name:'회의실 연결 종료',exact:true}).click();
   assert.equal(await page.locator('iframe[src*="meet.jit.si"]').count(),0);
   await page.getByRole('button',{name:'화상회의 참여하기',exact:true}).click();
-  await header.getByText('홈',{exact:true}).click();
+  await page.locator('.header [data-cgma-home-tab]').click();
   await page.locator('iframe[src*="meet.jit.si"]').waitFor({state:'detached'});
   console.log('MEETING_OPT_IN_PASS',width);
   assert.deepEqual(errors,[]);await page.close();console.log('HOME_HEADER_PASS',width);

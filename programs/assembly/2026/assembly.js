@@ -9,7 +9,10 @@ let s=null,active='',busy=false,authenticated=false,myName='',rosterEditing=null
 const BUDGET_VIEWS=[['assembly','총회 예산'],['2026','2026년 결산'],['2027','2027년 예산'],['2027-settle','2027년 결산']];
 const ACCOUNTING_ADMIN='https://ekodi.kr/cgma/admin/accounting?tab=settings';
 let budgetView='',summaries={};
-const ACC_BASE=(location.hostname==='ekodi.kr'?'':'https://ekodi.kr')+'/storage/api/control/storage/google/cheonggye-accounting';
+// 2026-12-19: cgma.or.kr 에서는 같은 주소(/storage/… → ekodi.kr 별칭 프록시)로 부른다. ekodi.kr 저장소 API는 cgma.or.kr 교차출처(CORS)를 허용하지 않아
+// 「정회원 명단을 불러오지 못했습니다(Failed to fetch)」가 났다.
+const SAME_ORIGIN_API=['ekodi.kr','cgma.or.kr'].includes(location.hostname);
+const ACC_BASE=(SAME_ORIGIN_API?'':'https://ekodi.kr')+'/storage/api/control/storage/google/cheonggye-accounting';
 const summaryUrl=y=>ACC_BASE+'/public-summary?year='+encodeURIComponent(y);
 const ACCOUNTS_ADMIN='https://ekodi.kr/cgma/admin/accounting?tab=accounts';
 // ── 총회 출석 QR 체크(2026-12-14 회장 요청) ──
@@ -263,7 +266,7 @@ const attLabel=k=>(ATT_STATES.find(x=>x[0]===k)||[,''])[1];
 // 2026-12-09 회장 요청: 참석관리와 참석자 명단을 하나로. 상인회 정회원 전체 명단(원본 시트)을 기준으로
 // 참석 신청 여부를 한 줄씩 표시하고, 신청자는 상태·상호·이름을 그 자리에서 관리한다. 명단 밖 신청자(임원·관계자·비로그인)는 아래에 붙인다.
 let memberList=null,memberListError='',attFilter='all';
-const MEMBERS_URL=(location.hostname==='ekodi.kr'?'':'https://ekodi.kr')+'/storage/api/control/storage/google/cheonggye-members';
+const MEMBERS_URL=(SAME_ORIGIN_API?'':'https://ekodi.kr')+'/storage/api/control/storage/google/cheonggye-members';
 const normKey=v=>String(v||'').replace(/\s+/g,'').replace(/[()·.\-]/g,'').toLowerCase();
 // 정회원 명단 원본(구글 시트): 26년 탭 = 회비 장부(연락처 칸 없음), 웹관리 탭 = 사이트 사본 + 연락처(H)·확인메모(I).
 const MEMBER_SHEET='https://docs.google.com/spreadsheets/d/1NNYUFgkle_vzSvR-HWM6EVhvfd5qdgJmF2ZYbK9gtlo/edit';
@@ -284,6 +287,28 @@ async function setOne(person,fields,ok){if(busy)return false;busy=true;document.
 function setPresence(person,mode,on){const a=s.attendance?.[person];if(!a)return;const cur=modeOf(a),who=(a.store?a.store+' · ':'')+(a.name||'');
  if(on)return a.present?setOne(person,{mode},who+' '+(mode==='proxy'?'대리':'본인')+' 출석으로 바꿨습니다.'):setOne(person,{status:'present',mode},who+' '+(mode==='proxy'?'대리':'본인')+' 출석을 체크했습니다.');
  if(cur===mode)return setOne(person,{status:'confirmed'},who+' 출석을 취소했습니다.');}
+// 2026-12-19 회장 요청: 본인·대리·기념품 열마다 전체 선택(지금 보이는 신청자 줄 기준, 같은 칸을 한 번 더 눌러 확정).
+// 본인/대리: 출석 체크가 없는 신청자를 그 방식으로 출석 — 다른 방식으로 이미 출석한 사람은 그대로. 해제는 그 방식 출석만 취소.
+// 기념품: 출석한 사람 가운데 아직 안 받은 사람에게만 체크. 해제는 기념품 체크만 취소(출석은 그대로).
+const COL_LABEL={self:'본인 출석',proxy:'대리 출석',gift:'기념품 전달'};
+const colOn=(kind,a)=>kind==='gift'?Boolean(a?.paid):modeOf(a)===kind;
+function colPlan(kind,on,persons){const plan=[];let skip=0;
+ for(const person of persons){const a=s.attendance?.[person];if(!a)continue;const md=modeOf(a);
+  if(on){if(colOn(kind,a))continue;
+   if(kind==='gift'){if(!a.present){skip++;continue;}plan.push([person,{status:'gift'}]);}
+   else{if(md){skip++;continue;}plan.push([person,{status:'present',mode:kind}]);}}
+  else if(colOn(kind,a))plan.push([person,kind==='gift'?{status:'present'}:{status:'confirmed'}]);}
+ return {plan,skip};}
+function attToast(text){let el=document.getElementById('attToast');if(!el){el=document.createElement('div');el.id='attToast';el.className='att-toast np';el.setAttribute('role','status');document.body.append(el);}
+ el.textContent=text;el.hidden=false;clearTimeout(el._t);el._t=setTimeout(()=>{el.hidden=true;},6000);if($('message'))$('message').textContent=text;}
+async function applyColumn(kind,on,plan,skip){if(busy)return;busy=true;document.querySelectorAll('#content input,#content select,#content button').forEach(b=>b.disabled=true);
+ let done=0,fail=0,lastErr='';
+ for(const [person,fields] of plan){attToast(COL_LABEL[kind]+' '+(on?'체크':'해제')+' 중… '+(done+fail+1)+' / '+plan.length);
+  try{const next=await P.rpc('cgma_assembly_2026_attendance_set',{p:{person,...fields,revision:s.revision}},{auth:true});if(!next?.role)throw Error('invalid_response');s=next;done++;}
+  catch(e){fail++;lastErr=String(e?.message||'');}}
+ busy=false;render();
+ attToast((done?done+'명 '+COL_LABEL[kind]+' '+(on?'체크':'해제')+'했습니다.':'')+(skip?' '+(kind==='gift'?'출석 체크가 없는':'다른 방식으로 출석한')+' '+skip+'명은 그대로 두었습니다.':'')+(fail?' '+fail+'명 실패: '+attMsg(lastErr):''));}
+let colArm=null;
 const findAttendance=(store,name)=>Object.entries(s.attendance||{}).find(([,a])=>a.choice==='참석'&&a.revision===s.published?.revision&&normKey(a.store)===normKey(store)&&normKey(a.name)===normKey(name))?.[0];
 function attendanceSheet(members,extra){const keyName=x=>x.r.name||x.a.name||'',keyStore=x=>x.r.store||x.a.store||'';
  // 중복 표시: 같은 사람의 다른 신청 건(신청 상호·역할) + 「합치기」(첫 신청을 남기고 상호·이름은 정회원 명단 기준으로).
@@ -313,7 +338,7 @@ function attendanceSheet(members,extra){const keyName=x=>x.r.name||x.a.name||'',
   +(extra.length&&attFilter!=='no'&&!phoneOnly&&(!dupOnly||extra.some(g=>g.dups.length))&&(!giftOnly||extra.some(g=>giftDue(g.hit)))?'<tr class="att-extra"><th colspan="9" scope="rowgroup">정회원 명단 밖 신청 '+extra.length+'명</th></tr>'+extra.filter(g=>(!dupOnly||g.dups.length)&&(!giftOnly||giftDue(g.hit))).map((g,i)=>reg(g.hit,'밖'+(i+1),undefined,roleLabel(g.hit.a),dupHtml(g.hit,g.dups,null))).join(''):'')
   +Array.from({length:8},()=>'<tr class="po blank"><td></td><td></td><td></td><td>☐</td><td>☐</td><td>☐</td><td>현장</td><td class="sign"></td><td class="np"></td></tr>').join('');
  return '<section id="attSheet" class="att-sheet"><div class="po sheet-title"><h1>'+E(p.title||'청계면상인회 정기총회')+' 참석자 명부</h1><p>'+E(DAY)+' 15:00~16:00 · '+venueText(p)+' · 정회원 '+members.length+'명 · 참석 신청 '+(members.filter(x=>x.hit).length+extra.length)+'명 · 출력 '+E(new Date().toLocaleString('ko-KR'))+'</p></div>'
-  +'<div class="table-wrap att-wrap"><table class="att-table"><thead><tr><th class="no" scope="col">연번</th><th scope="col">상호</th><th scope="col">성명 · 연락처</th><th class="c-box" scope="col">본인</th><th class="c-box" scope="col">대리</th><th class="c-box" scope="col">기념품</th><th scope="col">신청</th><th class="sign" scope="col">서명</th><th class="np" scope="col">관리</th></tr></thead><tbody>'
+  +'<div class="table-wrap att-wrap"><table class="att-table"><thead><tr><th class="no" scope="col">연번</th><th scope="col">상호</th><th scope="col">성명 · 연락처</th><th class="c-box" scope="col"><span>본인</span><input type="checkbox" class="col-all np" data-col-all="self" aria-label="본인 전체 선택"></th><th class="c-box" scope="col"><span>대리</span><input type="checkbox" class="col-all np" data-col-all="proxy" aria-label="대리 전체 선택"></th><th class="c-box" scope="col"><span>기념품</span><input type="checkbox" class="col-all np" data-col-all="gift" aria-label="기념품 전체 선택"></th><th scope="col">신청</th><th class="sign" scope="col">서명</th><th class="np" scope="col">관리</th></tr></thead><tbody>'
   +rows+'</tbody></table></div><p class="po foot">출석: ☑본인 / ☑대리 · 기념품: '+E(GIFT)+'</p></section>';}
 // 중복 신청 합치기: 첫 신청(keep)을 남기고 나머지(drop)를 지운다. 출석·기념품·확정은 어느 쪽이든 있던 쪽을 이어받는다(서버 cgma_assembly_2026_attendance_merge).
 // 2026-12-10 회장 요청: 상호나 대표자명이 같거나 비슷한 신청은 「같은 사람 후보」로 보여 주고, 임원이 확인한 뒤 합치기·연결.
@@ -518,6 +543,16 @@ function render(){
  document.querySelectorAll('[data-add-name]').forEach(b=>b.onclick=()=>{if(twice(b,'한 번 더 누르면 등록'))addAttendance(b.dataset.addStore||'',b.dataset.addName);});
  if($('attProxy'))$('attProxy').onsubmit=e=>{e.preventDefault();const f=e.target;const name=f.name.value.trim();if(!name)return;addAttendance(f.store.value.trim(),name);};
  document.querySelectorAll('[data-mode-person]').forEach(c=>c.onchange=()=>setPresence(c.dataset.modePerson,c.dataset.mode,c.checked));
+ const colPersons=[...new Set([...document.querySelectorAll('[data-mode-person][data-mode="self"]')].map(x=>x.dataset.modePerson))];
+ document.querySelectorAll('[data-col-all]').forEach(c=>{const kind=c.dataset.colAll;const n=colPersons.filter(p=>colOn(kind,s.attendance?.[p])).length;
+  const reset=()=>{c.checked=colPersons.length>0&&n===colPersons.length;c.indeterminate=n>0&&n<colPersons.length;};reset();c.disabled=busy||!colPersons.length;
+  c.onchange=()=>{const on=c.checked;reset();const {plan,skip}=colPlan(kind,on,colPersons);
+   if(!plan.length){attToast(skip?(kind==='gift'?'기념품은 출석한 사람에게만 체크합니다. 먼저 본인·대리 출석을 체크해 주세요.':'체크할 사람이 없습니다. 다른 방식으로 출석한 '+skip+'명은 그대로 둡니다.'):'바꿀 사람이 없습니다.');return;}
+   const key=kind+':'+on,th=c.closest('th');
+   if(colArm&&colArm.key===key&&Date.now()<colArm.until){colArm=null;th?.classList.remove('armed');applyColumn(kind,on,plan,skip);return;}
+   colArm={key,until:Date.now()+5000};document.querySelectorAll('.att-table th.armed').forEach(x=>x.classList.remove('armed'));th?.classList.add('armed');setTimeout(()=>{if(c.isConnected)th?.classList.remove('armed');},5000);
+   const lost=!on&&kind!=='gift'&&plan.some(([p])=>s.attendance?.[p]?.paid);
+   attToast('한 번 더 누르면 '+plan.length+'명 '+COL_LABEL[kind]+' '+(on?'체크':'해제')+'합니다.'+(lost?' (기념품 체크도 함께 풀립니다)':'')+(on&&skip?' '+(kind==='gift'?'출석 체크가 없는':'다른 방식으로 출석한')+' '+skip+'명은 제외':''));};});
  document.querySelectorAll('[data-gift-person]').forEach(c=>c.onchange=()=>{const a=s.attendance?.[c.dataset.giftPerson];setOne(c.dataset.giftPerson,{status:c.checked?'gift':'present'},((a?.name)||'')+(c.checked?' 기념품 전달을 체크했습니다.':' 기념품 전달을 취소했습니다.'));});
  document.querySelectorAll('[data-member-edit]').forEach(b=>b.onclick=()=>{memberEditing=Number(b.dataset.memberEdit);rosterEditing=null;render();document.querySelector('.member-edit input')?.focus();});
  document.querySelectorAll('tr[data-member-row] td.c-store, tr[data-member-row] td.c-name').forEach(td=>td.onclick=e=>{if(e.target.closest('a'))return;memberEditing=Number(td.parentElement.dataset.memberRow);rosterEditing=null;render();document.querySelector('.member-edit input')?.focus();});
