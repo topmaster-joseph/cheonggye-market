@@ -44,3 +44,6 @@
 html.cgma-embed-my body{padding-top:0!important;padding-bottom:0!important;background:#fff}
 html.cgma-embed-my header.cgma-shared-header,html.cgma-embed-my footer[data-ekodi-footer],html.cgma-embed-my .ekodi-common-footer,html.cgma-embed-my .cgma-mobile-dock,html.cgma-embed-my .compact-hero,html.cgma-embed-my .account-strip .account-actions,html.cgma-embed-my .cgma-help-tab,html.cgma-embed-my [data-ekodi-help]{display:none!important}
 html.cgma-embed-my main{margin-top:0!important;padding-top:4px!important}
+
+/* 2026-12-20 회장 지시: 마이페이지 안에서는 가운데 로그인 계정 줄·회원 이용 단계 같은 중복 표시를 숨긴다(계정은 마이페이지 위 한 줄). */
+html.cgma-embed-my #accountCard,html.cgma-embed-my .progress-shell,html.cgma-embed-my #memberCompactTabs{display:none!important}
