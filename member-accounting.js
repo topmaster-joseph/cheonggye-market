@@ -4,7 +4,7 @@
 const root = document.getElementById('cgmaAccountingRoot');
 const ORIGIN = 'https://ekodi.kr';
 const API = '/storage/api/control/storage/google/cheonggye-accounting';
-const UI = '/cgma/admin/assets/cgma-accounting-ui.js?v=accounting-20261219-carrylines';
+const UI = '/cgma/admin/assets/cgma-accounting-ui.js?v=accounting-20261220-summary';
 const SESSION_KEY = 'sb-renzehysxirjilvdxacv-auth-token';
 const local = ['localhost', '127.0.0.1'].includes(location.hostname);
 const sameOrigin = location.origin === ORIGIN || local;
