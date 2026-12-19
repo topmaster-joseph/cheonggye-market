@@ -196,11 +196,11 @@ function yearTab(y){
  if(!r.published)return head+'<p class="notice">'+E(label)+'은 총무가 정리해 공개하면 이곳에 표시됩니다.</p>'+(officer()?'<p class="hint">임원 안내: <a href="'+E(ACCOUNTING_ADMIN)+'">상인회 수입·지출 관리 → 설정 → 총회 자료 공개</a>에서 '+y+'년을 체크하세요.'+(settled?'':' 2027년 장부가 없으면 먼저 ‘새 연도 시작’으로 만들어 주세요.')+'</p>':'');
  const asOf=r.checkedAt?new Date(r.checkedAt).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'long',day:'numeric'}):'';
  const table=(title,sec,inc)=>'<h4>'+title+'</h4><div class="table-wrap"><table class="settle"><thead><tr><th scope="col">항목</th>'+(settled?'<th scope="col">예산액</th><th scope="col">'+(inc?'수입액':'지출액')+'</th><th scope="col">차액</th>':'<th scope="col">산출 근거</th><th scope="col">예산액</th>')+'</tr></thead><tbody>'
-  +sec.items.map(i=>'<tr><th scope="row">'+E(i.name)+'</th>'+(settled?'<td class="num">'+won(i.budget)+'</td><td class="num">'+won(i.actual)+'</td><td class="num">'+won(i.budget-i.actual)+'</td>':'<td>'+E(i.basis)+'</td><td class="num">'+won(i.budget)+'</td>')+'</tr>').join('')
+  +sec.items.map(i=>'<tr><th scope="row">'+E(i.name)+'</th>'+(settled?'<td class="num">'+won(i.budget)+'</td><td class="num">'+won(i.actual)+'</td><td class="num">'+(i.name==='차년도 이월금'?'—':won(i.budget-i.actual))+'</td>':'<td>'+E(i.basis)+'</td><td class="num">'+won(i.budget)+'</td>')+'</tr>').join('')
   +'</tbody><tfoot><tr><th scope="row"'+(settled?'':' colspan="2"')+'>합계</th>'+(settled?'<td class="num">'+won(sec.budget)+'</td><td class="num"><strong>'+won(sec.actual)+'</strong></td><td class="num">'+won(sec.budget-sec.actual)+'</td>':'<td class="num"><strong>'+won(sec.budget)+'</strong></td>')+'</tr></tfoot></table></div>';
  return head+(settled?'<p class="hint">'+E(asOf)+' 기준 · 거래 '+Number(r.transactionCount||0).toLocaleString('ko-KR')+'건 반영 · 연말까지 집행분이 더해질 수 있습니다.</p>':'')
   +table('수입',r.income,true)+table('지출',r.expense,false)
-  +(settled?'<p class="sum-line">차년도 이월금 <strong>'+won(r.carryForward??r.balance)+'</strong></p>'+bankSection(r.bankAccounts||[],y,future):'<p class="sum-line">수입 '+won(r.income.budget)+' · 지출 '+won(r.expense.budget)+(r.income.budget===r.expense.budget?' · 수지 균형':' · 차이 '+won(r.income.budget-r.expense.budget))+'</p>')
+  +(settled?bankSection(r.bankAccounts||[],y,future):'<p class="sum-line">수입 '+won(r.income.budget)+' · 지출 '+won(r.expense.budget)+(r.income.budget===r.expense.budget?' · 수지 균형':' · 차이 '+won(r.income.budget-r.expense.budget))+'</p>')
   +'<p class="hint">항목별 합계와 통장 잔액만 공개합니다. 거래 세부내역은 정회원 화면(<a href="https://ekodi.kr/cgma/member/accounting">수입·지출</a>)에서 볼 수 있습니다.</p>';
 }
 // 결산 화면의 통장현황: 용도·은행·잔액(계좌번호 제외)과 총무가 '총회 공개'로 지정한 통장사본.

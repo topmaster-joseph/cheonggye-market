@@ -88,5 +88,5 @@ test('2026-12-19 참석관리: 본인·대리·기념품 열 전체 선택, cgma
  assert.doesNotMatch(js.slice(js.indexOf('const COL_LABEL'),js.indexOf('let colArm')),/confirm\(/,'휴대폰에서 막히는 confirm 창을 쓰지 않는다');
  assert.match(js,/const SAME_ORIGIN_API=\['ekodi\.kr','cgma\.or\.kr'\]\.includes\(location\.hostname\)/);
  assert.match(js,/const MEMBERS_URL=\(SAME_ORIGIN_API\?'':'https:\/\/ekodi\.kr'\)/);
- assert.match(html,/assembly\.js\?v=28/);
+ assert.match(html,/assembly\.js\?v=29/);
 });
