@@ -207,8 +207,8 @@ jobs:
           grep -Fq 'store-nearby' script.js
           grep -Fq 'shopRegistryIndex' script.js
           grep -Fq 'CGMA public store card v4' cgma-sections.css
-          grep -Fq 'id="todayDiscovery"' index.html
-          grep -Fq 'id="todayPickRefresh"' index.html
+          ! grep -Fq 'id="todayDiscovery"' index.html  # 2026-12-19 회장 요청으로 홈 구획 삭제
+          ! grep -Fq 'id="todayPickRefresh"' index.html  # 2026-12-19 회장 요청으로 홈 구획 삭제
           grep -Fq 'renderTodayDiscovery' script.js
           grep -Fq 'revealRecommendedShop' script.js
           grep -Fq 'CGMA today discovery v5' cgma-sections.css
@@ -217,8 +217,8 @@ jobs:
           grep -Fq 'benefit-pin-badge' script.js
           grep -Fq 'activeBenefitEntries' script.js
           grep -Fq 'CGMA benefit map v6' cgma-sections.css
-          grep -Fq 'id="sceneDiscovery"' index.html
-          grep -Fq 'data-scene="lunch"' index.html
+          ! grep -Fq 'id="sceneDiscovery"' index.html  # 2026-12-19 회장 요청으로 홈 구획 삭제
+          ! grep -Fq 'data-scene="lunch"' index.html  # 2026-12-19 회장 요청으로 홈 구획 삭제
           grep -Fq 'renderSceneRecommendations' script.js
           grep -Fq 'sceneRecommendations' script.js
           grep -Fq 'defaultScene' script.js
@@ -308,7 +308,7 @@ jobs:
           grep -Fq 'admin-merchants.js?v=20260906-control-plane' admin/index.html
           grep -Fq 'merchantDirectoryPromise' script.js
           grep -Fq 'const registeredShops=[' script.js
-          grep -Fq '공식 등록자료에 등재된 72개 상가' index.html
+          ! grep -Fq '공식 등록자료에 등재된 72개 상가' index.html  # 2026-12-19 회장 요청으로 홈 구획 삭제
           grep -Fq 'CREATE TABLE IF NOT EXISTS cgma_merchants' functions/api/merchants.js
           grep -Fq 'merchantDefaults' functions/api/merchants.js
           grep -Fq 'id="memberReview"' admin/index.html
