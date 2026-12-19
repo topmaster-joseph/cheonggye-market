@@ -17,6 +17,8 @@ const sb=createClient(SUPABASE_URL,PUBLISHABLE_KEY,{auth:{detectSessionInUrl:tru
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 let stores=[];let selectedStore=null;let activeApprovedStore=null;let activeApprovedStoreName='';
+// 2026-12-20: 이미 내 계정에 연결된 가게(store_members). 연결 신청 기록 없이 관리자가 직접 연결한 가게도 여기서 알아본다.
+let linkedStores=new Map();let lastClaims=null;
 
 function show(id,on=true){const el=$(id);if(el)el.classList.toggle('hide',!on)}
 function status(id,text,type=''){const el=$(id);if(!el)return;el.textContent=text;el.className=`status${type?` ${type}`:''}`;el.classList.remove('hide')}
@@ -166,16 +168,31 @@ async function requestNewStore(){
 }
 document.getElementById('nsName')?.addEventListener('input',e=>{e.target.dataset.touched='1'});
 
-async function loadStores(){const r=await fetch(`${CORE}/public/stores?tenant=${TENANT}`,{cache:'no-store'});if(!r.ok)throw new Error('stores_failed');const d=await r.json();stores=d.stores||[];renderStores();}
-function renderStores(){const q=$('storeSearch').value.trim().toLowerCase();const list=stores.filter(s=>!q||`${s.name} ${s.public_address||''}`.toLowerCase().includes(q));$('storeList').innerHTML=list.map(s=>`<button class="store ${selectedStore?.id===s.id?'active':''}" data-id="${esc(s.id)}"><b>${esc(s.name)}</b><small>${esc(s.public_address||'주소 확인 중')}</small></button>`).join('')||(q?'<div class="status warn">목록에 없는 점포입니다. 아래에서 바로 신규 점포 가입신청을 할 수 있습니다.</div>':'<div class="status warn">등록된 점포가 없습니다. 아래에서 신규 점포 가입신청을 할 수 있습니다.</div>');showNewStoreForm(!list.length);$('storeList').querySelectorAll('.store').forEach(b=>{b.setAttribute('aria-pressed',String(selectedStore?.id===b.dataset.id));b.onclick=()=>{selectedStore=selectedStore?.id===b.dataset.id?null:stores.find(s=>s.id===b.dataset.id);/* 2026-12-12: 선택한 가게를 한 번 더 누르면 선택 해제 */$('claimStore').disabled=!selectedStore;renderStores();hideStatus('claimStatus');};});}
+async function loadStores(){const r=await fetch(`${CORE}/public/stores?tenant=${TENANT}`,{cache:'no-store'});if(!r.ok)throw new Error('stores_failed');const d=await r.json();stores=d.stores||[];renderStores();if(lastClaims)renderClaims();}
+function renderStores(){const q=$('storeSearch').value.trim().toLowerCase();const list=stores.filter(s=>!q||`${s.name} ${s.public_address||''}`.toLowerCase().includes(q));$('storeList').innerHTML=list.map(s=>`<button class="store ${selectedStore?.id===s.id?'active':''}${linkedStores.has(s.id)?' linked':''}" data-id="${esc(s.id)}"><b>${esc(s.name)}${linkedStores.has(s.id)?' <span class="badge approved">내 가게 · 연결됨</span>':''}</b><small>${esc(s.public_address||'주소 확인 중')}</small></button>`).join('')||(q?'<div class="status warn">목록에 없는 점포입니다. 아래에서 바로 신규 점포 가입신청을 할 수 있습니다.</div>':'<div class="status warn">등록된 점포가 없습니다. 아래에서 신규 점포 가입신청을 할 수 있습니다.</div>');showNewStoreForm(!list.length);$('storeList').querySelectorAll('.store').forEach(b=>{b.setAttribute('aria-pressed',String(selectedStore?.id===b.dataset.id));b.onclick=()=>{selectedStore=selectedStore?.id===b.dataset.id?null:stores.find(s=>s.id===b.dataset.id);/* 2026-12-12: 선택한 가게를 한 번 더 누르면 선택 해제 */$('claimStore').disabled=!selectedStore;renderStores();hideStatus('claimStatus');};});const linkedPick=Boolean(selectedStore&&linkedStores.has(selectedStore.id));$('claimStore').textContent=linkedPick?'이미 내 가게예요 · AI 혜택 보기':'이 가게를 내 점포로 신청';if(linkedPick)status('claimStatus','이미 내 계정에 연결된 가게입니다. 다시 신청할 필요 없이 아래 버튼으로 이 가게의 AI 혜택을 바로 쓸 수 있어요.');}
 
+// 내 계정에 연결된 가게(본인 행만 RLS로 읽힌다). 실패해도 신청 기록 화면은 그대로 보인다.
+async function loadLinkedStores(){
+  try{const s=await session();const uid=s?.user?.id;if(!uid)return;
+    const r=await fetch(`${SUPABASE_URL}/rest/v1/store_members?select=store_id,role&user_id=eq.${encodeURIComponent(uid)}`,{headers:{apikey:PUBLISHABLE_KEY,Authorization:`Bearer ${s.access_token}`},cache:'no-store'});
+    if(!r.ok)return;const rows=await r.json();linkedStores=new Map((Array.isArray(rows)?rows:[]).map(row=>[String(row.store_id),row.role||'store_member']));
+  }catch{/* 연결 표시만 못 할 뿐 */}
+}
 async function loadClaims(){
-  const d=await api(MEMBERSHIP,'/mine');
-  const claims=d.claims||[];
+  const [d]=await Promise.all([api(MEMBERSHIP,'/mine'),loadLinkedStores()]);
+  lastClaims=d.claims||[];
   if(d.profile){$('displayName').value=d.profile.display_name||'';$('phone').value=d.profile.phone||'';}
+  renderClaims();if(stores.length)renderStores();
+}
+function renderClaims(){
+  // 승인 기록이 없는데 이미 연결된 상인회 가게(관리자 직접 연결)도 「점포 연결 완료」로 보인다.
+  const approvedIds=new Set((lastClaims||[]).filter(c=>c.status==='approved').map(c=>String(c.store_id)));
+  const linkedOnly=[...linkedStores.keys()].filter(id=>!approvedIds.has(id)).map(id=>stores.find(st=>String(st.id)===id)).filter(Boolean)
+    .map(st=>({id:`linked-${st.id}`,store_id:st.id,status:'approved',linked:true,store:{name:st.name,slug:st.slug||''}}));
+  const claims=[...linkedOnly,...(lastClaims||[])];
   show('claimsCard',true);
   const label={pending:'점포 연결 대기',approved:'점포 연결 완료',rejected:'반려',withdrawn:'철회'};
-  $('claims').innerHTML=claims.length?claims.map(c=>`<div class="claim"><div class="row claim-head"><b>${esc(c.store?.name||'점포')}</b><span class="badge ${esc(c.status)}">${label[c.status]||esc(c.status)}</span></div><p class="subtle">${esc(c.store?.slug||'')} · ${new Date(c.requested_at).toLocaleDateString('ko-KR')}</p>${c.admin_note?`<p class="subtle">확인 메모: ${esc(c.admin_note)}</p>`:''}${c.status==='approved'?`<button class="ghost connect" data-store="${esc(c.store_id)}">이 가게 AI 혜택 보기</button>`:''}${c.status==='pending'?`<button class="secondary withdraw" data-id="${esc(c.id)}">신청 철회</button>`:''}</div>`).join(''):'<div class="status">정회원 승인이 완료되었습니다. 위 「내 가게 연결」에서 가게를 선택해 신청해 주세요.</div>';
+  $('claims').innerHTML=claims.length?claims.map(c=>`<div class="claim"><div class="row claim-head"><b>${esc(c.store?.name||'점포')}</b><span class="badge ${esc(c.status)}">${label[c.status]||esc(c.status)}</span></div><p class="subtle">${c.linked?'내 계정에 연결된 가게':`${esc(c.store?.slug||'')} · ${new Date(c.requested_at).toLocaleDateString('ko-KR')}`}</p>${c.admin_note?`<p class="subtle">확인 메모: ${esc(c.admin_note)}</p>`:''}${c.status==='approved'?`<button class="ghost connect" data-store="${esc(c.store_id)}">이 가게 AI 혜택 보기</button>`:''}${c.status==='pending'?`<button class="secondary withdraw" data-id="${esc(c.id)}">신청 철회</button>`:''}</div>`).join(''):'<div class="status">정회원 승인이 완료되었습니다. 위 「내 가게 연결」에서 가게를 선택해 신청해 주세요.</div>';
   $('claims').querySelectorAll('.connect').forEach(b=>b.onclick=()=>{
     const claim=claims.find(c=>String(c.store_id)===String(b.dataset.store));
     setMarketingStore(b.dataset.store,claim?.store?.name||'승인된 내 점포');
@@ -338,7 +355,8 @@ $('logout').onclick=async()=>{await sb.auth.signOut();await signedOutUI()};
 document.querySelectorAll('input[name="storeRegistryState"]').forEach(input=>input.addEventListener('change',()=>{const isNew=storeRegistryState()==='new';show('newStoreHint',isNew);$('storeNameApply').placeholder=isNew?'신규 상호명 직접 입력':'상호명';$('storeAddressApply').placeholder=isNew?'신규 점포의 무안군 청계면 이하 주소':'무안군 청계면 이하 주소';}));
 $('storeSearch').addEventListener('input',renderStores);
 $('newStoreForm').addEventListener('submit',ev=>{ev.preventDefault();requestNewStore()});
-$('claimStore').onclick=async()=>{if(!selectedStore)return;const displayName=$('displayName').value.trim(),phone=$('phone').value.trim();if(!displayName||!phone)return status('claimStatus','점포 연결 확인을 위해 이름과 연락처를 입력해 주세요.','warn');$('claimStore').disabled=true;try{const d=await api(MEMBERSHIP,'/claim',{method:'POST',body:JSON.stringify({store_id:selectedStore.id,display_name:displayName,phone,note:$('claimNote').value.trim()})});status('claimStatus',d.already_pending?'이미 점포 연결 승인 대기 중입니다.':'점포 연결 신청을 접수했습니다.');setStage(4);await loadClaims()}catch(e){status('claimStatus',e.message==='already_store_member'?'이미 연결된 점포입니다.':e.message==='name_phone_required'?'이름과 연락처를 입력해 주세요.':'신청을 처리하지 못했습니다.','error')}finally{$('claimStore').disabled=false}};
+const useLinkedStore=(store)=>{linkedStores.set(String(store.id),linkedStores.get(String(store.id))||'store_member');setMarketingStore(store.id,store.name);status('claimStatus','이미 내 계정에 연결된 가게입니다. 아래에서 이 가게의 AI 혜택을 바로 쓸 수 있어요.');renderStores();if(lastClaims)renderClaims();$('serviceCard')?.scrollIntoView({behavior:'smooth',block:'start'});};
+$('claimStore').onclick=async()=>{if(!selectedStore)return;if(linkedStores.has(String(selectedStore.id)))return useLinkedStore(selectedStore);const displayName=$('displayName').value.trim(),phone=$('phone').value.trim();if(!displayName||!phone)return status('claimStatus','점포 연결 확인을 위해 이름과 연락처를 입력해 주세요.','warn');$('claimStore').disabled=true;try{const d=await api(MEMBERSHIP,'/claim',{method:'POST',body:JSON.stringify({store_id:selectedStore.id,display_name:displayName,phone,note:$('claimNote').value.trim()})});status('claimStatus',d.already_pending?'이미 점포 연결 승인 대기 중입니다.':'점포 연결 신청을 접수했습니다.');setStage(4);await loadClaims()}catch(e){if(e.message==='already_store_member')return useLinkedStore(selectedStore);status('claimStatus',e.message==='name_phone_required'?'이름과 연락처를 입력해 주세요.':'신청을 처리하지 못했습니다.','error')}finally{$('claimStore').disabled=false}};
 $('activateService').onclick=()=>{
   if(!activeApprovedStore)return status('serviceStatus','승인된 점포를 먼저 선택해 주세요.','warn');
   const target=marketingWorkspaceUrl(activeApprovedStore);
