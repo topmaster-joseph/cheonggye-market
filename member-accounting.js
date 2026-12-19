@@ -1,10 +1,10 @@
 // 정회원 마이페이지 '수입·지출' 탭.
-// 정회원: EKODI 공통 회계 모듈(통장현황·세부내역·예산 대비 집행)을 열람 모드로 띄운다.
+// 정회원: EKODI 공통 회계 모듈(총괄표·세부내역·통장현황)을 열람 모드로 띄운다.
 // 그 밖의 방문자: 총무가 공개한 연도의 항목별 합계(공개 요약)만 보여 준다.
 const root = document.getElementById('cgmaAccountingRoot');
 const ORIGIN = 'https://ekodi.kr';
 const API = '/storage/api/control/storage/google/cheonggye-accounting';
-const UI = '/cgma/admin/assets/cgma-accounting-ui.js?v=accounting-20261219-receipts';
+const UI = '/cgma/admin/assets/cgma-accounting-ui.js?v=accounting-20261219-tabs';
 const SESSION_KEY = 'sb-renzehysxirjilvdxacv-auth-token';
 const local = ['localhost', '127.0.0.1'].includes(location.hostname);
 const sameOrigin = location.origin === ORIGIN || local;
