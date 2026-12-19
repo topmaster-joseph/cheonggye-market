@@ -8,7 +8,7 @@
   const setHref=(name,value)=>{const el=$(name);if(el)el.href=route(value)};
   setHref('resourceBack','/#resources');setHref('resourceHome','/');
   if(id==='member-registration'){location.replace(route('/member'));return}
-  if(id==='merchant-list-2024'){location.replace(route('/#registered-market'));return}
+  if(id==='merchant-list-2024'){location.replace(route('/#market-map'));return}
 
   function renderText(text){
     const lines=String(text||'').replace(/\r/g,'').split('\n');
