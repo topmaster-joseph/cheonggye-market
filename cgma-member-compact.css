@@ -39,3 +39,8 @@
 .acc-pub-table th{background:#f4f7f5;font-weight:800}
 .acc-pub-table .num{text-align:right;white-space:nowrap}
 .acc-pub-table tr.total td{font-weight:800;border-bottom:0;background:#fafcfb}
+
+/* 2026-12-19: 마이페이지(/my/) 첫 탭 프레임 안 — 머리·바닥·하단 메뉴·겹치는 계정 버튼 숨김 */
+html.cgma-embed-my body{padding-top:0!important;padding-bottom:0!important;background:#fff}
+html.cgma-embed-my header.cgma-shared-header,html.cgma-embed-my footer[data-ekodi-footer],html.cgma-embed-my .ekodi-common-footer,html.cgma-embed-my .cgma-mobile-dock,html.cgma-embed-my .compact-hero,html.cgma-embed-my .account-strip .account-actions,html.cgma-embed-my .cgma-help-tab,html.cgma-embed-my [data-ekodi-help]{display:none!important}
+html.cgma-embed-my main{margin-top:0!important;padding-top:4px!important}
