@@ -5,8 +5,9 @@ const won=x=>Number(x||0).toLocaleString('ko-KR')+'원';
 const DAY='2026년 12월 17일(목)';
 const GIFT='쓰레기봉투 50L 1묶음';
 let s=null,active='',busy=false,authenticated=false,myName='',rosterEditing=null,memberEditing=null;
-// 예산안 탭 안의 세부 보기: 총회 행사 예산 · 2026년 결산 · 2027년 예산(결산·예산은 EKODI 상인회 회계에서 총무가 공개한 항목별 합계만).
-const BUDGET_VIEWS=[['assembly','총회 예산'],['2026','2026년 결산'],['2027','2027년 예산'],['2027-settle','2027년 결산']];
+// 예산안 탭 안의 세부 보기(2026-12-19 회장 요청: 총회 예산 삭제): 2026 예산 · 2026 결산 · 2027 예산 · 2027 결산.
+// 모두 EKODI 상인회 회계에서 총무가 공개한 항목별 합계만. 키 '2026'·'2027-settle'은 기존 링크(?view=) 호환을 위해 유지.
+const BUDGET_VIEWS=[['2026-budget','2026 예산'],['2026','2026 결산'],['2027','2027 예산'],['2027-settle','2027 결산']];
 const ACCOUNTING_ADMIN='https://ekodi.kr/cgma/admin/accounting?tab=settings';
 let budgetView='',summaries={};
 // 2026-12-19: cgma.or.kr 에서는 같은 주소(/storage/… → ekodi.kr 별칭 프록시)로 부른다. ekodi.kr 저장소 API는 cgma.or.kr 교차출처(CORS)를 허용하지 않아
@@ -24,6 +25,8 @@ const QR_LIB=new URL('qrcode.min.js?v=1',document.currentScript?.src||location.h
 let checkinDone=null,checkinBusy=false,qrCode='',qrRotateArmed=false;
 const checkinMsg=m=>m.includes('invalid_code')?'QR이 바뀌었거나 맞지 않습니다. 현장에 있는 QR을 다시 찍어 주세요.':m.includes('event_not_started')?'출석 체크는 총회 당일(12월 17일)에 할 수 있습니다.':m.includes('checkin_closed')?'총회 출석 체크가 끝났습니다. 상인회에 말씀해 주세요.':m.includes('checkin_busy')?'출석 체크가 몰리고 있습니다. 잠시 후 다시 눌러 주세요.':m.includes('store_and_name_required')?'상호와 성명을 입력해 주세요.':m.includes('checkin_unavailable')?'아직 총회 정보가 공개되지 않았습니다.':'출석을 체크하지 못했습니다. 잠시 후 다시 시도하거나 접수처에 말씀해 주세요.';
 // 2026-12-15 회장 요청: 출석체크를 참가신청 옆 탭으로. QR로 들어오면 이 탭이 바로 열린다.
+// 2026-12-19 회장 요청: 출석체크 탭 버튼 삭제 → 출석 QR(?checkin=코드)로 들어온 경우에만 탭이 생긴다.
+const CHECKIN_TAB=CHECKIN_CODE?{'출석체크':checkinTab}:{};
 function checkinTab(){
  if(CHECKIN_CODE)return checkinCard();
  return '<section class="checkin-card" id="checkinCard"><h2>📱 총회 출석 체크</h2><p class="hint">'+DAY+' 정기총회 당일, 행사장에 있는 <b>출석 QR</b>을 휴대폰으로 찍으면 이 화면에서 상호·성명을 입력하고 본인 또는 대리로 출석을 체크할 수 있습니다.</p>'
@@ -88,7 +91,7 @@ const reportsView=()=>memberView()||Boolean(s?.reportsVisible);
 let publicDone=null;
 // 화면 그대로 수정: 임원이 「화면에서 수정」을 누르면 보이는 목록·표가 그 자리에서 편집 칸이 된다(글상자 형식 없음).
 let editMode='';
-const EDITABLE=new Set(['기본계획','회의안건','경과보고','예산안']);
+const EDITABLE=new Set(['기본계획','회의안건','경과보고']);
 const ce=(f,v,cls,ph)=>'<span class="ce '+(cls||'')+'" contenteditable="true" role="textbox" data-f="'+f+'" data-ph="'+E(ph||'')+'">'+E(v??'')+'</span>';
 const editBar=()=>officer()?(editMode===active?'<div class="savebar" role="region" aria-label="수정 저장"><span>화면에서 수정 중 · 작업본(공개본은 회장 승인 후 반영)</span><button type="button" id="editCancel">취소</button><button type="button" class="primary" id="editSave">작업본 저장</button></div>':'<p class="edit-toggle"><button type="button" id="editStart">✎ 화면에서 수정</button></p>'):'';
 const rowTools=()=>'<span class="row-tools"><button type="button" data-move="-1" aria-label="위로">↑</button><button type="button" data-move="1" aria-label="아래로">↓</button><button type="button" class="danger" data-remove aria-label="삭제">삭제</button></span>';
@@ -212,19 +215,9 @@ function bankSection(list,y,blank){
    :'<p class="hint">'+(blank?E(y)+'년 말 잔액과 통장사본을 이곳에 붙입니다.':'공개된 통장사본이 아직 없습니다.')+'</p>')
   +(officer()?'<p class="hint">임원 안내: <a href="'+E(ACCOUNTS_ADMIN)+'">수입·지출 관리 → 통장현황</a>에서 ‘📷 통장사본 찍기’로 올리고 ‘총회 공개’를 체크하면 이곳에 보입니다. 계좌번호가 보이면 가린 사진을 올려 주세요.</p>':'');
 }
-function budgetTab(){const d=plan();
- if(!budgetView){const v=new URL(location.href).searchParams.get('view');budgetView=BUDGET_VIEWS.some(([k])=>k===v)?v:'assembly';}
- if(budgetView!=='assembly')return yearTab(budgetView);
- if(!d)return '<h2>예산안</h2>'+budgetNav()+notPublished;
- if(editing())return '<h2>예산안</h2>'+budgetNav()+'<h3 class="subhead">총회 예산</h3>'+draftBadge()+'<div class="table-wrap"><table class="budget editing" data-list="budget"><thead><tr><th scope="col">항목</th><th scope="col">산출 근거</th><th scope="col">수량</th><th scope="col">단가(원)</th><th scope="col">금액</th><th scope="col"><span class="sr">관리</span></th></tr></thead><tbody>'
-   +(s.draft.budgetLines||[]).map(budgetEditRow).join('')+'</tbody><tfoot><tr><th scope="row" colspan="4">합계</th><td class="num"><strong data-total>'+won(s.draft.budgetTotal)+'</strong></td><td></td></tr></tfoot></table></div>'
-   +'<p><button type="button" data-add="budget">+ 항목 추가</button></p><p class="hint">금액과 합계는 수량×단가로 자동 계산됩니다.</p>'+editBar();
- const lines=d.budgetLines||[];
- let html='<h2>예산안</h2>'+budgetNav()+'<h3 class="subhead">총회 예산</h3>'+draftBadge()+'<div class="table-wrap"><table class="budget"><thead><tr><th scope="col">항목</th><th scope="col">산출 근거</th><th scope="col">수량</th><th scope="col">단가</th><th scope="col">금액</th></tr></thead><tbody>'
-  +lines.map(l=>'<tr><th scope="row">'+E(l.item)+'</th><td>'+E(l.basis)+'</td><td class="num">'+Number(l.qty).toLocaleString('ko-KR')+'</td><td class="num">'+won(l.unit)+'</td><td class="num">'+won(l.amount)+'</td><td class="calc">'+Number(l.qty).toLocaleString('ko-KR')+' × '+won(l.unit)+'</td></tr>').join('')
-  +'</tbody><tfoot><tr><th scope="row" colspan="4">합계</th><td class="num"><strong>'+won(d.budgetTotal)+'</strong></td></tr></tfoot></table></div>'
-  +'<ul class="budget-notes"><li>기념품(쓰레기봉투 50L 1묶음)은 실제 참석한 정회원에게만 전달하며, 미참석 인원분은 구매하지 않습니다.</li><li>1묶음 매수와 단가는 구매 시 확인합니다(확인필요).</li><li>식사는 제공하지 않습니다.</li><li>집행 내역은 상인회 회계 기준에 따라 정리합니다.</li></ul>';
- return html+editBar();
+function budgetTab(){
+ if(!budgetView){const v=new URL(location.href).searchParams.get('view');budgetView=BUDGET_VIEWS.some(([k])=>k===v)?v:BUDGET_VIEWS[0][0];}
+ return yearTab(budgetView);
 }
 function publicSignup(p){
  const done=publicDone?'<p class="status">신청이 접수되었습니다: <strong>'+E(publicDone.no)+'번 · '+E(publicDone.store)+' · '+E(publicDone.name)+'</strong><br>임원 확인 후 확정됩니다. 변경·취소는 상인회 임원에게 문의해 주세요.</p>':'';
@@ -463,7 +456,6 @@ function collectEdit(){
  if(active==='기본계획')return {venue:txt(document,'venue'),count:Number(val(document,'count')||0),venueConfirmed:Boolean(document.querySelector('[data-f="venueConfirmed"]')?.checked)};
  if(active==='회의안건')return {host:txt(document,'host'),agenda:rows('agenda').map(r=>({time:txt(r,'time'),kind:val(r,'kind')||'진행',title:txt(r,'title'),detail:txt(r,'detail'),owner:txt(r,'owner')})).filter(a=>a.title)};
  if(active==='경과보고')return {progress:rows('progress').map(r=>({period:txt(r,'period'),title:txt(r,'title'),detail:txt(r,'detail')})).filter(a=>a.title)};
- if(active==='예산안')return {budgetLines:rows('budget').map(r=>({item:txt(r,'item'),basis:txt(r,'basis'),qty:String(val(r,'qty')).replace(/[^0-9]/g,'')||'0',unit:String(val(r,'unit')).replace(/[^0-9]/g,'')||'0'})).filter(l=>l.item)};
  return null;
 }
 function recalcBudget(){let total=0;document.querySelectorAll('[data-list="budget"] [data-row]').forEach(r=>{const a=Number(val(r,'qty')||0)*Number(val(r,'unit')||0);total+=a;const cell=r.querySelector('[data-amount]');if(cell)cell.textContent=won(a);});const t=document.querySelector('[data-total]');if(t)t.textContent=won(total);}
@@ -516,9 +508,9 @@ function render(){
  status.className='account-state';status.innerHTML=authenticated?'<span class="on" aria-label="로그인 중">●</span> <b>'+E(myName||'이름 미등록')+'</b> · '+E(grade||'등급 확인 중'):'<span class="off">○ 비로그인</span>';$('account').append(status);
  if(!authenticated){const a=document.createElement('a');a.className='action';a.href=P.loginUrl();a.textContent='에코디 통합 로그인';$('account').append(a);}
  else{const b=document.createElement('button');b.textContent='로그아웃';b.onclick=async()=>{try{await P.signOut();location.reload()}catch{$('message').textContent='로그아웃 실패'}};$('account').append(b);}
- const sections=memberView()?{'기본계획':basicPlan,'회의안건':agendaTab,'경과보고':progressTab,'예산안':budgetTab,'참가신청':signup,'출석체크':checkinTab,...(officer()?{'참석관리':attendance,'준비점검':prepTab,'공개관리':publishTab}:{'참석자명단':roster})}
-  :reportsView()?{'기본계획':basicPlan,'회의안건':agendaTab,'경과보고':progressTab,'예산안':budgetTab,'참가신청':signup,'출석체크':checkinTab}
-  :{'기본계획':basicPlan,'회의안건':agendaTab,'참가신청':signup,'출석체크':checkinTab};
+ const sections=memberView()?{'기본계획':basicPlan,'회의안건':agendaTab,'경과보고':progressTab,'예산안':budgetTab,'참가신청':signup,...CHECKIN_TAB,...(officer()?{'참석관리':attendance,'준비점검':prepTab,'공개관리':publishTab}:{'참석자명단':roster})}
+  :reportsView()?{'기본계획':basicPlan,'회의안건':agendaTab,'경과보고':progressTab,'예산안':budgetTab,'참가신청':signup,...CHECKIN_TAB}
+  :{'기본계획':basicPlan,'회의안건':agendaTab,'참가신청':signup,...CHECKIN_TAB};
  if(!sections[active]){let requested=new URL(location.href).searchParams.get('tab');if(requested==='참석자명단'&&sections['참석관리'])requested='참석관리';active=sections[requested]?requested:(CHECKIN_CODE?'출석체크':'기본계획');}
  $('tabs').replaceChildren();$('tabs').dataset.count=String(Object.keys(sections).length);
  for(const name of Object.keys(sections)){const b=document.createElement('button');b.textContent=name==='회의안건'?AGENDA_TITLE:name;b.setAttribute('aria-pressed',String(active===name));b.onclick=()=>{active=name;const u=new URL(location.href);u.searchParams.set('tab',name);history.replaceState(history.state,'',u);$('message').textContent='';render()};$('tabs').append(b);}
