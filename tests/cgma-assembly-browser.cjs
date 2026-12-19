@@ -55,7 +55,7 @@ const server=createServer((req,res)=>{
    await fit('initial');
    const tabs=await page.locator('#tabs button').allTextContents();
    // 누구나: 개요·안건·참가신청 / 정회원·임원: 전체 + 참석자명단(신청순 연번·상호·이름)
-   const expected=role==='anonymous'?['기본계획','회의안건/순서','참가신청','출석체크']:['기본계획','회의안건/순서','경과보고','예산안','참가신청','출석체크',...(role==='chair'||role==='officer'?['참석관리','준비점검','공개관리']:['참석자명단'])];
+   const expected=role==='anonymous'?['기본계획','회의안건/순서','참가신청']:['기본계획','회의안건/순서','경과보고','예산안','참가신청',...(role==='chair'||role==='officer'?['참석관리','준비점검','공개관리']:['참석자명단'])];
    assert.deepEqual(tabs,expected,width+' '+role+' tabs');
    assert.equal(await page.getByText('개최일 설문').count(),0);assert.equal(await page.getByText('회의자료').count(),0);
    const open=async name=>{await page.getByRole('button',{name,exact:true}).click();await fit(name);};
@@ -64,14 +64,16 @@ const server=createServer((req,res)=>{
     assert.equal(await page.getByText('비비큐 무안청계점').count(),0);
     assert.equal(await page.getByRole('button',{name:'예산안',exact:true}).count(),0);assert.equal(await page.getByRole('button',{name:'경과보고',exact:true}).count(),0);
     await open('참가신청');assert.ok(await page.getByText('회장 승인 후 공개합니다').first().isVisible());
-    await open('출석체크');assert.ok(await page.locator('#checkinCard').getByText('총회 출석 체크').isVisible(),'check-in tab shows card');assert.ok(await page.getByText('실제 참석한 정회원에게 드립니다').isVisible());
+    assert.equal(await page.getByRole('button',{name:'출석체크',exact:true}).count(),0,'check-in tab button removed (QR only)');
    }else{
     assert.ok(await page.getByText('2026년 12월 17일(목) 오후 3시~4시').isVisible());
     await open('회의안건/순서');assert.equal(await page.locator('table.agenda-table tbody tr').count(),7);assert.ok(await page.getByText('진행 : 정경탁 기획팀장').isVisible());assert.equal(await page.locator('table.agenda-table thead th').allTextContents().then(x=>x.join('|')),'순|시간|제목|구분|세부내용|담당');{const hs=await page.locator('table.agenda-table tbody tr').evaluateAll(rs=>rs.map(r=>r.cells.length));assert.ok(hs.every(n=>n===6),'one row per agenda item');}assert.ok(await page.getByText('지난 1년간 경과보고').first().isVisible());
     await open('경과보고');assert.equal(await page.locator('ol.progress > li').count(),8);{const ps=await page.locator('ol.progress > li .period').allTextContents();const k=t=>{const m=String(t).match(/(\d{4})\D?(\d{1,2})?\D?(\d{1,2})?/);return m?m[1]+String(m[2]||'0').padStart(2,'0')+String(m[3]||'0').padStart(2,'0'):''};for(let i=1;i<ps.length;i++)assert.ok(k(ps[i-1])>=k(ps[i]),'progress desc '+ps.join(','));}assert.equal(await page.locator('ol.progress > li.todo').count(),1);assert.equal(await page.getByText('상품권').count(),0);
-    await open('예산안');assert.equal(await page.locator('table.budget tbody tr').count(),5);
-    assert.ok(await page.locator('table.budget tfoot').getByText('595,000원').isVisible());
-    assert.ok(await page.getByText('수량').count()>0);
+    // 2026-12-19: 총회 예산 삭제 → 2026 예산 · 2026 결산 · 2027 예산 · 2027 결산
+    await open('예산안');assert.deepEqual(await page.locator('.subtabs button').allTextContents(),['2026 예산','2026 결산','2027 예산','2027 결산']);
+    assert.equal(await page.getByText('총회 예산').count(),0);assert.equal(await page.locator('table.budget').count(),0);
+    assert.equal(await page.locator('.subtabs button[aria-pressed=true]').textContent(),'2026 예산');await page.locator('table.settle thead').first().getByText('산출 근거').waitFor();
+    await page.locator('[data-budget-view="2026"]').click();await fit('settle 2026');await page.getByRole('heading',{name:'통장현황',exact:true}).waitFor();assert.ok(await page.locator('table.settle thead').first().getByText('수입액').isVisible());
     await open('참가신청');
     if(role==='member'){assert.ok(await page.getByText('참석 신청 완료').isVisible());assert.equal(await page.locator('input[type=radio][name=choice]').count(),2);}
     if(role==='officer'){assert.ok(await page.getByText('회장 승인 후 공개합니다').isVisible());}
@@ -80,8 +82,6 @@ const server=createServer((req,res)=>{
      assert.equal(await page.locator('textarea').count(),0);
      await open('기본계획');await page.locator('#editStart').click();assert.equal((await page.locator('[data-f=venue]').textContent()).trim(),'비비큐 무안청계점');assert.equal(await page.locator('input[name=date],select[name=date],[data-f=date]').count(),0);assert.ok(await page.locator('.savebar #editSave').isVisible());await fit('plan edit');await page.locator('#editCancel').click();
      await open('회의안건/순서');await page.locator('#editStart').click();assert.equal(await page.locator('[data-list=agenda] [data-row]').count(),7);assert.equal(await page.locator('[data-list=agenda] [data-f=owner]').count(),7,'owner cells');assert.equal(await page.locator('[data-f=host]').count(),1,'host editable');await page.locator('[data-add=agenda]').click();assert.equal(await page.locator('[data-list=agenda] [data-row]').count(),8);await fit('agenda edit');await page.locator('#editCancel').click();
-     await open('예산안');await page.locator('#editStart').click();const gift=page.locator('[data-list=budget] [data-row]').filter({hasText:'참석 기념품'});assert.equal(await gift.locator('[data-f=qty]').inputValue(),'50');assert.equal(await gift.locator('[data-f=unit]').inputValue(),'7900');
-     await gift.locator('[data-f=qty]').fill('40');assert.ok((await page.locator('[data-total]').textContent()).includes('원'));await fit('budget edit');await page.locator('#editCancel').click();
      await open('공개관리');
      assert.equal(await page.locator('#publish').count(),role==='chair'?1:0,role+' publish button');
      if(role==='officer')assert.ok(await page.getByText('회장 계정으로 로그인하면').isVisible());
