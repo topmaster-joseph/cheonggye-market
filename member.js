@@ -16,6 +16,8 @@ const sb=createClient(SUPABASE_URL,PUBLISHABLE_KEY,{auth:{detectSessionInUrl:tru
 
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+// 2026-12-20 회장 지시: 「내 가게 연결」 기능 보류 — 승인된 정회원에게 가게 연결·신청 목록·가게 AI 혜택 화면을 보이지 않는다.
+const STORE_LINK_ON_HOLD=true;
 let stores=[];let selectedStore=null;let activeApprovedStore=null;let activeApprovedStoreName='';
 
 function show(id,on=true){const el=$(id);if(el)el.classList.toggle('hide',!on)}
@@ -194,12 +196,19 @@ const MEMBER_STATE={
   signedOut:{top:'상인회 회원가입',kicker:'MEMBER SIGN UP',title:'청계면상인회<br>회원가입',lead:'EKODI 통합인증 이메일 아이디로 바로 가입하고, 정회원 신청까지 한 번에 접수합니다. 이미 회원이면 아래 ‘Google 로그인’ 또는 ‘이메일 로그인’을 누르세요.',account:'FREE MEMBER · GOOGLE VERIFIED'},
   free:{top:'무료회원 · 정회원 신청',kicker:'FREE MEMBER',title:'무료회원으로 로그인했습니다.',lead:'상인회 정회원이 되려면 아래에서 심사에 필요한 정보만 입력해 신청해 주세요.',account:'FREE MEMBER · GOOGLE VERIFIED'},
   pending:{top:'무료회원 · 정회원 심사 중',kicker:'FREE MEMBER · 심사 중',title:'정회원 신청을<br>검토하고 있습니다.',lead:'임원 검수가 끝나면 같은 계정으로 내 가게를 연결할 수 있습니다.',account:'FREE MEMBER · 정회원 심사 중'},
-  member:{top:'정회원 · 내 가게',kicker:'REGULAR MEMBER',title:'정회원 승인 완료,<br>이제 내 가게를 연결하세요.',lead:'승인된 점포에는 내 가게 관리와 Marketing AI Basic이 정회원 혜택으로 제공됩니다.',account:'정회원 · GOOGLE VERIFIED'}
+  member:{top:'정회원 · 마이페이지',kicker:'REGULAR MEMBER',title:'정회원 승인 완료',lead:'마이페이지에서 수입·지출 총괄표와 상인회 소식지를 바로 볼 수 있습니다.',account:'정회원 · GOOGLE VERIFIED'}
 };
 const DEFAULT_LEAD=$('memberHeroLead')?.textContent||'';
 function applyMemberState(key){const s=MEMBER_STATE[key]||MEMBER_STATE.signedOut;const set=(id,v,html)=>{const n=$(id);if(n)html?n.innerHTML=v:n.textContent=v};set('memberTopStatus',s.top);set('memberHeroKicker',s.kicker);set('memberHeroTitle',s.title,true);set('memberHeroLead',s.lead||DEFAULT_LEAD);set('accountKicker',s.account);document.body.dataset.memberState=key}
-async function authorizedUI(){applyMemberState('member');show('accessCard',false);show('storeCard',true);setStage(4);try{await Promise.all([loadStores(),loadClaims()])}catch{status('claimStatus','회원 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.','error')}}
-function unregisteredUI(s,access={}){show('storeCard',false);show('claimsCard',false);show('serviceCard',false);show('accessCard',true);$('accessEmail').textContent=s.user.email||'Google 로그인 계정';const pending=access.status==='pending';applyMemberState(pending?'pending':'free');$('accessCopy').textContent=pending?'정회원 신청이 접수되어 임원 검수 중입니다.':'무료 로그인은 완료되었습니다. 정회원 심사에 필요한 정보만 추가로 입력해 주세요.';if(pending){status('accessRequestStatus','정회원 신청이 이미 접수되어 검수 중입니다. 승인되면 같은 계정으로 바로 이용할 수 있습니다.');$('requestAccess').disabled=true;setStage(3)}else{setStage(2)}}
+// 승인된 정회원은 마이페이지 하나에서 본다: 따로 연 회원 화면은 마이페이지(같은 탭 선택)로 옮긴다. ?stay=1 이면 머문다.
+function inFrame(){try{return window.top!==window.self}catch{return true}}
+function mypageUrl(){const q=new URLSearchParams(location.search);const tab=(q.get('tab')==='accounting'||location.hash==='#accounting')?'my-accounting':'my-member';return `${location.pathname.startsWith('/cgma/')?'/cgma/my/':'/my/'}?tab=${tab}`}
+async function authorizedUI(){applyMemberState('member');show('accessCard',false);
+  if(STORE_LINK_ON_HOLD){show('storeCard',false);show('claimsCard',false);show('serviceCard',false);show('memberApprovedCard',true);setStage(3);
+    if(!inFrame()&&!new URLSearchParams(location.search).has('stay'))location.replace(mypageUrl());
+    return;}
+  show('storeCard',true);setStage(4);try{await Promise.all([loadStores(),loadClaims()])}catch{status('claimStatus','회원 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.','error')}}
+function unregisteredUI(s,access={}){show('memberApprovedCard',false);show('storeCard',false);show('claimsCard',false);show('serviceCard',false);show('accessCard',true);$('accessEmail').textContent=s.user.email||'Google 로그인 계정';const pending=access.status==='pending';applyMemberState(pending?'pending':'free');$('accessCopy').textContent=pending?'정회원 신청이 접수되어 임원 검수 중입니다.':'무료 로그인은 완료되었습니다. 정회원 심사에 필요한 정보만 추가로 입력해 주세요.';if(pending){status('accessRequestStatus','정회원 신청이 이미 접수되어 검수 중입니다. 승인되면 같은 계정으로 바로 이용할 수 있습니다.');$('requestAccess').disabled=true;setStage(3)}else{setStage(2)}}
 
 async function signedInUI(s){
   signupMode(false);
@@ -213,7 +222,7 @@ async function signedInUI(s){
     else{unregisteredUI(s,access);if(autoRequestAfterSignup&&access.status!=='pending'){autoRequestAfterSignup=false;await requestSiteAccess();}}
   }catch{show('accessCard',true);show('storeCard',false);status('accessRequestStatus','정회원 권한 확인에 실패했습니다. 잠시 후 다시 시도해 주세요.','error');setStage(2)}
 }
-async function signedOutUI(){applyMemberState('signedOut');show('memberAdminEntry',false);show('loginCard',false);show('accountCard',false);show('accessCard',true);signupMode(true);show('storeCard',false);show('claimsCard',false);show('serviceCard',false);setStage(1);}
+async function signedOutUI(){applyMemberState('signedOut');show('memberApprovedCard',false);show('memberAdminEntry',false);show('loginCard',false);show('accountCard',false);show('accessCard',true);signupMode(true);show('storeCard',false);show('claimsCard',false);show('serviceCard',false);setStage(1);}
 
 // ── 비로그인 상인회 회원가입(2026-12-12 회장 요청) ──
 // EKODI 통합인증(같은 Supabase Auth)의 이메일 아이디·비밀번호로 가입하고, 메일 인증코드를 확인하면
