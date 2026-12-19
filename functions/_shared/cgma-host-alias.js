@@ -17,6 +17,9 @@ const TENANT_DELEGATED = [
   /^\/motor-festival-2026(?:\/|$)/,
   /^\/accounting\/?$/,
   /^\/member\/accounting(?:\/|$)/,
+  // 2026-12-19: 상인회 마이페이지(정회원 신청 승인 등 업무 탭). ekodi.kr/cgma/admin/<키> 가 /cgma/my/?tab=<키> 로 보내므로
+  // cgma.or.kr/my 도 같은 화면이어야 한다(없으면 '페이지를 찾을 수 없습니다').
+  /^\/my(?:\/|$)/,
   /^\/marketing(?:\/|$)/,
   /^\/edocs?(?:\/|$)/,
 ];
@@ -31,12 +34,19 @@ const PLATFORM_ROOTS = [
   /^\/marketing-connect-api(?:\/|$)/,
   /^\/storage\//,
   /^\/tenant-finance-admin\.js$/,
+  /^\/sosik(?:\/|$)/,
 ];
 // Pages Functions own these /api endpoints on cgma.or.kr; every other /api path is EKODI's.
 const PAGES_API = new Set(['admin-market-interventions','admin-session','admin-store-health','ai-education-responses','ai-education-share','ai-education-stats','festival-booths-admin','festival-booths','festival-coupon-merchants-admin','festival-coupon-merchants','ip-archive','ip-share','ip-shares','merchants','news','notices','parking-petition','resources','schedule','site-mode','store-events','store-experiments']);
 function isPlatformApi(path) {
   const m = /^\/api\/([^/?#]+)/.exec(path);
   return Boolean(m) && !PAGES_API.has(m[1].replace(/\.js$/, ''));
+}
+
+// EKODI 화면이 상대주소로 부르는 통합 로그인은 ekodi.kr에서만 연다(상인회 다른 화면과 같은 방식).
+export function authRedirectTarget(pathname, search = '') {
+  const path = String(pathname || '');
+  return /^\/auth(?:\/|$)/.test(path) ? `${INTERNAL_ORIGIN}${path}${search}` : null;
 }
 
 export function aliasTarget(pathname, search = '') {
