@@ -3,7 +3,8 @@
 reset role;
 alter table public.people add column if not exists display_name text;
 update public.people set display_name='회원'||right(id::text,1);
-update public.cgma_assembly_2026 set published=jsonb_set(published,'{date}','"2026-12-17"');
+-- 2026-12-19: 실제 총회일(2026-12-17)이 지나 rsvp_closed 로 실패했다. 신청 마감 전 상황을 날짜와 무관하게 재현하도록 '오늘+2일'.
+update public.cgma_assembly_2026 set published=jsonb_set(published,'{date}',to_jsonb(((now() at time zone 'Asia/Seoul')::date+2)::text));
 \ir ../migrations/supabase/20261202_cgma_assembly_2026_open_signup.sql
 \ir ../migrations/supabase/20261202_cgma_assembly_2026_open_signup.sql
 grant usage on schema public to anon,authenticated;
