@@ -11,8 +11,18 @@ test('store index: 가나다 tabs, shared search, opens on the map, public data 
  const js=read('./cgma-store-index.js'),html=read('./index.html');
  assert.match(html,/id="storeIndex"/);assert.ok(html.indexOf('cgma-store-index.js')>html.indexOf('script.js?v='));
  for(const t of ['ㄱ','ㄴ','ㅎ','A-Z','0-9'])assert.ok(js.includes(`'${t}'`));
- assert.match(js,/0xAC00/);assert.match(js,/getElementById\('mapSearch'\)/);assert.match(js,/selectShop\(i\)/);
+ assert.match(js,/0xAC00/);assert.match(js,/getElementById\('mapSearch'\)/);assert.match(js,/selectShop\(i, \{ pan \}\)/);
  assert.doesNotMatch(js,/phone|localStorage|sessionStorage|fetch\(/);
+});
+test('2026-12-19 상가 목록: 정회원·준회원 탭, 버튼을 누르면 그 줄 아래 세부내용, 휴대폰은 지도 핀도 목록에서 펼침',()=>{
+ const js=read('./cgma-store-index.js'),css=read('./cgma-compact-ui.css');
+ assert.match(js,/const MEMBER_TABS = \[\['regular', '정회원'\], \['associate', '준회원'\]\];/);
+ assert.match(js,/role="group" aria-label="회원 구분"/,'셸의 tablist 꾸밈을 피해 group');
+ assert.match(js,/aria-expanded="\$\{x\.i === open\}"/);
+ assert.match(js,/class="store-index-detail"/);
+ assert.match(js,/source === 'map_pin' && narrow\(\)/);
+ assert.match(css,/@media\(max-width:860px\)\{body\.cgma-user-page #mapDetail\{display:none!important\}\}/);
+ assert.match(css,/\.store-index-detail\{grid-column:1\/-1/);
 });
 test('one copyright line and no leaked .video art on resource cards',()=>{
  const css=read('./cgma-compact-ui.css');
