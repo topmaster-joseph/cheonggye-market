@@ -263,3 +263,12 @@ body.cgma-user-page .cgma-home-calendar .schedule-title-disclosure summary{font-
 .store-detail-card dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:8px 0}
 .store-detail-card dt{color:#66756c;font-size:13px;font-weight:700}
 .store-detail-card dd{margin:0;font-size:14px;font-weight:700;color:#173a2e}
+
+/* 2026-12-19 회장 요청: PC 머리 메뉴는 가운데로 모아 서로 가깝게, 로그인하면 로그아웃 앞에 사용자 이름(→ 마이페이지). */
+@media(min-width:900px){
+  body.cgma-user-page header.cgma-shared-header .cgma-header-tabs{display:flex!important;justify-content:center!important;align-items:center;gap:4px!important}
+  body.cgma-user-page header.cgma-shared-header .cgma-header-tabs>a,body.cgma-user-page header.cgma-shared-header #cgmaMoreToggle{flex:0 0 auto!important;width:auto!important;padding:6px 14px!important;border-radius:10px!important}
+}
+header.cgma-shared-header .cgma-user-link{max-width:12em;overflow:hidden;text-overflow:ellipsis;background:#e8f1ec!important;color:#164e3a!important;border:1px solid #cfe0d6!important;font-weight:800}
+header.cgma-shared-header .cgma-user-link::before{content:'👤 '}
+#cgmaMoreMenu>a[hidden]{display:none!important}
