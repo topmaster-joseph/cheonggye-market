@@ -13,7 +13,14 @@ test('gateway distinguishes assembly document from accidental homepage fallback'
 
 test('confirmed plan: 2026-12-17 15:00-16:00, survey retired',()=>{assert.match(conf,/'date','2026-12-17','start','15:00','end','16:00'/);assert.match(conf,/raise exception 'date_confirmed'/);assert.match(conf,/p_action in \('survey_vote','survey_set'\) then raise exception 'survey_closed'/);assert.doesNotMatch(js,/개최일 설문|survey_vote|survey_set|의견수렴중/);assert.match(js,/2026년 12월 17일\(목\)/);assert.doesNotMatch(js,/2026-12-16/);});
 test('four public tabs plus officer-only management, no meeting documents',()=>{assert.match(js,/'기본계획':basicPlan,'회의안건':agendaTab,'경과보고':progressTab,'예산안':budgetTab,'참가신청':signup/);assert.match(js,/officer\(\)\?\{'참석관리':attendance,'준비점검':prepTab,'공개관리':publishTab\}/);assert.doesNotMatch(js,/회의자료|회의록|준비관리|document_save/);});
-test('itemised budget totals 700,000 with server-side amounts',()=>{const seed=JSON.parse(conf.match(/draft=draft\|\|'(\{[\s\S]+?\})'::jsonb/)[1]);assert.equal(seed.budgetLines.length,5);assert.equal(seed.budgetLines.reduce((n,l)=>{assert.equal(l.qty*l.unit,l.amount);return n+l.amount},0),700000);assert.equal(seed.budgetTotal,700000);assert.equal(seed.agenda.length,7);assert.match(conf,/'amount',qty\*unit/);assert.match(js,/<table class="budget">/);});
+test('itemised budget totals 700,000 with server-side amounts',()=>{const seed=JSON.parse(conf.match(/draft=draft\|\|'(\{[\s\S]+?\})'::jsonb/)[1]);assert.equal(seed.budgetLines.length,5);assert.equal(seed.budgetLines.reduce((n,l)=>{assert.equal(l.qty*l.unit,l.amount);return n+l.amount},0),700000);assert.equal(seed.budgetTotal,700000);assert.equal(seed.agenda.length,7);assert.match(conf,/'amount',qty\*unit/);});
+// 2026-12-19 회장 요청: 예산안에서 총회 예산 삭제 → 2026 예산·2026 결산·2027 예산·2027 결산 / 출석체크 탭 버튼은 출석 QR로 들어온 경우만
+test('2026-12-19 budget sub-tabs are yearly budget/settlement only; check-in tab only via QR',()=>{
+ assert.match(js,/const BUDGET_VIEWS=\[\['2026-budget','2026 예산'\],\['2026','2026 결산'\],\['2027','2027 예산'\],\['2027-settle','2027 결산'\]\];/);
+ assert.doesNotMatch(js,/'총회 예산'|<table class="budget">/);
+ assert.match(js,/const CHECKIN_TAB=CHECKIN_CODE\?\{'출석체크':checkinTab\}:\{\};/);
+ assert.doesNotMatch(js,/'참가신청':signup,'출석체크'/);
+});
 test('publication is the chair (super admin) alone and never seeded as published',()=>{assert.match(conf,/is_chair:=coalesce\(private.is_platform_admin\(\),false\)/);assert.match(conf,/if not is_chair then raise exception 'chair_required'/);assert.doesNotMatch(conf,/separate_approval_required/);assert.match(conf,/where id=1 and published is null;/);assert.doesNotMatch(conf,/set[^;]*published\s*=\s*'/);assert.doesNotMatch(js,/payment|purchase|issueVoucher/);});
 
 test('gift is a 50L waste-bag bundle and the past-year progress report is listed',()=>{const c=read('./migrations/supabase/20261130c_cgma_assembly_2026_progress_gift.sql');const d=JSON.parse(c.match(/draft=draft\|\|'(\{[\s\S]+?\})'::jsonb/)[1]);
@@ -81,5 +88,5 @@ test('2026-12-19 참석관리: 본인·대리·기념품 열 전체 선택, cgma
  assert.doesNotMatch(js.slice(js.indexOf('const COL_LABEL'),js.indexOf('let colArm')),/confirm\(/,'휴대폰에서 막히는 confirm 창을 쓰지 않는다');
  assert.match(js,/const SAME_ORIGIN_API=\['ekodi\.kr','cgma\.or\.kr'\]\.includes\(location\.hostname\)/);
  assert.match(js,/const MEMBERS_URL=\(SAME_ORIGIN_API\?'':'https:\/\/ekodi\.kr'\)/);
- assert.match(html,/assembly\.js\?v=26/);
+ assert.match(html,/assembly\.js\?v=27/);
 });
