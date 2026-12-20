@@ -138,7 +138,9 @@ body.cgma-user-page .cgma-home-stage .cgma-banner-copy{width:100%;gap:3px}
 }
 /* Single permanent header. Body sections and event states are never a second global menu. */
 body.cgma-user-page{padding-top:0!important;padding-bottom:0!important}
-body.cgma-user-page>[data-ekodi-user-header-spacer],body.cgma-user-page>[data-ekodi-mobile-header-spacer]{display:none!important}
+/* 2026-12-20: 모바일 공통 고정 머리(mobile-fixed-header.js)는 2026-12-14부터 머리를 fixed로 붙이므로 그 바로 밑 빈칸(spacer)은 살려 둔다.
+   숨기면 홈 첫 화면·마이페이지 윗부분이 머리 밑에 가린다(회장 화면 2026-12-20). PC에서는 스크립트가 빈칸을 만들지 않는다. */
+body.cgma-user-page>[data-ekodi-user-header-spacer]{display:none!important}
 body.cgma-user-page .header{position:sticky!important;top:0!important;left:auto!important;right:auto!important;z-index:1000;width:100%;height:auto!important;min-height:0!important;display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 12px;padding:8px max(12px,calc((100% - 1180px)/2)) 6px!important;background:#fff}
 body.cgma-user-page .header>.brand{grid-column:1;grid-row:1;min-width:0}
 body.cgma-user-page .header>.menu-btn{display:none!important}
