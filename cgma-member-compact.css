@@ -28,6 +28,10 @@
 .acc-pub-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px}
 .acc-pub-bar select{width:auto;flex:0 0 auto;min-height:40px;padding:0 10px;border:1px solid #cfdad4;border-radius:9px;background:#fff;color:#16312a;font:inherit;font-weight:700}
 .acc-pub-note{color:#5b6b66;font-size:.86rem}
+/* 2026-12-20 회장 요청: 공개 요약도 연도 탭 버튼 */
+.acc-pub-years{display:flex;flex-wrap:wrap;gap:6px;flex:1 1 100%}
+.acc-pub-years button{flex:1 1 0;text-align:center;min-width:76px;min-height:42px;padding:4px 10px;border:1px solid #cfdad4;border-radius:12px;background:#fff;color:#16312a;font:inherit;font-weight:800;cursor:pointer}
+.acc-pub-years button[aria-selected="true"]{background:#174e3b;border-color:#174e3b;color:#fff}
 .acc-pub-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:8px}
 .acc-pub-card{min-width:0;padding:6px 8px;border:1px solid #dfe6e2;border-top:3px solid #2f7a5f;border-radius:10px;background:#fff}
 .acc-pub-card.out{border-top-color:#b42318}.acc-pub-card.bal{border-top-color:#b8892d}
