@@ -25,5 +25,5 @@ test('따로 연 회원 화면에서 승인된 정회원은 마이페이지 하�
   assert.match(js, /if\(!inFrame\(\)&&!new URLSearchParams\(location\.search\)\.has\('stay'\)\)location\.replace\(mypageUrl\(\)\);/);
   assert.match(js, /\?'my-accounting':'my-member'/);
   assert.match(js, /location\.pathname\.startsWith\('\/cgma\/'\)\?'\/cgma\/my\/':'\/my\/'/);
-  for (const v of ['cgma-member-compact.css?v=20261220-glance', '/member.js?v=20261220-glance', 'cgma-member-compact.js?v=20261220-glance']) assert.ok(html.includes(v), v);
+  for (const v of ['cgma-member-compact.css?v=20261220-yeartabs', '/member.js?v=20261220-glance', 'cgma-member-compact.js?v=20261220-glance']) assert.ok(html.includes(v), v);
 });

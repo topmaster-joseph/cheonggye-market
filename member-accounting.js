@@ -4,10 +4,13 @@
 const root = document.getElementById('cgmaAccountingRoot');
 const ORIGIN = 'https://ekodi.kr';
 const API = '/storage/api/control/storage/google/cheonggye-accounting';
-const UI = '/cgma/admin/assets/cgma-accounting-ui.js?v=accounting-20261220-summary';
+const UI = '/cgma/admin/assets/cgma-accounting-ui.js?v=accounting-20261220-yeartabs';
 const SESSION_KEY = 'sb-renzehysxirjilvdxacv-auth-token';
 const local = ['localhost', '127.0.0.1'].includes(location.hostname);
-const sameOrigin = location.origin === ORIGIN || local;
+// 2026-12-20 회장 요청: cgma.or.kr 마이페이지에서도 「세부내역 열기」로 나가지 않고 총괄표·세부내역을 탭으로 바로.
+// cgma.or.kr 의 /storage/·/cgma/ 는 ekodi.kr 로 같은 주소처럼 이어진다(functions/_shared/cgma-host-alias.js, Authorization 전달).
+const ALIAS_HOSTS = ['cgma.or.kr'];
+const sameOrigin = location.origin === ORIGIN || local || ALIAS_HOSTS.includes(location.hostname);
 const won = value => `${Number(value || 0).toLocaleString('ko-KR')}원`;
 const kstYear = () => new Date(Date.now() + 9 * 3600 * 1000).getUTCFullYear();
 const el = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text != null) node.textContent = text; return node; };
@@ -43,11 +46,16 @@ async function publicSummary(note, year = kstYear()) {
   mode = 'public';
   const request = ++serial;
   const box = el('div', 'acc-pub');
-  const bar = el('div', 'acc-pub-bar'), select = el('select');
-  select.setAttribute('aria-label', '연도');
-  for (const y of [kstYear(), kstYear() - 1]) { const option = el('option', '', `${y}년`); option.value = String(y); option.selected = y === Number(year); select.append(option); }
-  select.addEventListener('change', () => publicSummary(note, Number(select.value)));
-  bar.append(select);
+  // 2026-12-20 회장 요청: 연도는 고르는 칸 대신 탭 버튼(작년·올해·내년, 예: 2025·2026·2027).
+  const bar = el('div', 'acc-pub-bar'), years = el('div', 'acc-pub-years');
+  years.setAttribute('role', 'tablist'); years.setAttribute('aria-label', '연도');
+  for (const y of [kstYear() - 1, kstYear(), kstYear() + 1]) {
+    const button = el('button', '', `${y}년`); button.type = 'button'; button.setAttribute('role', 'tab');
+    button.setAttribute('aria-selected', String(y === Number(year))); button.dataset.year = String(y);
+    button.addEventListener('click', () => { if (y !== Number(year)) publicSummary(note, y); });
+    years.append(button);
+  }
+  bar.append(years);
   if (note) bar.append(el('span', 'acc-pub-note', note));
   box.append(bar);
   const body = el('div', 'acc-pub-body'); body.append(el('p', 'subtle', '불러오는 중…')); box.append(body);
