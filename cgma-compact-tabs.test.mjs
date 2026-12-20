@@ -40,3 +40,14 @@ test('public association compact layout retains calendar and hides unpublished c
   assert.match(css,/scroll-snap-type:x proximity/);
   assert.match(css,/@media\(max-width:720px\)/);
 });
+
+test('모바일 고정 머리 밑 빈칸은 숨기지 않는다 — 홈·마이페이지 윗부분이 머리에 가리지 않게 (2026-12-20)', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const css = await readFile(new URL('./cgma-compact-tabs.css', import.meta.url), 'utf8');
+  const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(css, /\[data-ekodi-mobile-header-spacer\]\{display:none/);
+  assert.doesNotMatch(css, /\[data-ekodi-mobile-header-spacer\],[^{]*\{display:none/);
+  assert.doesNotMatch(css, /,body\.cgma-user-page>\[data-ekodi-mobile-header-spacer\]\{display:none/);
+  assert.match(css, /body\.cgma-user-page>\[data-ekodi-user-header-spacer\]\{display:none!important\}/);
+  assert.match(html, /cgma-compact-tabs\.css\?v=20261220-spacer/);
+});
