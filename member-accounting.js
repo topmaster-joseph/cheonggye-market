@@ -4,7 +4,7 @@
 const root = document.getElementById('cgmaAccountingRoot');
 const ORIGIN = 'https://ekodi.kr';
 const API = '/storage/api/control/storage/google/cheonggye-accounting';
-const UI = '/cgma/admin/assets/cgma-accounting-ui.js?v=accounting-20261220-summary';
+const UI = '/cgma/admin/assets/cgma-accounting-ui.js?v=accounting-20261220-basiswide';
 const SESSION_KEY = 'sb-renzehysxirjilvdxacv-auth-token';
 const local = ['localhost', '127.0.0.1'].includes(location.hostname);
 const sameOrigin = location.origin === ORIGIN || local;
@@ -83,7 +83,8 @@ async function start() {
     });
     try {
       const { mountCgmaAccounting } = await import(UI);
-      await mountCgmaAccounting({ root, getToken: async () => token() });
+      // 2026-12-20 회장 요청: 마이페이지(회원 화면)에서는 관리자라도 보기 전용. 관리는 사이트관리·플랫폼관리에서.
+      await mountCgmaAccounting({ root, getToken: async () => token(), viewAs: 'member' });
     } catch { fallback('세부내역을 불러오지 못했습니다.'); }
     return;
   }
