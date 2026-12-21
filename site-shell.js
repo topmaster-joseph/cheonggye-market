@@ -13,7 +13,7 @@
     document.head.appendChild(style);
     const contactHref=()=>{const url=new URL('https://ekodi.kr/mail/contact');url.searchParams.set('source','cgma');url.searchParams.set('site','청계면상인회');url.searchParams.set('source_url',location.href);return url.href};
     const showPresentation=setting=>{const overlay=document.createElement('main');overlay.className='cgma-site-presentation';overlay.innerHTML='<div class="box"><div class="mark">청</div><small></small><h1></h1><p></p><div class="actions"><a href="'+contactHref()+'">문의하기</a></div></div>';overlay.querySelector('small').textContent=setting.mode==='maintenance'?'SITE UPDATE':'NOTICE';overlay.querySelector('h1').textContent=setting.title||'잠시 공사중입니다';overlay.querySelector('p').textContent=setting.message||'더 나은 홈페이지를 준비하고 있습니다.';if(setting.mode==='notice'){const button=document.createElement('button');button.type='button';button.textContent='홈페이지 보기';button.onclick=()=>{overlay.remove();document.documentElement.classList.remove('cgma-presentation-active')};overlay.querySelector('.actions').prepend(button)}document.documentElement.classList.remove('cgma-presentation-pending');document.body.prepend(overlay);document.documentElement.classList.add('cgma-presentation-active')};
-    const showAdminPreview=()=>{document.documentElement.classList.remove('cgma-presentation-pending');const bar=document.createElement('div');bar.className='cgma-admin-preview-bar';bar.innerHTML='<b>관리자 미리보기</b><span>공개 홈페이지는 일시 중지 상태입니다.</span><a href="'+internal('/admin/')+'">관리자로 돌아가기</a>';document.body.prepend(bar)};
+    const showAdminPreview=()=>{document.documentElement.classList.remove('cgma-presentation-pending');const bar=document.createElement('div');bar.className='cgma-admin-preview-bar';bar.innerHTML='<b>관리자 미리보기</b><span>공개 홈페이지는 일시 중지 상태입니다.</span><a href="https://ekodi.kr/cgma/my/?tab=site">관리자로 돌아가기</a>';document.body.prepend(bar)};
     const verifyPreview=previewRequested&&previewToken?fetch(internal('/api/admin-session'),{headers:{Authorization:'Bearer '+previewToken},cache:'no-store'}).then(r=>r.ok).catch(()=>false):Promise.resolve(false);
     Promise.all([fetch(apiPath,{cache:'no-store'}).then(r=>r.ok?r.json():{setting:fallbackSetting}).catch(()=>({setting:fallbackSetting})),verifyPreview]).then(([data,previewAllowed])=>{const setting=data?.setting;if(!setting||setting.mode==='normal'){document.documentElement.classList.remove('cgma-presentation-pending');return;}if(previewAllowed){showAdminPreview();return}if(previewRequested)sessionStorage.removeItem('cgma_admin_preview_token');showPresentation(setting)}).catch(error=>{console.warn('CGMA presentation mode',error);showPresentation(fallbackSetting)});
   }
@@ -28,7 +28,7 @@
       <p>전라남도 무안군 청계면</p>
       <p><a href="mailto:cgma4989@gmail.com">cgma4989@gmail.com</a> · <a href="tel:01035018542">010-3501-8542</a></p>
     </div>
-    <div class="ekodi-footer-ekodi"><a class="ekodi-footer-admin" href="${internal('/admin')}">관리자 운영관리</a><p><span>EKODI</span> 사람과 지역을 잇는 연결형 플랫폼</p></div>
+    <div class="ekodi-footer-ekodi"><a class="ekodi-footer-admin" href="https://ekodi.kr/cgma/my/?tab=site">사이트관리</a><p><span>EKODI</span> 사람과 지역을 잇는 연결형 플랫폼</p></div>
     <p class="ekodi-footer-copy">© 2026 청계면상인회. All rights reserved.</p>`;
   // 푸터 안쪽 폭을 본문 가운데 칸(없으면 헤더 안쪽)과 맞춘다.
   const alignFooter = () => {
