@@ -4,7 +4,7 @@
 const root = document.getElementById('cgmaAccountingRoot');
 const ORIGIN = 'https://ekodi.kr';
 const API = '/storage/api/control/storage/google/cheonggye-accounting';
-const UI = '/cgma/admin/assets/cgma-accounting-ui.js?v=accounting-20261220-yeartabs';
+const UI = '/cgma/admin/assets/cgma-accounting-ui.js?v=accounting-20261221-grouphead';
 const SESSION_KEY = 'sb-renzehysxirjilvdxacv-auth-token';
 const local = ['localhost', '127.0.0.1'].includes(location.hostname);
 // 2026-12-20 회장 요청: cgma.or.kr 마이페이지에서도 「세부내역 열기」로 나가지 않고 총괄표·세부내역을 탭으로 바로.
