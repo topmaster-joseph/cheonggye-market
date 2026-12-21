@@ -42,7 +42,7 @@
     try{
       const response=await fetch(`${route('/api/resources')}?t=${Date.now()}`,{cache:'no-store'});
       if(!response.ok)throw new Error(`resources ${response.status}`);
-      const data=await response.json();items=(Array.isArray(data.items)?data.items:[]).sort((a,b)=>(order[kindOf(a)]-order[kindOf(b)])+(Number(a.sort_order||0)-Number(b.sort_order||0))/10000);render();
+      const data=await response.json();items=(Array.isArray(data.items)?data.items:[]).filter(item=>item.id!=='bylaws').sort((a,b)=>(order[kindOf(a)]-order[kindOf(b)])+(Number(a.sort_order||0)-Number(b.sort_order||0))/10000);render();
     }catch(error){
       console.error(error);root.innerHTML='<div class="resource-loading">자료실 연결을 준비하고 있습니다. 잠시 후 다시 확인해 주세요.</div>';featured.hidden=true;if(result)result.textContent='';
     }
