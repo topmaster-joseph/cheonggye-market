@@ -8,11 +8,11 @@ test('cgma.or.kr 에서도 정회원 회계 모듈(연도 탭·총괄표·세부
   const js = await read('member-accounting.js');
   assert.match(js, /const ALIAS_HOSTS = \['cgma\.or\.kr'\];/);
   assert.match(js, /const sameOrigin = location\.origin === ORIGIN \|\| local \|\| ALIAS_HOSTS\.includes\(location\.hostname\);/);
-  assert.match(js, /cgma-accounting-ui\.js\?v=accounting-20261221-grouphead/);
+  assert.match(js, /cgma-accounting-ui\.js\?v=accounting-20261221-reserve/);
   // cgma.or.kr 의 /storage/ 와 /cgma/ 는 ekodi.kr 로 이어져야 같은 주소로 부를 수 있다.
   const { aliasTarget } = await import('./functions/_shared/cgma-host-alias.js');
   assert.equal(aliasTarget('/storage/api/control/storage/google/cheonggye-accounting', '?year=2027'), 'https://ekodi.kr/storage/api/control/storage/google/cheonggye-accounting?year=2027');
-  assert.equal(aliasTarget('/cgma/admin/assets/cgma-accounting-ui.js', '?v=accounting-20261221-grouphead'), 'https://ekodi.kr/cgma/admin/assets/cgma-accounting-ui.js?v=accounting-20261221-grouphead');
+  assert.equal(aliasTarget('/cgma/admin/assets/cgma-accounting-ui.js', '?v=accounting-20261221-reserve'), 'https://ekodi.kr/cgma/admin/assets/cgma-accounting-ui.js?v=accounting-20261221-reserve');
 });
 
 test('공개 요약도 연도 탭 버튼(작년·올해·내년)', async () => {
@@ -22,6 +22,6 @@ test('공개 요약도 연도 탭 버튼(작년·올해·내년)', async () => {
   const css = await read('cgma-member-compact.css');
   assert.match(css, /\.acc-pub-years button\[aria-selected="true"\]\{background:#174e3b/);
   const html = await read('member/index.html');
-  assert.match(html, /member-accounting\.js\?v=20261221-grouphead/);
+  assert.match(html, /member-accounting\.js\?v=20261221-reserve/);
   assert.match(html, /cgma-member-compact\.css\?v=20261220-yeartabs/);
 });
