@@ -34,7 +34,8 @@ test('menu navigation reveals only the selected content group',()=>{
   assert.ok(homeNav.includes('function setCollapsed()'));
   assert.ok(homeNav.includes('function activateHomeGroup('));
   assert.ok(homeNav.includes("'market-map':['market-map','registered-market']"));
-  assert.ok(homeNav.includes("member:['login','member-notice','join','join-form']"));
+  assert.ok(homeNav.includes("member:['join','join-form']"),'2026-12-23: 홈페이지는 일반인용 — 회원 로그인·회원 안내는 마이페이지로');
+  assert.ok(homeNav.includes("const HASH_ALIASES={login:'join','member-notice':'join'}"),'예전 #login 주소 호환');
   assert.ok(homeNav.includes("event.target.closest('a[href^=\"#\"]')"));
 });
 
