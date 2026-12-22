@@ -20,6 +20,8 @@ test('cgma.or.kr tenant surfaces map to ekodi.kr/cgma, platform roots to ekodi.k
   assert.equal(aliasTarget('/sosik/embed.js'),'https://ekodi.kr/sosik/embed.js');
   assert.equal(authRedirectTarget('/auth/','?site=cgma&direct=1'),'https://ekodi.kr/auth/?site=cgma&direct=1');
   assert.equal(authRedirectTarget('/authority'),null);
+  assert.equal(aliasTarget('/marketing-publish-api/v1/channels','?subject_type=store'),'https://ekodi.kr/marketing-publish-api/v1/channels?subject_type=store');
+  assert.equal(aliasTarget('/marketing-publish-apix'),null);
   assert.equal(aliasTarget('/mypage'),null);
 });
 
