@@ -410,3 +410,6 @@ for(const p of ['/pass','/pass/my','/pass/api','/pass/app.js','/my/sales','/trav
   assert.equal(ekodiOwnedRoute(u.pathname)?.route,'cgma-my');
 }
 assert.equal(aliasTarget('/passenger'),null);
+
+assert.equal(aliasTarget('/pass'), 'https://ekodi.kr/cgma/my/pass');
+assert.equal(aliasTarget('/cgma/pass/api'), 'https://ekodi.kr/cgma/my/pass/api');

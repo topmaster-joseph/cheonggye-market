@@ -53,6 +53,9 @@ export function authRedirectTarget(pathname, search = '') {
 
 export function aliasTarget(pathname, search = '') {
   const path = String(pathname || '/');
+  // Use the already provisioned /cgma/my/* service binding even on older gateways.
+  const pass = path.match(/^\/(?:cgma\/)?(pass(?:\/(?:my|help|api|app\.js)?)?|travel\/?|join\/?)$/);
+  if (pass) return INTERNAL_ORIGIN + INTERNAL_PREFIX + '/my/' + pass[1] + search;
   if (TENANT_DELEGATED.some(re => re.test(path))) return `${INTERNAL_ORIGIN}${INTERNAL_PREFIX}${path}${search}`;
   if (PLATFORM_ROOTS.some(re => re.test(path)) || isPlatformApi(path)) return `${INTERNAL_ORIGIN}${path}${search}`;
   return null;
