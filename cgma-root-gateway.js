@@ -94,6 +94,7 @@ const EKODI_OWNED_ROUTES = Object.freeze([
 ]);
 function ekodiOwnedRoute(pathname) {
   const path = String(pathname || '');
+  if (/^\/cgma\/(?:pass(?:\/(?:my|help|api|app\.js)?)?|join\/?|travel\/?)$/.test(path)) return {route:'cgma-my',label:'CGMA Pass'};
   return EKODI_OWNED_ROUTES.find(r => path === r.prefix || path.startsWith(`${r.prefix}/`)) || null;
 }
 function isCheckinPath(pathname) { return ekodiOwnedRoute(pathname)?.route === 'cgma-checkin'; }

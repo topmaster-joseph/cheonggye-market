@@ -401,3 +401,12 @@ assert.equal(badNotice.status,502);
 assert.equal(badNotice.headers.get('x-ekodi-route'),'cgma-accounting-unavailable');
 const noNoticeBinding=await gateway.fetch(new Request('https://ekodi.kr/cgma/accounting'),{});
 assert.equal(noNoticeBinding.status,503);
+
+const { aliasTarget } = await import('./functions/_shared/cgma-host-alias.js');
+const { ekodiOwnedRoute } = await import('./cgma-root-gateway.js');
+for(const p of ['/pass','/pass/my','/pass/api','/pass/app.js','/my/sales','/travel','/join']) {
+  const u = new URL(aliasTarget(p, '?store=abcdef'));
+  assert.equal(u.search, '?store=abcdef');
+  assert.equal(ekodiOwnedRoute(u.pathname)?.route,'cgma-my');
+}
+assert.equal(aliasTarget('/passenger'),null);
