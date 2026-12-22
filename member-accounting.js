@@ -91,7 +91,9 @@ async function start() {
     });
     try {
       const { mountCgmaAccounting } = await import(UI);
-      await mountCgmaAccounting({ root, getToken: async () => token() });
+      // 2026-12-23 회장 지시: 마이페이지(틀 안, embed=my) 「예산안」은 관리자라도 읽기만 — 수정은 사이트관리 「수입·지출 관리」에서.
+      const inMyPage = new URLSearchParams(location.search).get('embed') === 'my';
+      await mountCgmaAccounting({ root, getToken: async () => token(), viewAs: inMyPage ? 'member' : 'auto' });
     } catch { fallback('세부내역을 불러오지 못했습니다.'); }
     return;
   }
