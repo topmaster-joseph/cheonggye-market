@@ -10,6 +10,7 @@ const LOOP_HEADER = 'x-ekodi-cgma-alias';
 
 // cgma.or.kr/<p>  ->  ekodi.kr/cgma/<p>   (tenant surfaces owned by EKODI Shared Site)
 const TENANT_DELEGATED = [
+  /^\/(?:pass(?:\/(?:my|help|api|app\.js)?)?|travel\/?|join\/?)$/,
   /^\/admin(?:\/|$)/,
   /^\/board(?:\/|$)/,
   /^\/live(?:\/|$)/,
@@ -25,6 +26,7 @@ const TENANT_DELEGATED = [
 ];
 // cgma.or.kr/<p>  ->  ekodi.kr/<p>   (platform roots the EKODI admin/shell request relatively)
 const PLATFORM_ROOTS = [
+  /^\/o2o-qr-vendor\.js$/,
   /^\/cgma(?:\/|$)/,
   /^\/shell\//,
   /^\/_ekodi\//,
