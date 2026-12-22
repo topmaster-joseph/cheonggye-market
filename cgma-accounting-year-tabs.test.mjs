@@ -22,6 +22,12 @@ test('공개 요약도 연도 탭 버튼(작년·올해·내년)', async () => {
   const css = await read('cgma-member-compact.css');
   assert.match(css, /\.acc-pub-years button\[aria-selected="true"\]\{background:#174e3b/);
   const html = await read('member/index.html');
-  assert.match(html, /member-accounting\.js\?v=20261221-saving/);
+  assert.match(html, /member-accounting\.js\?v=20261223-readonly/);
   assert.match(html, /cgma-member-compact\.css\?v=20261220-yeartabs/);
+});
+
+test('마이페이지(embed=my) 예산안은 관리자라도 읽기만 — 2026-12-23 회장 지시', async () => {
+  const js = await read('member-accounting.js');
+  assert.match(js, /const inMyPage = new URLSearchParams\(location\.search\)\.get\('embed'\) === 'my';/);
+  assert.match(js, /mountCgmaAccounting\(\{ root, getToken: async \(\) => token\(\), viewAs: inMyPage \? 'member' : 'auto' \}\)/);
 });
