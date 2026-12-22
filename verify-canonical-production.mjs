@@ -29,7 +29,7 @@ async function fetchText(path,{marker='',finalPath='',expectedRoute=EVIDENCE_ROU
 const root=await fetchText('/cgma',{marker:'청계면상인회 | 오늘도 청계에서 만나요',finalPath:'/cgma/'});
 report(root.text.includes('<link rel="canonical" href="https://cgma.or.kr/">')&&(root.text.match(/rel="canonical"/g)||[]).length===1,'root canonical link → cgma.or.kr');
 report(!root.text.includes('cgma.ekodi.kr'),'root old public domain absent');
-report(root.text.includes('id="marketMap"')&&root.text.includes('id="mapDirectory"')&&root.text.includes('id="resourceSearch"')&&(root.text.match(/id="resources"/g)||[]).length===1,'map/archive readability layout');
+report(root.text.includes('id="marketMap"')&&root.text.includes('id="mapDirectory"')&&!root.text.includes('id="resourceSearch"')&&!root.text.includes('id="resources"'),'map layout · archive moved to member page');
 
 const cssHref=root.text.match(/<link[^>]+rel=["']stylesheet["'][^>]+href=["']([^"']*styles\.css[^"']*)["']/i)?.[1]||'';
 const scriptSrc=root.text.match(/<script[^>]+src=["']([^"']*site-path\.js[^"']*)["']/i)?.[1]||'';

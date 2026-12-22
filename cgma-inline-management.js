@@ -41,7 +41,7 @@ const targets={
   home:[
     ['siteModeManager','top','첫 화면 관리'],
     ['merchantManager','market-map','점포 정보 관리'],
-    ['resourceManager','resources','자료 관리'],
+    ['resourceManager','news','자료 관리'],
     ['controlTower','market-map','상권 운영 현황'],
     ['languageManager','about','번역 관리']
   ],

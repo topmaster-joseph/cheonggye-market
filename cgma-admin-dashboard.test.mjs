@@ -37,7 +37,7 @@ test('public content sections authenticate via the current server gate before di
   assert.match(inline,/window\.addEventListener\('storage'/);
   assert.match(inline,/cgma-management-overlay/);
   assert.match(style,/\.cgma-management-overlay\[hidden\]\{display:none!important\}/);
-  assert.match(home,/id="adminNav" href="\?manage=resourceManager#resources"/);
+  assert.match(home,/id="adminNav" href="\?manage=resourceManager#news"/);
   for(const page of [home,survey,festival,coupon]){
     assert.match(page,/cgma-inline-management\.js/);
     assert.match(page,/cgma-inline-management\.css/);

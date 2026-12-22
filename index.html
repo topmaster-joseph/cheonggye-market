@@ -25,7 +25,6 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="stylesheet" href="styles.css?v=20260729-news-live" />
   <link rel="stylesheet" href="live.css?v=20260904-dashboard" />
-  <link rel="stylesheet" href="resources.css?v=20260902-root-hub" />
   <link rel="stylesheet" href="cgma-sections.css?v=20260911-map-dorim-v10" />
   <link rel="stylesheet" href="cgma-user-ui.css?v=20261015-progressive-nav-v2" />
   <link rel="stylesheet" href="cgma-home-redesign.css?v=20261015-human-home-v1" />
@@ -47,16 +46,15 @@
     </a>
     <button class="menu-btn" aria-expanded="false" aria-controls="nav" aria-label="메뉴 열기"><span></span><span></span></button>
     <nav id="nav" aria-label="주요 메뉴">
-      <div class="cgma-header-tools"><a class="nav-cta" data-central-auth data-site="cgma" href="https://ekodi.kr/auth/?site=cgma&amp;direct=1&amp;return_to=https%3A%2F%2Fekodi.kr%2Fcgma%2F">Google 로그인</a><a class="nav-cta admin-entry" id="adminNav" href="?manage=resourceManager#resources" hidden>화면에서 관리</a><a class="nav-cta" data-member-apply data-auth-only href="member?apply=1" hidden>정회원 신청</a></div>
+      <div class="cgma-header-tools"><a class="nav-cta" data-central-auth data-site="cgma" href="https://ekodi.kr/auth/?site=cgma&amp;direct=1&amp;return_to=https%3A%2F%2Fekodi.kr%2Fcgma%2F">Google 로그인</a><a class="nav-cta admin-entry" id="adminNav" href="?manage=resourceManager#news" hidden>화면에서 관리</a><a class="nav-cta" data-member-apply data-auth-only href="member?apply=1" hidden>정회원 신청</a></div>
       <div class="cgma-header-tabs" aria-label="상시 메뉴">
         <a href="#about" data-home-section="about">상인회 소개</a>
         <a href="#market-map" data-home-section="market-map">상권지도</a>
         <a href="#schedule" data-home-section="schedule">일정</a>
-        <a href="#resources" data-home-section="resources">공지·자료</a>
+        <a href="#news" data-home-section="news">공지·소식</a>
         <button type="button" id="cgmaMoreToggle" aria-expanded="false" aria-controls="cgmaMoreMenu">더보기</button>
       </div>
       <div class="cgma-more-menu" id="cgmaMoreMenu" aria-label="추가 메뉴" hidden>
-        <a href="#news" data-home-section="news">상권소식</a>
         <a href="#cgmaProgramsStrip" class="nav-programs" data-home-section="events">행사·참여</a>
         <a href="#live" data-home-section="live">온라인 소통</a>
         <a href="#login" data-home-section="member">회원·가입</a>
@@ -105,7 +103,7 @@
         <a class="cgma-quick-link cgma-pass-link" href="https://ekodi.kr/cheonggye/pass" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">🎟</span><b>청계패스 안내<small>청계잇다 · 서비스 준비 중 ↗</small></b><i aria-hidden="true">→</i></a>
         <a class="cgma-quick-link" href="#market-map" data-home-section="market-map"><span aria-hidden="true">▣</span><b>가게찾기<small>청계면 상점 둘러보기</small></b><i aria-hidden="true">→</i></a>
         <a class="cgma-quick-link" href="#login" data-home-section="member"><span aria-hidden="true">♙</span><b>회원등록<small>로그인하고 가입 신청</small></b><i aria-hidden="true">→</i></a>
-        <a class="cgma-quick-link" href="#resources" data-home-section="resources"><span aria-hidden="true">▤</span><b>공지·자료<small>소식과 공식 문서</small></b><i aria-hidden="true">→</i></a>
+        <a class="cgma-quick-link" href="#news" data-home-section="news"><span aria-hidden="true">▤</span><b>공지·소식<small>상인회 공지와 상권소식</small></b><i aria-hidden="true">→</i></a>
         <a class="cgma-quick-link" href="mailto:cgma4989@gmail.com?subject=%EC%B2%AD%EA%B3%84%EB%A9%B4%EC%83%81%EC%9D%B8%ED%9A%8C%20%EB%AC%B8%EC%9D%98"><span aria-hidden="true">☏</span><b>문의하기<small>궁금한 점을 전해주세요</small></b><i aria-hidden="true">→</i></a>
       </div>
     </section>
@@ -243,11 +241,6 @@
       <details class="map-source-note"><summary>지도 표시 기준</summary><p>배경지도는 OpenStreetMap의 실제 도로·지형 데이터를 사용합니다. 도로명주소가 있는 점포는 해당 도로 구간을 기준으로 개략 배치하고, 상세주소가 없는 점포는 청계면 상권 중심에 ‘개략 위치’로 표시합니다. 최종 방문 위치는 등록주소의 네이버지도·카카오 길찾기로 확인해 주세요.</p></details>
     </section>
 
-    <section class="section cgma-resources" id="resources">
-      <div class="resource-head"><div><div class="section-kicker">OFFICIAL ARCHIVE</div><h2>공식 자료실</h2><p>회원·운영, 지원사업, 도시재생, 축제·공청회, 소통채널을 필요한 만큼만 빠르게 찾아보세요.</p></div><label class="resource-search"><span aria-hidden="true">⌕</span><input id="resourceSearch" type="search" placeholder="자료명 검색" aria-label="자료명 검색"></label></div>
-      <div class="resource-filterbar" role="group" aria-label="자료 분류"><button class="active" data-resource-filter="all">전체</button><button data-resource-filter="member">회원·운영</button><button data-resource-filter="support">지원사업</button><button data-resource-filter="urban">도시재생</button><button data-resource-filter="media">축제·공청회</button><button data-resource-filter="communication">소통채널</button></div>
-      <div class="resource-featured" id="resourceFeatured" hidden></div><div class="resource-groups" id="resourceGroups"><div class="resource-loading">공식 자료를 불러오는 중입니다.</div></div><p class="resource-result" id="resourceResult" aria-live="polite"></p>
-    </section>
 
     <section class="section news" id="news">
       <div class="section-kicker">SMALL BUSINESS NEWS <span>04</span></div>
@@ -337,7 +330,6 @@
   <script src="cgma-store-index.js?v=20261219-1"></script>
   <script src="notice-board-v2.js?v=20261005-public-admin-v1"></script>
   <script src="schedule-board.js?v=20261024-home-calendar-v1-linked2"></script>
-  <script src="resources.js?v=20261101-cheongkkaebi&amp;nav=20261221"></script>
   <script type="module" src="central-auth-bridge.js?v=20260915-auth-only-signup-v1"></script>
 <script src="cgma-programs.js?v=20261216-edu-close-linked2" defer></script>
 <script src="cgma-inline-management.js?v=20261208-admin-route"></script>

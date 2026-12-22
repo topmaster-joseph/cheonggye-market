@@ -210,6 +210,7 @@ jobs:
           check_route "$BASE_URL" "/mascot/" "저작재산권 귀속"
           check_route "$BASE_URL" "/resources.js" "청깨비 · 청계거리 공식 마스코트"
           check_route "$BASE_URL" "/" "청깨비 만나기"
+          check_route "$BASE_URL" "/projects/dorim-storefront-2026/" "목대 후문 상점간판·입면개선 사업이 마무리되었습니다"
           check_route "$BASE_URL" "/api/resources?id=support-plan" "총사업비는 1억원"
           check_route "$BASE_URL" "/api/resources?id=urban-brief-2024" "312억원"
           check_route "$BASE_URL" "/api/parking-petition" "count"
