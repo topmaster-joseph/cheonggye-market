@@ -6,10 +6,11 @@ const homeGroups={
   schedule:['schedule'],
   events:['cgmaProgramsStrip'],
   live:['live','cgma-social-home'],
-  member:['login','member-notice','join','join-form']
+  // 2026-12-23 회장 지시: 홈페이지는 회원가입하지 않은 일반인용 — 회원 로그인·회원 안내 구획은 마이페이지(회원 안내 탭)로 옮겼다.
+  member:['join','join-form']
 };
 const homeRoot={
-  'market-map':'market-map',resources:'resources',news:'news',about:'about',schedule:'schedule',events:'cgmaProgramsStrip',live:'live',member:'login'
+  'market-map':'market-map',resources:'resources',news:'news',about:'about',schedule:'schedule',events:'cgmaProgramsStrip',live:'live',member:'join'
 };
 const managedIds=[...new Set(Object.values(homeGroups).flat())];
 const serviceLinks=[...document.querySelectorAll('[data-home-section]')];
@@ -56,8 +57,10 @@ function groupForTarget(target){
   return null;
 }
 
+// 예전 주소(#login·#member-notice)는 가입 안내(#join)로 연다.
+const HASH_ALIASES={login:'join','member-notice':'join'};
 function hashTargetId(rawHash=location.hash){
-  try{return decodeURIComponent(String(rawHash||'').replace(/^#/,''));}
+  try{const id=decodeURIComponent(String(rawHash||'').replace(/^#/,''));return HASH_ALIASES[id]||id;}
   catch{return '';}
 }
 

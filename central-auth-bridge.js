@@ -55,7 +55,7 @@ function updateJoinArea(s){
 
   if(loginButton){
     loginButton.textContent=signedIn?'내 계정':'Google 무료 로그인';
-    loginButton.href=signedIn?cgmaRoute('/member'):'#login';
+    loginButton.href=signedIn?cgmaRoute('/member'):'#join';
     loginButton.onclick=event=>{
       event.preventDefault();
       if(signedIn)location.assign(cgmaRoute('/member'));
@@ -65,7 +65,7 @@ function updateJoinArea(s){
 
   if(memberService){
     const label=memberService.querySelector('b');
-    memberService.href=signedIn?cgmaRoute('/member'):'#login';
+    memberService.href=signedIn?cgmaRoute('/member'):'#join';
     if(label)label.textContent=signedIn?'내 가게':'회원';
   }
 
@@ -82,7 +82,7 @@ function updateJoinArea(s){
   joinLinks.forEach(link=>{
     if(link.matches('[data-auth-only]'))link.hidden=!signedIn;
     link.textContent=signedIn?'정회원 신청':'가입하기';
-    link.href=signedIn?cgmaRoute('/member?apply=1'):'#login';
+    link.href=signedIn?cgmaRoute('/member?apply=1'):'#join';
     link.removeAttribute('target');
     link.onclick=event=>{
       event.preventDefault();
