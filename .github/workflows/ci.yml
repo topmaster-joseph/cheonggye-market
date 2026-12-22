@@ -114,7 +114,7 @@ jobs:
       - name: Test inline management session without third-party SDK
         run: node --test cgma-inline-management-session.test.mjs cgma-member-new-store.test.mjs
       - name: Test public-surface notice board contract
-        run: node --test cgma-notice-board.test.mjs
+        run: node --test cgma-notice-board.test.mjs cgma-storefront-2026.test.mjs
       - name: Verify association schedule API and in-place editing
         run: node --test cgma-schedule.test.mjs
       - name: Verify home polish (notice privacy, menu view, dock, share preview)
@@ -188,11 +188,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          grep -Fq 'OFFICIAL ARCHIVE' index.html
+          # 2026-12-23: the archive list moved from the public homepage to the member page 「자료실」.
+          ! grep -Fq 'OFFICIAL ARCHIVE' index.html
           grep -Fq 'https://ekodi.kr/mail/contact' site-shell.js
           grep -Fq "url.searchParams.set('source','cgma')" site-shell.js
           grep -Fq "url.searchParams.set('site','청계면상인회')" site-shell.js
-          grep -Fq 'id="resourceSearch"' index.html
+          ! grep -Fq 'id="resourceSearch"' index.html
           ! grep -Fq 'id="mapListToggle"' index.html
           grep -Fq 'class="map-center"' index.html
           grep -Fq 'cgma-sections.css?v=20260911-map-dorim-v10' index.html
