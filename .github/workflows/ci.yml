@@ -154,6 +154,8 @@ jobs:
         run: node --test cgma-coupon-public-list.test.mjs
       - name: Member accounting tab contract
         run: node --test cgma-member-accounting.test.mjs cgma-mypage-unify.test.mjs cgma-member-glance.test.mjs cgma-accounting-year-tabs.test.mjs
+      - name: Mobile market map compact layout
+        run: node --test cgma-mobile-map-compact-20261223.test.mjs
       - name: Verify live public coupon-merchant API exposes no personal data
         shell: bash
         run: |
@@ -287,7 +289,7 @@ jobs:
           grep -Fq 'verifiedPublicStoreId' functions/api/store-events.js
           grep -Fq 'canonicalStoreKey' functions/api/store-events.js
           grep -Fq 'cgma_store_aliases' functions/_shared/cgma-store-identity.js
-          grep -Fq 'script.js?v=20260911-map-dorim-v10' index.html
+          grep -Fq 'script.js?v=20261223-map-fit' index.html
           grep -Fq 'select=store_id,store_name' script.js
           grep -Fq 'store_public_profiles' script.js
           grep -Fq 'profileHero' store-admin.html
