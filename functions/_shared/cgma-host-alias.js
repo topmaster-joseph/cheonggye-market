@@ -34,6 +34,8 @@ const PLATFORM_ROOTS = [
   /^\/workspace-admin\.(?:css|js)$/,
   /^\/workspace-api\//,
   /^\/marketing-connect-api(?:\/|$)/,
+  // 2026-12-23: 마이페이지 「내 가게」의 게시·예약(가게 AI 발행 API). 권한·구독 상품은 발행 API가 요청마다 확인한다.
+  /^\/marketing-publish-api(?:\/|$)/,
   /^\/storage\//,
   /^\/tenant-finance-admin\.js$/,
   /^\/sosik(?:\/|$)/,
