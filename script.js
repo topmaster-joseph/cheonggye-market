@@ -97,7 +97,7 @@ function selectedShops(){
  const q=(mapSearch?.value||'').trim().toLowerCase();
  return shops.map((s,i)=>({...s,i})).filter(s=>(memberFilter==='all'||s.m===memberFilter)&&(categoryFilter==='all'||s.c===categoryFilter)&&(!q||[s.n,s.t,s.a,labels[s.c]].join(' ').toLowerCase().includes(q)));
 }
-let activeShopIndex=null;
+let activeShopIndex=null,mapFocusIndex=null;
 const categoryVisuals={food:{icon:'🍜',copy:'먹고 머무는 골목'},cafe:{icon:'☕',copy:'잠시 쉬어가는 골목'},life:{icon:'🛍',copy:'생활이 이어지는 골목'},culture:{icon:'✦',copy:'취향과 서비스의 골목'}};
 const shopRegistryIndex=new Map();
 const normalizeShopName=value=>String(value||'').toLowerCase().replace(/전남목포대점|무안목포대점|무안캠퍼스시티점|목포대학점|목포대점|목대점|캠퍼스시티점/g,'').replace(/[^0-9a-z가-힣]/g,'');
@@ -130,7 +130,7 @@ function relatedShops(index,limit=3){
  return shops.map((shop,i)=>({...shop,i,geo:shopGeoPoint(shop,i)})).filter(x=>x.i!==index&&streetCluster(x)===cluster&&(!markerByIndex.size||markerByIndex.has(x.i))).sort((a,b)=>((a.geo.lat-origin.lat)**2+(a.geo.lng-origin.lng)**2)-((b.geo.lat-origin.lat)**2+(b.geo.lng-origin.lng)**2)||Number(b.m==='regular')-Number(a.m==='regular')||a.i-b.i).slice(0,limit);
 }
 function selectShop(index,{pan=true}={}){
- const s=shops[index];if(!s||!mapDetail)return;activeShopIndex=index;
+ const s=shops[index];if(!s||!mapDetail)return;activeShopIndex=index;if(pan)mapFocusIndex=index;
  const cluster=streetCluster(s),related=relatedShops(index),relatedIds=new Set(related.map(x=>x.i));
  markerByIndex.forEach((marker,i)=>{const node=markerNode(marker);if(!node)return;node.classList.toggle('active',i===index);node.classList.toggle('related',i!==index&&relatedIds.has(i));});
  const activeMarker=markerByIndex.get(index);if(pan&&activeMarker&&marketLeafletMap)marketLeafletMap.panTo(activeMarker.getLatLng(),{animate:true,duration:.25});
@@ -176,6 +176,8 @@ todayPickRefresh?.addEventListener('click',()=>{todayPickOffset=(todayPickOffset
 document.querySelectorAll('[data-scene]').forEach(button=>button.addEventListener('click',()=>{activeScene=button.dataset.scene;renderSceneRecommendations();}));
 window.addEventListener('ekodi:locale-change',()=>renderSceneRecommendations());
 let mapResizeTimer;window.addEventListener('resize',()=>{clearTimeout(mapResizeTimer);mapResizeTimer=setTimeout(()=>marketLeafletMap?.invalidateSize(),120)},{passive:true});
+// 2026-12-23: 홈 구획(상권지도 탭)을 열면 창 크기는 그대로라 지도가 제 크기를 몰라 일부만 그려졌다 — 지도 상자 크기가 바뀔 때마다 다시 맞추고, 숨겨졌다 처음 보일 때는 사람이 고른 상가로, 없으면 표시 상가가 모두 들어오게 맞춘다(첫 상가 자동 선택은 제외).
+if(marketMapElement&&'ResizeObserver' in window){let mapWasHidden=true;new ResizeObserver(entries=>{const box=entries[0]?.contentRect;if(!box||!marketLeafletMap)return;if(box.width<2||box.height<2){mapWasHidden=true;return}marketLeafletMap.invalidateSize({pan:false});if(mapWasHidden){mapWasHidden=false;const marker=mapFocusIndex==null?null:markerByIndex.get(mapFocusIndex);if(marker){marketLeafletMap.setView(marker.getLatLng(),MARKET_DEFAULT_ZOOM,{animate:false});return}const pts=[];marketMarkerLayer?.eachLayer(l=>{if(l.getLatLng)pts.push(l.getLatLng())});if(pts.length)marketLeafletMap.fitBounds(L.latLngBounds(pts),{paddingTopLeft:[20,40],paddingBottomRight:[20,28],maxZoom:MARKET_DEFAULT_ZOOM,animate:false});else marketLeafletMap.setView(DORIMRI_MAP_CENTER,MARKET_DEFAULT_ZOOM,{animate:false});}}).observe(marketMapElement);}
 renderMap();
 renderTodayDiscovery();
 renderSceneRecommendations();

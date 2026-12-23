@@ -272,3 +272,54 @@ body.cgma-user-page .cgma-home-calendar .schedule-title-disclosure summary{font-
 header.cgma-shared-header .cgma-user-link{max-width:12em;overflow:hidden;text-overflow:ellipsis;background:#e8f1ec!important;color:#164e3a!important;border:1px solid #cfe0d6!important;font-weight:800}
 header.cgma-shared-header .cgma-user-link::before{content:'👤 '}
 #cgmaMoreMenu>a[hidden]{display:none!important}
+
+/* 2026-12-23 회장 요청: 휴대폰 상권지도 — 지도는 가로를 꽉 채워 제대로 보이고, 위쪽(제목·숫자·분류)은 한두 줄로 줄여
+   첫 화면에서 아래 상가명단이 3줄쯤 보이게. 로그인 머리 버튼도 화면 밖으로 넘치지 않게. */
+@media(max-width:720px){
+  body.cgma-user-page #market-map{padding-top:6px!important;padding-bottom:12px!important}
+  /* 제목 + 숫자를 한 줄로 */
+  body.cgma-user-page #market-map .map-title-row{display:flex!important;flex-wrap:wrap;align-items:center;gap:4px 8px!important;margin:0 0 6px!important}
+  body.cgma-user-page #market-map .map-title-copy{display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-width:0}
+  body.cgma-user-page #market-map .map-title-copy h2{margin:0!important;font-size:0!important;line-height:1.2}
+  body.cgma-user-page #market-map .map-title-copy h2 em{font-size:17px;font-style:normal}
+  body.cgma-user-page #market-map .cgma-manage-button{min-height:28px!important;height:28px;padding:2px 8px!important;margin:0!important;font-size:12px!important;border-radius:999px!important}
+  body.cgma-user-page #market-map .market-map-summary{display:flex!important;flex:1 1 auto;justify-content:flex-end;flex-wrap:wrap;gap:4px;padding:0;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;overflow:visible}
+  body.cgma-user-page #market-map .market-map-summary>div{display:flex;align-items:baseline;gap:3px;padding:3px 8px!important;border:1px solid #dfe8e2!important;border-radius:999px;background:#fff}
+  body.cgma-user-page #market-map .market-map-summary small{margin:0;font-size:11px}
+  body.cgma-user-page #market-map .market-map-summary strong{font-size:14px;line-height:1.2}
+  body.cgma-user-page #market-map .market-map-summary .summary-area{display:none!important}
+  /* 분류 버튼: 회원 구분 + 오늘 혜택 한 줄, 업종 한 줄 */
+  body.cgma-user-page #market-map .map-workspace{border-radius:12px!important;overflow:hidden}
+  body.cgma-user-page #market-map .map-toolbar{display:flex!important;flex-wrap:wrap;align-items:center;gap:4px!important;padding:6px!important}
+  body.cgma-user-page #market-map .member-filters{width:auto!important;flex:0 0 auto;gap:3px!important;margin:0!important;padding:0!important;border:0!important}
+  body.cgma-user-page #market-map .category-filters{order:3;width:100%!important;flex:1 1 100%;gap:3px!important;margin:0!important;padding:4px 0 0!important;border:0!important;border-top:1px solid #e8efeb!important;overflow-x:auto;scrollbar-width:none}
+  body.cgma-user-page #market-map .member-filters button,body.cgma-user-page #market-map .category-filters button{flex:0 0 auto;min-height:30px!important;height:30px;padding:0 10px!important;font-size:13px!important;border-radius:9px!important}
+  body.cgma-user-page #market-map #benefitOnlyToggle{order:2;flex:0 0 auto;width:auto!important;min-height:30px!important;height:30px;margin:0 0 0 auto!important;padding:0 10px!important;font-size:12px!important;border-radius:999px!important}
+  /* 지도: 가로 꽉 채우기(예전에는 좁은 상자로 줄어들었음) */
+  body.cgma-user-page #market-map .map-layout{display:block!important;min-height:0!important}
+  body.cgma-user-page #market-map .map-center{position:relative;display:block!important;width:100%!important;border:0!important}
+  body.cgma-user-page #market-map #marketMap{display:block;width:100%!important;height:min(52vw,210px)!important;min-height:0!important;aspect-ratio:auto!important;border-radius:0!important}
+  body.cgma-user-page #market-map .map-legend-row{position:absolute;top:6px;right:6px;z-index:5;display:flex;gap:8px;height:auto!important;min-height:0!important;padding:3px 8px!important;border-radius:999px;background:rgba(255,255,255,.92);font-size:11px;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+  body.cgma-user-page #market-map .leaflet-control-attribution{font-size:9px;line-height:1.3;max-width:100%}
+  /* 상가명단 머리를 촘촘하게 */
+  body.cgma-user-page #market-map .cgma-store-index{margin:0!important;padding:6px 8px 8px!important;border:0!important;border-top:1px solid #e3ebe6!important;border-radius:0!important}
+  body.cgma-user-page #market-map .store-index-head{margin-bottom:4px;gap:4px 8px}
+  body.cgma-user-page #market-map .store-index-search .map-search{min-width:0!important;padding:0!important;border:0!important;background:none!important}
+  body.cgma-user-page #market-map .store-index-search input{min-height:32px;height:32px;font-size:14px}
+  body.cgma-user-page #market-map .store-index-member{margin:0 0 4px}
+  body.cgma-user-page #market-map .store-index-member button{min-height:32px;font-size:14px}
+  body.cgma-user-page #market-map .store-index-tabs button{min-height:28px!important;font-size:13px!important}
+  body.cgma-user-page #market-map .store-index-tabs{padding-bottom:2px}
+  /* 로그인 머리 버튼: 이름은 짧게, 넘치면 가로로 밀어서 */
+  body.cgma-user-page header.cgma-shared-header .cgma-header-tools{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;max-width:100%}
+  body.cgma-user-page header.cgma-shared-header .cgma-header-tools::-webkit-scrollbar{display:none}
+  body.cgma-user-page header.cgma-shared-header .cgma-header-tools>*{flex:0 0 auto}
+  body.cgma-user-page header.cgma-shared-header .cgma-user-link{max-width:7.5em}
+  body.cgma-user-page header.cgma-shared-header:has(.cgma-user-link) .brand b{display:none}
+}
+/* 태블릿 폭(721~860px)은 상세 칸이 숨겨져 지도 오른쪽이 비었다 — 지도를 가로로 꽉 채운다. */
+@media(min-width:721px) and (max-width:860px){
+  body.cgma-user-page #market-map .map-layout{display:block!important;min-height:0!important}
+  body.cgma-user-page #market-map .map-center{display:block!important;width:100%!important;border:0!important}
+  body.cgma-user-page #market-map #marketMap{width:100%!important;height:min(48vw,380px)!important;min-height:0!important;aspect-ratio:auto!important}
+}
