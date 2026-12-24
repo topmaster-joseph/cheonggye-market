@@ -12,6 +12,13 @@ export function canonicalFor(pathname) {
   return new URL(clean, CANONICAL_ORIGIN).toString();
 }
 
+export function retiredAiHostTarget(url) {
+  const marketing = /^\/(?:index\.html|ai\/?|market-ai(?:\.html)?\/?)?$/i.test(url.pathname) && !url.searchParams.has('ekodi_invite');
+  const target = new URL(marketing ? '/cgma/marketing' : '/cgma' + url.pathname, 'https://ekodi.kr');
+  target.search = url.search;
+  return target.toString();
+}
+
 class CanonicalHead {
   constructor(href) { this.href = href; }
   element(element) {
@@ -63,13 +70,14 @@ export async function onRequest(context) {
     if (target) return proxyAlias(context.request, target);
   }
 
+  // 소유자 결정 2026-12-24: cgma.ai.ekodi.kr은 쓰지 않는다. 모든 주소를 ekodi.kr/cgma/ 아래로 보낸다.
+  if (host === 'cgma.ai.ekodi.kr') return Response.redirect(retiredAiHostTarget(url), 308);
+
   const invite = url.searchParams.get('ekodi_invite');
   const isRoot = url.pathname === '/' || url.pathname === '/index.html';
-  const isCgmaAiHost = host === 'cgma.ai.ekodi.kr';
   if (isRoot && invite && /^[a-f0-9]{64}$/i.test(invite)) {
     const target = new URL('/client/', url.origin); target.searchParams.set('ekodi_invite', invite); return Response.redirect(target.toString(), 302);
   }
-  if (isRoot && isCgmaAiHost) { const target = new URL('/market-ai', url.origin); target.search = url.search; return Response.redirect(target.toString(), 302); }
 
   // Notice deep links (/notices/<id>) are rendered by the home page script. Serve the home
   // document explicitly: with 404.html present Pages no longer falls back to index.html.

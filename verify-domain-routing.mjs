@@ -18,6 +18,17 @@ assert.equal(result.nextCalled, true);
 result = await invoke('https://cheonggye-market.pages.dev/');
 assert.equal(result.nextCalled, true);
 result = await invoke('https://cgma.ai.ekodi.kr/');
-assert.equal(result.response.status, 302);
-assert.equal(result.response.headers.get('location'), 'https://cgma.ai.ekodi.kr/market-ai');
+assert.equal(result.response.status, 308);
+assert.equal(result.response.headers.get('location'), 'https://ekodi.kr/cgma/marketing');
+for (const [from, to] of [
+  ['/market-ai?utm=1', '/cgma/marketing?utm=1'], ['/member?apply=1', '/cgma/member?apply=1'],
+  ['/client/?ekodi_invite=x', '/cgma/client/?ekodi_invite=x'], ['/market-ai.css', '/cgma/market-ai.css'],
+]) {
+  result = await invoke('https://cgma.ai.ekodi.kr' + from);
+  assert.equal(result.nextCalled, false);
+  assert.equal(result.response.headers.get('location'), 'https://ekodi.kr' + to);
+}
+// The platform reads the paused page straight from Pages: it must never be redirected.
+result = await invoke('https://cheonggye-market.pages.dev/market-ai');
+assert.equal(result.nextCalled, true);
 console.log('CGMA host routing contract OK');

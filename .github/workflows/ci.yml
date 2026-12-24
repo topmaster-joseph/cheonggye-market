@@ -351,8 +351,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          grep -Fq "const isCgmaAiHost = host === 'cgma.ai.ekodi.kr';" functions/_middleware.js
-          grep -Fq "new URL('/market-ai', url.origin)" functions/_middleware.js
+          # Retired by owner decision 2026-12-24: the host only redirects under https://ekodi.kr/cgma/.
+          grep -Fq "if (host === 'cgma.ai.ekodi.kr') return Response.redirect(retiredAiHostTarget(url), 308);" functions/_middleware.js
+          node verify-domain-routing.mjs
       - name: Verify public homepage Google central login
         shell: bash
         run: |
