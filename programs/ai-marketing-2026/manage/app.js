@@ -303,8 +303,8 @@ async function hasScopedRosterAccess(){
     setInterval(()=>{if(!panel.contains(document.activeElement))loadAdmin()},60000);
   }else{
     panel.hidden=false;
-    const notice=P.authError?.()||'이 교육의 신청현황을 관리하려면 지정된 Google 계정으로 로그인하세요. 다른 상인회 관리자 권한은 부여되지 않습니다.';
-    panel.innerHTML=`<div class="manager-gate"><h2>관리자 인증이 필요합니다</h2><p class="msg" role="status">${esc(notice)}</p><a class="cgp-go" href="${esc(P.loginUrl())}">지정된 Google 계정으로 로그인 →</a></div>`;
+    const notice=P.authError?.()||'이 교육의 신청현황을 관리하려면 지정된 계정으로 로그인하세요. 다른 상인회 관리자 권한은 부여되지 않습니다.';
+    panel.innerHTML=`<div class="manager-gate"><h2>관리자 인증이 필요합니다</h2><p class="msg" role="status">${esc(notice)}</p><a class="cgp-go" href="${esc(P.loginUrl())}">지정된 계정으로 로그인 →</a></div>`;
   }
 })();
 })();

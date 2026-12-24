@@ -22,6 +22,7 @@ test('로그인하면 머리 「회원·가입」·하단 「회원」은 마이
   assert.match(js, /a\.textContent='마이페이지'/);
   assert.match(js, /location\.hostname==='cgma\.or\.kr'\|\|location\.hostname==='www\.cgma\.or\.kr'\?'\/my\/':'\/cgma\/my\/'/);
   assert.match(js, /e\.stopImmediatePropagation\(\)/, '홈 구획 전환보다 먼저');
-  assert.doesNotMatch(js, /localStorage\.setItem|innerHTML/);
+  assert.doesNotMatch(js, /innerHTML/);
+  assert.equal((js.match(/localStorage\.setItem/g) || []).length, 1, '저장은 통합 로그인 복귀 처리 한 곳뿐');
   for (const page of ['index.html', 'member/index.html', 'programs/index.html', 'resource/index.html']) assert.match(read(page), /cgma-mypage-nav\.js\?v=/, page);
 });

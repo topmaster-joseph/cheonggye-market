@@ -1,0 +1,57 @@
+/* CGMA-HEADER-UNIFY-001 (2026-12-24 회장 지시): 상인회 모든 화면이 이 파일 하나로 같은 머리를 쓴다.
+ *  - 사이트명 「🐸 청계면상인회」는 로그인 전후·어느 화면에서나 항상 보인다(숨기거나 줄이지 않는다).
+ *  - 오른쪽은 로그인 전 「로그인」, 로그인 후 「사용자명」·「로그아웃」뿐(cgma-mypage-nav.js가 그린다).
+ *  - 폭은 본문(1180px)과 같다. 마지막에 불러와 앞선 머리 스타일을 덮는다. 마이페이지(ekodi-platform)도 이 파일을 쓴다. */
+html header.cgma-shared-header.cgma-shared-header{
+  position:sticky;top:0;z-index:1000;box-sizing:border-box;width:100%;max-width:none;margin:0!important;
+  display:grid!important;grid-template-columns:auto minmax(0,1fr)!important;align-items:center!important;gap:2px 8px!important;
+  height:auto!important;min-height:0!important;border:0;border-bottom:1px solid #e3ebe6;background:#fff!important;box-shadow:none;
+  padding:calc(6px + env(safe-area-inset-top,0px)) max(10px,calc((100% - 1180px)/2)) 4px!important;
+  font-family:"Noto Sans KR","Apple SD Gothic Neo",system-ui,sans-serif;line-height:1.25;letter-spacing:normal;font-synthesis:weight;word-break:keep-all;
+}
+html header.cgma-shared-header.cgma-shared-header .brand{grid-column:1!important;grid-row:1!important;display:flex!important;align-items:center;gap:6px!important;min-width:0;margin:0;padding:0;min-height:36px;color:#164e3a!important;text-decoration:none;white-space:nowrap;background:none}
+html header.cgma-shared-header.cgma-shared-header .brand-mark{font-size:22px!important;line-height:1;width:auto!important;height:auto!important;background:none!important}
+html header.cgma-shared-header.cgma-shared-header .brand b{display:inline!important;visibility:visible!important;font-size:16px!important;font-weight:800;line-height:1.1;letter-spacing:-.04em;color:#164e3a!important;white-space:nowrap}
+html header.cgma-shared-header.cgma-shared-header .menu-btn{display:none!important}
+html header.cgma-shared-header.cgma-shared-header nav#nav{display:contents!important}
+html header.cgma-shared-header.cgma-shared-header .cgma-header-tools{grid-column:2!important;grid-row:1!important;display:flex!important;flex-wrap:nowrap!important;align-items:center;justify-content:flex-end;gap:5px!important;min-width:0;max-width:100%;margin:0!important;padding:0!important;overflow:visible!important}
+html header.cgma-shared-header.cgma-shared-header .cgma-header-tools>.nav-cta{
+  box-sizing:border-box;display:inline-flex!important;align-items:center!important;justify-content:center;flex:0 0 auto;width:auto!important;height:auto!important;min-height:34px!important;margin:0!important;
+  padding:0 12px!important;border:1px solid #14513e!important;border-radius:999px!important;background:#fff!important;color:#14513e!important;
+  font:inherit;font-size:13px!important;font-weight:750!important;line-height:1.2!important;text-decoration:none;white-space:nowrap;cursor:pointer;
+}
+html header.cgma-shared-header.cgma-shared-header .cgma-header-tools>.nav-cta[hidden]{display:none!important}
+html header.cgma-shared-header.cgma-shared-header .cgma-header-tools>.cgma-user-link{display:block!important;flex:0 1 auto;min-width:0;max-width:20em;line-height:32px!important;overflow:hidden;text-overflow:ellipsis;border-color:#cfe0d6!important;background:#e8f1ec!important;color:#164e3a!important}
+html header.cgma-shared-header.cgma-shared-header .cgma-header-tools>.cgma-user-link::before{content:none!important}
+html header.cgma-shared-header.cgma-shared-header .nav-cta:focus-visible,html header.cgma-shared-header.cgma-shared-header .cgma-header-tabs>:focus-visible{outline:2px solid #719c85;outline-offset:1px}
+html header.cgma-shared-header.cgma-shared-header .cgma-header-tabs{grid-column:1/-1!important;grid-row:2!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:3px!important;min-width:0;max-width:100%;margin:0!important;padding:2px 0!important;border:0!important;background:none!important;overflow:visible!important}
+html header.cgma-shared-header.cgma-shared-header .cgma-header-tabs>a,
+html header.cgma-shared-header.cgma-shared-header .cgma-header-tabs>#cgmaMoreToggle{
+  box-sizing:border-box;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%!important;min-width:0!important;height:auto!important;min-height:44px!important;margin:0!important;
+  padding:3px 2px!important;border:0!important;border-radius:9px!important;background:transparent!important;color:#214639!important;box-shadow:none;
+  font:inherit;font-size:12.5px!important;font-weight:750!important;line-height:1.2!important;text-align:center;text-decoration:none;white-space:normal;cursor:pointer;
+}
+html header.cgma-shared-header.cgma-shared-header .cgma-header-tabs>a::before,
+html header.cgma-shared-header.cgma-shared-header .cgma-header-tabs>#cgmaMoreToggle::before{display:block;height:20px;font-size:18px!important;line-height:20px!important;content:'•'}
+html header.cgma-shared-header.cgma-shared-header .cgma-header-tabs>a[href$="#about"]::before{content:'🐸'!important}
+html header.cgma-shared-header.cgma-shared-header .cgma-header-tabs>a[href$="#market-map"]::before{content:'🗺️'!important}
+html header.cgma-shared-header.cgma-shared-header .cgma-header-tabs>a[href$="#schedule"]::before{content:'📅'!important}
+html header.cgma-shared-header.cgma-shared-header .cgma-header-tabs>a[href$="#news"]::before{content:'📰'!important}
+html header.cgma-shared-header.cgma-shared-header .cgma-header-tabs>#cgmaMoreToggle::before{content:'⋯'!important}
+html header.cgma-shared-header.cgma-shared-header .cgma-header-tabs>a[aria-current],
+html header.cgma-shared-header.cgma-shared-header .cgma-header-tabs>a.active,
+html header.cgma-shared-header.cgma-shared-header .cgma-header-tabs>#cgmaMoreToggle.active,
+html header.cgma-shared-header.cgma-shared-header .cgma-header-tabs>#cgmaMoreToggle[aria-expanded="true"]{background:#164e3a!important;color:#fff!important}
+html header.cgma-shared-header.cgma-shared-header .cgma-more-menu{position:absolute;top:100%;right:12px;left:auto;z-index:10;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:3px;box-sizing:border-box;width:min(230px,calc(100vw - 24px));padding:6px;border:1px solid #dce8df;border-radius:9px;background:#f0f5f1;box-shadow:0 8px 24px #123d3226}
+html header.cgma-shared-header.cgma-shared-header .cgma-more-menu[hidden],
+html header.cgma-shared-header.cgma-shared-header .cgma-more-menu>a[hidden]{display:none!important}
+html header.cgma-shared-header.cgma-shared-header .cgma-more-menu>a{display:flex;align-items:center;justify-content:center;min-height:38px;padding:4px;border:0;border-radius:7px;background:none;color:#214639;font-size:13px;font-weight:750;text-align:center;text-decoration:none}
+html header.cgma-shared-header.cgma-shared-header .cgma-more-menu>a[aria-current]{background:#164e3a;color:#fff}
+@media(min-width:900px){
+  html header.cgma-shared-header.cgma-shared-header{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)!important;padding-bottom:6px!important}
+  html header.cgma-shared-header.cgma-shared-header .cgma-header-tabs{grid-column:2!important;grid-row:1!important;display:flex!important;justify-content:center!important;gap:4px!important}
+  html header.cgma-shared-header.cgma-shared-header .cgma-header-tabs>a,
+  html header.cgma-shared-header.cgma-shared-header .cgma-header-tabs>#cgmaMoreToggle{flex:0 0 auto!important;flex-direction:row;gap:4px;width:auto!important;min-height:40px!important;padding:6px 14px!important;font-size:13px!important}
+  html header.cgma-shared-header.cgma-shared-header .cgma-header-tools{grid-column:3!important}
+  html header.cgma-shared-header.cgma-shared-header .cgma-header-tools>.cgma-user-link{max-width:13em}
+}

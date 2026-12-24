@@ -48,7 +48,7 @@ function boot({allowed=false,scoped=false,loggedIn=allowed||scoped,signOutFailur
 }
 
 test('the public HTML and script never load a private roster or management handler',()=>{
-  assert.match(publicHtml,/href="\.\/manage\/">신청현황 관리/);
+  assert.match(publicHtml,/id="ai-edu-admin-entry"/); // 머리는 공통, 관리자 입구는 본문 하단
   assert.doesNotMatch(publicHtml,/id="manage" class="manage"/);
   assert.doesNotMatch(publicHtml,/manage\/app\.js/);
   assert.doesNotMatch(publicJs,/cgma_ai_edu_2026_admin_list|cgma_ai_edu_2026_admin_update|p_pin/);
@@ -59,7 +59,7 @@ test('the public HTML and script never load a private roster or management handl
 test('the standalone management HTML is noindex, with no public application form',()=>{
   assert.match(managerHtml,/noindex,nofollow,noarchive/);
   assert.match(managerHtml,/id="manage" class="manage" aria-label/);
-  assert.match(managerHtml,/id="cgma-roster-login"[\s\S]*?Google 계정으로 로그인/);
+  assert.match(managerHtml,/id="cgma-roster-login"[\s\S]*?로그인 →/);
   assert.doesNotMatch(managerHtml,/name="consent_privacy"|data-status|cgma_ai_edu_2026_admin_list/);
   assert.doesNotMatch(managerHtml,/id="apply"|id="lookup"|name="consent_privacy"/);
 });
@@ -139,7 +139,7 @@ test('education-only access uses server-validated scope and does not expose priv
 });
 
 test('manager header keeps a static login button and an initially hidden logout control',()=>{
-  assert.match(managerHtml,/id="cgma-manage-login"[^>]*>Google 로그인/);
+  assert.match(managerHtml,/id="cgma-manage-login"[^>]*>로그인</);
   assert.match(managerHtml,/id="cgma-manage-logout" hidden>로그아웃/);
   assert.match(managerHtml,/id="cgma-manage-auth-message"[^>]*aria-live="polite"/);
 });

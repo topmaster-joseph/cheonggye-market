@@ -35,7 +35,7 @@ const authReady=(async()=>{
     const {data,error}=await sb.auth.verifyOtp({token_hash:tokenHash,type:hash.get('ekodi_type')||'email'});
     if(error||!data?.session?.access_token)throw new Error('invalid_auth_handoff');
   }catch{
-    authReturnError='통합 로그인 연결이 완료되지 않았습니다. Google 로그인을 다시 시도해 주세요.';
+    authReturnError='통합 로그인 연결이 완료되지 않았습니다. 로그인을 다시 시도해 주세요.';
   }
 })();
 
@@ -277,7 +277,7 @@ async function hub(el){
   if(!admin){
     if(location.hash==='#manage'&&bar){
       bar.hidden=false;
-      bar.innerHTML=`<p>행사·활동 등록은 상인회 관리자 계정으로 로그인하면 이 화면에서 바로 할 수 있습니다.</p><a class="cgp-go" href="${esc(loginUrl())}">Google로 로그인 →</a>`;
+      bar.innerHTML=`<p>행사·활동 등록은 상인회 관리자 계정으로 로그인하면 이 화면에서 바로 할 수 있습니다.</p><a class="cgp-go" href="${esc(loginUrl())}">로그인 →</a>`;
     }
     return;
   }

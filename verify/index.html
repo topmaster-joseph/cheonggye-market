@@ -39,11 +39,29 @@
     .verify-more{display:block;margin-top:14px;text-align:center;font-weight:800;color:var(--green)}
     @media(max-width:520px){.verify-card{flex-direction:column;text-align:center}.verify-live{justify-content:center}}
   </style>
+<link rel="stylesheet" href="../cgma-header.css?v=20261224-header">
 </head>
 <body>
-  <header class="verify-top" data-ekodi-fixed-header>
-    <a id="verifyHome" href="/">← 청계면상인회</a>
-    <span>MEMBER CHECK</span>
+  <header class="header cgma-shared-header" data-ekodi-fixed-header data-cgma-auth-return>
+    <a class="brand" data-ekodi-header-home="cgma" href="../" aria-label="청계면상인회 홈">
+      <span class="brand-mark" aria-hidden="true">🐸</span>
+      <span><b>청계면상인회</b></span>
+    </a>
+    <nav id="nav" aria-label="주요 메뉴">
+      <div class="cgma-header-tools"><a class="nav-cta cgma-login-link" href="https://ekodi.kr/auth/?site=cgma&amp;direct=1">로그인</a></div>
+      <div class="cgma-header-tabs" aria-label="상시 메뉴">
+        <a href="../#about">상인회 소개</a>
+        <a href="../#market-map">상권지도</a>
+        <a href="../#schedule">일정</a>
+        <a href="../#news">공지·소식</a>
+        <button type="button" id="cgmaMoreToggle" aria-expanded="false" aria-controls="cgmaMoreMenu">더보기</button>
+      </div>
+      <div class="cgma-more-menu" id="cgmaMoreMenu" aria-label="추가 메뉴" hidden>
+        <a href="../#cgmaProgramsStrip">행사·참여</a>
+        <a href="../#live">온라인 소통</a>
+        <a href="../#join" data-home-section="member">회원·가입</a>
+      </div>
+    </nav>
   </header>
   <main>
     <p class="kicker">청계면상인회 정회원 확인</p>
@@ -61,5 +79,6 @@
   <script src="/site-path.js?v=20260902-root-path"></script>
   <script src="/verify-member.js?v=20261215-tel-bold"></script>
   <script src="../site-shell.js?v=20261213-footer-align"></script>
+<script src="../cgma-mypage-nav.js?v=20261224-header" defer></script>
 </body>
 </html>

@@ -33,9 +33,30 @@ footer{text-align:center;margin-top:22px;font-size:13px;color:#607367}
 [hidden]{display:none!important}
 @media(max-width:650px){.cards{grid-template-columns:1fr}.gallery{grid-template-columns:1fr}.top{align-items:flex-start}.top nav{gap:7px}.card,.form-card{padding:17px}main{width:calc(100% - 22px)}}
 </style>
+<link rel="stylesheet" href="../../cgma-header.css?v=20261224-header">
 </head>
 <body>
-<header class="top"><a href="../../">청계면상인회</a><nav aria-label="바로가기"><a href="../">행사·참여</a><a href="./manage/">신청현황 관리</a><a href="../../">홈으로</a></nav></header>
+<header class="header cgma-shared-header" data-ekodi-fixed-header>
+    <a class="brand" data-ekodi-header-home="cgma" href="../../" aria-label="청계면상인회 홈">
+      <span class="brand-mark" aria-hidden="true">🐸</span>
+      <span><b>청계면상인회</b></span>
+    </a>
+    <nav id="nav" aria-label="주요 메뉴">
+      <div class="cgma-header-tools"><a class="nav-cta cgma-login-link" href="https://ekodi.kr/auth/?site=cgma&amp;direct=1">로그인</a></div>
+      <div class="cgma-header-tabs" aria-label="상시 메뉴">
+        <a href="../../#about">상인회 소개</a>
+        <a href="../../#market-map">상권지도</a>
+        <a href="../../#schedule">일정</a>
+        <a href="../../#news">공지·소식</a>
+        <button type="button" id="cgmaMoreToggle" aria-expanded="false" aria-controls="cgmaMoreMenu">더보기</button>
+      </div>
+      <div class="cgma-more-menu" id="cgmaMoreMenu" aria-label="추가 메뉴" hidden>
+        <a href="../../#cgmaProgramsStrip" aria-current="page">행사·참여</a>
+        <a href="../../#live">온라인 소통</a>
+        <a href="../../#join" data-home-section="member">회원·가입</a>
+      </div>
+    </nav>
+  </header>
 <main>
 <section class="hero">
 <p class="eyebrow">2026 목포대학교 디지털특성화대학 · MNU 특공대 1기</p>
@@ -89,5 +110,6 @@ footer{text-align:center;margin-top:22px;font-size:13px;color:#607367}
 <script src="../../site-path.js?v=20260902-root-path"></script>
 <script src="../../cgma-programs.js?v=20261216-edu-close"></script>
 <script src="./app.js?v=20261105-mnu-v1"></script>
+<script src="../../cgma-mypage-nav.js?v=20261224-header" defer></script>
 </body>
 </html>

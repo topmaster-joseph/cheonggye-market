@@ -66,12 +66,12 @@ test('hub groups now / soon / past as accessible tabs without stale enrollment l
 test('AI 교육 public intake retains public RPCs while management is a separate noindex page',()=>{
   for(const fn of ['cgma_ai_edu_2026_public_stats','cgma_ai_edu_2026_apply','cgma_ai_edu_2026_lookup'])assert.ok(eduJs.includes(fn),fn);
   for(const fn of ['cgma_ai_edu_2026_admin_list','cgma_ai_edu_2026_admin_update'])assert.ok(manageJs.includes(fn),fn);
-  assert.match(edu,/href="\.\/manage\/">신청현황 관리/);
+  assert.match(edu,/id="ai-edu-admin-entry"/);
   assert.match(edu,/id="f-privacy" name="consent_privacy" required/);
   assert.match(edu,/개인정보 수집·이용 안내 보기/);
   assert.match(manageHtml,/name="robots" content="noindex,nofollow,noarchive"/);
   assert.match(manageHtml,/id="manage" class="manage" aria-label/);
-  assert.match(manageHtml,/id="cgma-roster-login"[\s\S]*?Google 계정으로 로그인/);
+  assert.match(manageHtml,/id="cgma-roster-login"[\s\S]*?로그인 →/);
   assert.match(manageHtml,/href="\.\.\/">참가 신청 페이지로 돌아가기/);
   assert.match(eduJs,/P\.whenAuthReady\(\)\.finally\(\(\)=>location\.replace\(P\.route/);
 });

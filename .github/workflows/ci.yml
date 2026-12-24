@@ -154,6 +154,8 @@ jobs:
         run: node --test cgma-coupon-public-list.test.mjs
       - name: Member accounting tab contract
         run: node --test cgma-member-accounting.test.mjs cgma-mypage-unify.test.mjs cgma-member-glance.test.mjs cgma-accounting-year-tabs.test.mjs
+      - name: Same header on every user page (site name, login, user name and logout)
+        run: node --check cgma-mypage-nav.js && node --test cgma-header-unify-20261224.test.mjs
       - name: Mobile market map compact layout
         run: node --test cgma-mobile-map-compact-20261223.test.mjs
       - name: Verify live public coupon-merchant API exposes no personal data
@@ -357,17 +359,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          grep -Fq 'data-central-auth' index.html
-          grep -Fq 'data-site="cgma"' index.html
-          grep -Fq 'Google 로그인' index.html
-          grep -Fq 'Google로 계속하기' index.html
+          grep -Fq 'data-central-auth-status' index.html
+          ! grep -Eq 'Google 로그인|Google로 계속하기|id="adminNav"|화면에서 관리' index.html  # CGMA-HEADER-UNIFY-001: 머리는 「로그인」 하나
           grep -Fq 'https://ekodi.kr/auth/?site=cgma' index.html
           grep -Fq 'central-auth-bridge.js' index.html
-          grep -Fq 'id="adminNav"' index.html
           grep -Fq '/api/admin-session' notice-board-v2.js
-          grep -Fq "const site=button?.dataset.site||'cgma'" central-auth-bridge.js
+          grep -Fq "?.dataset.site||'cgma'" central-auth-bridge.js
           grep -Fq "const MEMBER_APPLY=cgmaAbsolute('/member?apply=1')" central-auth-bridge.js
-          grep -Fq 'Google 로그인만으로 무료회원' central-auth-bridge.js
+          grep -Fq '로그인만으로 무료회원' central-auth-bridge.js
           grep -Fq 'embedded.hidden=true' central-auth-bridge.js
           grep -Fq "hash.get('ekodi_token')" central-auth-bridge.js
           grep -Fq 'verifyOtp({token_hash:tokenHash' central-auth-bridge.js
