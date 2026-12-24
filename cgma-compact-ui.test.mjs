@@ -4,8 +4,8 @@ const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
 test('all user pages share one compact header and stylesheet',()=>{
  for(const p of ['./index.html','./member/index.html','./resource/index.html','./programs/index.html']){const h=read(p);
   assert.match(h,/<header class="header cgma-shared-header"/,p);assert.match(h,/cgma-compact-ui\.css\?v=/,p);
-  for(const t of ['상인회 소개','상권지도','일정','공지·자료','상권소식','행사·참여','온라인 소통','회원·가입'])assert.match(h,new RegExp('>'+t+'</a>'),p+' '+t);}
- assert.match(read('./member/index.html'),/id="memberTopStatus"/);assert.match(read('./resource/index.html'),/id="resourceBack"/);
+  for(const t of ['상인회 소개','상권지도','일정','공지·소식','행사·참여','온라인 소통','회원·가입'])assert.match(h,new RegExp('>'+t+'</a>'),p+' '+t);}
+ assert.match(read('./resource/index.html'),/id="resourceBack"/);
 });
 test('store index: 가나다 tabs, shared search, opens on the map, public data only',()=>{
  const js=read('./cgma-store-index.js'),html=read('./index.html');

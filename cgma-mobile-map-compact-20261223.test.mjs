@@ -31,9 +31,9 @@ test('mobile top area is one or two short rows so the store list shows on the fi
 });
 
 test('signed-in header buttons stay inside the phone width',()=>{
-  assert.match(mobile,/\.cgma-header-tools\{flex-wrap:nowrap!important;overflow-x:auto/);
-  assert.match(mobile,/\.cgma-user-link\{max-width:7\.5em\}/);
-  assert.match(mobile,/header\.cgma-shared-header:has\(\.cgma-user-link\) \.brand b\{display:none\}/);
+  const header=read('./cgma-header.css');
+  assert.match(header,/\.cgma-user-link\{display:block!important;flex:0 1 auto;min-width:0/,'좁으면 이름만 줄어든다');
+  assert.doesNotMatch(css,/\.brand b\{display:none\}/,'사이트명은 로그인 후에도 숨기지 않는다');
 });
 
 test('map re-measures itself when the 상권지도 tab opens and frames every shop',()=>{
@@ -48,6 +48,6 @@ test('map re-measures itself when the 상권지도 tab opens and frames every sh
 
 test('every user page loads the new stylesheet version and home loads the new map script',()=>{
   for(const p of ['./index.html','./member/index.html','./resource/index.html','./programs/index.html'])
-    assert.match(read(p),/cgma-compact-ui\.css\?v=20261223-mobile-map/,p);
+    assert.match(read(p),/cgma-compact-ui\.css\?v=20261224-header/,p);
   assert.match(read('./index.html'),/script\.js\?v=20261223-map-fit/);
 });

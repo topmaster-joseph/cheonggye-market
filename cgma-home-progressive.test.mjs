@@ -23,8 +23,8 @@ test('association site has no language picker (Korean only, 2026-12-02 owner dec
   assert.equal(index.includes('cgma-i18n.js'),false);
 });
 
-test('membership apply stays hidden until sign-in',()=>{
-  assert.match(index,/data-member-apply data-auth-only[^>]*hidden/);
+test('membership apply is not a header button (CGMA-HEADER-UNIFY-001); body links keep the sign-in rule',()=>{
+  assert.doesNotMatch(index,/data-member-apply/);
   assert.ok(auth.includes("link.matches('[data-auth-only]')"));
   assert.ok(auth.includes('link.hidden=!signedIn'));
   assert.ok(auth.includes("label.textContent=signedIn?'내 가게':'회원'"));

@@ -154,6 +154,8 @@ jobs:
         run: node --test cgma-coupon-public-list.test.mjs
       - name: Member accounting tab contract
         run: node --test cgma-member-accounting.test.mjs cgma-mypage-unify.test.mjs cgma-member-glance.test.mjs cgma-accounting-year-tabs.test.mjs
+      - name: Same header on every user page (site name, login, user name and logout)
+        run: node --check cgma-mypage-nav.js && node --test cgma-header-unify-20261224.test.mjs
       - name: Mobile market map compact layout
         run: node --test cgma-mobile-map-compact-20261223.test.mjs
       - name: Verify live public coupon-merchant API exposes no personal data

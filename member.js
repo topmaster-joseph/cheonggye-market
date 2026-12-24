@@ -359,4 +359,4 @@ $('activateService').onclick=()=>{
 setStage(1);
 await consumeCentralHandoff();
 const {data:{session:initial}}=await sb.auth.getSession();if(initial)await signedInUI(initial);else await signedOutUI();
-sb.auth.onAuthStateChange(async(event,s)=>{if(event==='SIGNED_IN'&&s)await signedInUI(s);if(event==='SIGNED_OUT')await signedOutUI()});
+sb.auth.onAuthStateChange(async(event,s)=>{window.dispatchEvent(new Event('cgma:auth'));if(event==='SIGNED_IN'&&s)await signedInUI(s);if(event==='SIGNED_OUT')await signedOutUI()});

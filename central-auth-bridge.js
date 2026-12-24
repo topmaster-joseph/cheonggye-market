@@ -4,9 +4,8 @@ const SUPABASE_URL='https://renzehysxirjilvdxacv.supabase.co';
 const PUBLISHABLE_KEY='sb_publishable_0QjB0WzZbjrd-FJ5D5cR7A_xUkXyOY_';
 const sb=createClient(SUPABASE_URL,PUBLISHABLE_KEY,{auth:{detectSessionInUrl:true,persistSession:true}});
 
-const button=document.querySelector('[data-central-auth]');
 const statusEl=document.querySelector('[data-central-auth-status]');
-const site=button?.dataset.site||'cgma';
+const site=document.querySelector('[data-central-auth]')?.dataset.site||'cgma';
 const cgmaRoute=value=>window.CGMA_ROUTE?.route(value)||value;
 const cgmaAbsolute=value=>window.CGMA_ROUTE?.absolute(value)||new URL(cgmaRoute(value),location.origin).toString();
 const returnTo=cgmaAbsolute('/');
@@ -29,7 +28,7 @@ async function consumeHandoff(){
   try{
     const {error}=await sb.auth.verifyOtp({token_hash:tokenHash,type:hash.get('ekodi_type')||'email'});
     if(error)throw error;
-    status('Google 무료 로그인이 완료되었습니다.');
+    status('로그인이 완료되었습니다.');
     location.reload();
     return true;
   }catch(error){
@@ -46,6 +45,7 @@ function routeToAuth(url,message){
 
 function updateJoinArea(s){
   const signedIn=Boolean(s);
+  // 머리에는 이 버튼을 두지 않는다(CGMA-HEADER-UNIFY-001). 매장관리 등 화면 본문의 로그인 버튼용.
   const loginButton=document.querySelector('[data-central-auth]');
   const loginPanel=document.querySelector('.login-provider.google');
   const memberService=document.querySelector('[data-member-service]');
@@ -54,12 +54,11 @@ function updateJoinArea(s){
   const joinForm=document.getElementById('join-form');
 
   if(loginButton){
-    loginButton.textContent=signedIn?'내 계정':'Google 무료 로그인';
-    loginButton.href=signedIn?cgmaRoute('/member'):'#join';
+    loginButton.textContent=signedIn?'내 계정':'로그인';
     loginButton.onclick=event=>{
       event.preventDefault();
       if(signedIn)location.assign(cgmaRoute('/member'));
-      else routeToAuth(authUrl,'Google 무료 로그인을 위해 EKODI 통합인증센터로 이동합니다.');
+      else routeToAuth(authUrl,'로그인을 위해 EKODI 통합인증센터로 이동합니다.');
     };
   }
 
@@ -71,11 +70,11 @@ function updateJoinArea(s){
 
   if(loginPanel){
     loginPanel.href=signedIn?cgmaRoute('/member'):authUrl;
-    loginPanel.innerHTML=`<span>G</span> ${signedIn?'내 계정으로 계속':'Google로 무료 로그인'}`;
+    loginPanel.textContent=signedIn?'내 계정으로 계속':'로그인';
     loginPanel.onclick=event=>{
       event.preventDefault();
       if(signedIn)location.assign(cgmaRoute('/member'));
-      else routeToAuth(authUrl,'Google 무료 로그인을 위해 EKODI 통합인증센터로 이동합니다.');
+      else routeToAuth(authUrl,'로그인을 위해 EKODI 통합인증센터로 이동합니다.');
     };
   }
 
@@ -87,14 +86,14 @@ function updateJoinArea(s){
     link.onclick=event=>{
       event.preventDefault();
       if(signedIn)location.assign(cgmaRoute('/member?apply=1'));
-      else routeToAuth(memberAuthUrl,'먼저 Google 무료 로그인을 진행합니다. 로그인 후 정회원 추가정보 입력 화면으로 이어집니다.');
+      else routeToAuth(memberAuthUrl,'먼저 로그인을 진행합니다. 로그인 후 정회원 추가정보 입력 화면으로 이어집니다.');
     };
   });
 
   if(joinCopy){
     joinCopy.textContent=signedIn
-      ? 'Google 무료 로그인이 확인되었습니다. 정회원으로 신청할 때만 상가·사업자 등 추가정보를 입력합니다.'
-      : '가입하기를 누르면 먼저 Google 계정으로 무료 로그인합니다. 이후 정회원 신청을 선택할 때만 상가·사업자 등 추가정보를 입력합니다.';
+      ? '로그인이 확인되었습니다. 정회원으로 신청할 때만 상가·사업자 등 추가정보를 입력합니다.'
+      : '가입하기를 누르면 먼저 로그인합니다. 이후 정회원 신청을 선택할 때만 상가·사업자 등 추가정보를 입력합니다.';
   }
 
   if(joinForm){
@@ -103,10 +102,10 @@ function updateJoinArea(s){
     const action=joinForm.querySelector('.join-form-head a');
     const embedded=joinForm.querySelector('.embedded-form-wrap');
     const privacy=joinForm.querySelector('.form-privacy-note');
-    if(heading)heading.textContent='Google 로그인 후 정회원 신청';
-    if(description)description.textContent='무료 로그인 단계에서는 Google 계정만 확인합니다. 정회원 신청 단계에서 필요한 추가정보를 입력해 주세요.';
+    if(heading)heading.textContent='로그인 후 정회원 신청';
+    if(description)description.textContent='로그인 단계에서는 에코디 계정만 확인합니다. 정회원 신청 단계에서 필요한 추가정보를 입력해 주세요.';
     if(action){
-      action.textContent=signedIn?'정회원 신청 화면 →':'Google 로그인 후 신청 →';
+      action.textContent=signedIn?'정회원 신청 화면 →':'로그인 후 신청 →';
       action.href=signedIn?cgmaRoute('/member?apply=1'):memberAuthUrl;
       action.removeAttribute('target');
     }
@@ -116,12 +115,13 @@ function updateJoinArea(s){
 
   if(statusEl){
     status(signedIn
-      ? `${s.user.email||'Google 계정'} 무료 로그인 완료 · 정회원 신청 시 추가정보를 입력합니다.`
-      : 'Google 로그인만으로 무료회원 계정을 시작할 수 있습니다. 정회원 신청 시에만 추가정보를 받습니다.');
+      ? `${s.user.email||'에코디 계정'} 로그인 완료 · 정회원 신청 시 추가정보를 입력합니다.`
+      : '로그인만으로 무료회원 계정을 시작할 수 있습니다. 정회원 신청 시에만 추가정보를 받습니다.');
   }
 }
 
 await consumeHandoff();
 const {data:{session}}=await sb.auth.getSession();
 updateJoinArea(session);
-sb.auth.onAuthStateChange((_event,s)=>updateJoinArea(s));
+// 머리(로그인/사용자명·로그아웃)는 cgma-mypage-nav.js만 그린다 — 상태가 바뀌면 다시 그리게 알린다.
+sb.auth.onAuthStateChange((_event,s)=>{updateJoinArea(s);window.dispatchEvent(new Event('cgma:auth'))});
