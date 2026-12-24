@@ -118,7 +118,7 @@ const server=createServer((req,res)=>{
   await page.getByText('테스트 진행 행사',{exact:true}).waitFor();
   const fit=async label=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+' home '+label+' horizontal overflow');
   const header=page.locator('.header .cgma-header-tabs');
-  assert.equal(await header.locator('a').count(),4);assert.equal(await header.locator('#cgmaMoreToggle').count(),1);assert.equal(await page.locator('#cgmaMoreMenu a').count(),4);
+  assert.equal(await header.locator('a').count(),4);assert.equal(await header.locator('#cgmaMoreToggle').count(),1);assert.equal(await page.locator('#cgmaMoreMenu a').count(),3);
   assert.equal(await page.locator('.cgma-section-tabs').count(),0);
   assert.equal(await page.locator('.cgma-home-quick').isVisible(),false);
   assert.equal(await page.locator('.cgma-mobile-dock').isVisible(),false);
