@@ -128,7 +128,7 @@ async function save(action,p,done){
  finally{busy=false;document.querySelectorAll('#content button').forEach(b=>b.disabled=false);}
 }
 // 상태 변경: 서버는 한 사람씩 저장하므로 선택한 사람을 차례로 저장한다(이미 그 상태인 사람은 건너뜀).
-const attMsg=m=>m.includes('event_not_started')?'출석·기념품은 총회 당일(12월 17일)부터 체크할 수 있습니다.':m.includes('stale_revision')?'다른 임원이 먼저 바꿨습니다. 새로고침 후 다시 시도해 주세요.':m.includes('already_registered')?'이미 참석 신청되어 있습니다.':'저장하지 못했습니다. 임원으로 로그인했는지 확인해 주세요.';
+const attMsg=m=>m.includes('superadmin_required')?'최고관리자 계정으로 로그인해야 삭제할 수 있습니다.':m.includes('event_not_started')?'출석·기념품은 총회 당일(12월 17일)부터 체크할 수 있습니다.':m.includes('stale_revision')?'다른 임원이 먼저 바꿨습니다. 새로고침 후 다시 시도해 주세요.':m.includes('already_registered')?'이미 참석 신청되어 있습니다.':'저장하지 못했습니다. 임원으로 로그인했는지 확인해 주세요.';
 async function setStatus(persons,status){
  if(busy)return;const rev=s.published?.revision;
  const targets=persons.filter(p=>{const a=s.attendance?.[p];return a&&a.revision===rev&&a.choice==='참석'&&attState(a)!==status;});
@@ -318,7 +318,7 @@ function attendanceSheet(members,extra){const keyName=x=>x.r.name||x.a.name||'',
    +'<td class="c-box">'+box('data-gift-person="'+E(person)+'"',a.paid,name+' 기념품 전달')+'</td>'
    +'<td class="c-apply"><span class="po">'+(a.approved?'신청':'대기')+'</span><select class="att-set np st-'+st+'" data-set-person="'+E(person)+'" aria-label="'+E(name)+' 상태">'+opts(st)+'</select></td>'
    +'<td class="sign"></td>'
-   +'<td class="c-tools np">'+(sub?'<small class="role">'+E(sub)+'</small> ':'')+listNote+(more||'')+(m?'<button type="button" class="att-edit" data-member-edit="'+E(m.no)+'" title="정회원 정보 수정(상호·성명·연락처)" aria-label="정회원 정보 수정">✎</button>':'<button type="button" class="att-edit" data-roster-edit="'+E(person)+'" title="상호·이름 수정" aria-label="상호·이름 수정">✎</button>')+box('class="pick" data-pick="'+E(person)+'"',false,name+' 선택')+'</td></tr>';};
+   +'<td class="c-tools np">'+(sub?'<small class="role">'+E(sub)+'</small> ':'')+listNote+(more||'')+(m?'<button type="button" class="att-edit" data-member-edit="'+E(m.no)+'" title="정회원 정보 수정(상호·성명·연락처)" aria-label="정회원 정보 수정">✎</button>':'<button type="button" class="att-edit" data-roster-edit="'+E(person)+'" title="상호·이름 수정" aria-label="상호·이름 수정">✎</button>')+(chair()?'<button type="button" class="att-edit" data-att-delete="'+E(person)+'" title="참석 기록 삭제(최고관리자)" aria-label="'+E(name)+' 참석 기록 삭제">🗑</button>':'')+box('class="pick" data-pick="'+E(person)+'"',false,name+' 선택')+'</td></tr>';};
  const none=x=>'<tr class="is-none" data-member-row="'+E(x.m.no)+'"><td class="no">'+E(x.m.no)+'</td><td class="c-store">'+E(x.m.store)+'</td><td class="c-name"><b>'+E(x.m.name)+'</b>'+tel(x.m.phone)+'</td>'
    +'<td class="c-box">'+box('data-walkin-store="'+E(x.m.store)+'" data-walkin-name="'+E(x.m.name)+'" data-mode="self"',false,x.m.name+' 본인 출석')+'</td>'
    +'<td class="c-box">'+box('data-walkin-store="'+E(x.m.store)+'" data-walkin-name="'+E(x.m.name)+'" data-mode="proxy"',false,x.m.name+' 대리 출석')+'</td>'
@@ -390,6 +390,10 @@ async function mergeAttendance(keep,drops,store,name,label){if(busy||!drops.leng
  if(!confirm(label?label+'\n같은 사람으로 보고 합칠까요? 한 건만 남고'+(name?' 상호·이름은 「'+who+'」로 맞춰집니다.':' 남는 신청: '+(s.attendance?.[keep]?.store||'')+' · '+(s.attendance?.[keep]?.name||'')):(who||'이 신청자')+'의 중복 신청 '+drops.length+'건을 합칠까요? 먼저 들어온 신청 하나만 남습니다.'))return;
  for(const drop of drops){const ok=await setOneRpc('cgma_assembly_2026_attendance_merge',{keep,drop,...(name?{store:store||'',name}:{})});if(!ok)return;}
  $('message').textContent=who+' 중복 신청을 하나로 합쳤습니다.';}
+// 2026-12-26: 최고관리자는 참석 신청·출석 기록을 언제든지 삭제한다. 권한은 서버(cgma_assembly_2026_attendance_delete)가 다시 확인.
+async function deleteAttendance(person){const a=s.attendance?.[person];if(!a||busy)return;const who=(a.store?a.store+' · ':'')+(a.name||s.roster?.find(x=>x.person===person)?.name||'이름 없음');
+ if(!confirm(who+'\n이 참석 신청'+(a.present?'과 출석 기록':'')+'을 삭제할까요? 되돌릴 수 없습니다.'))return;
+ if(await setOneRpc('cgma_assembly_2026_attendance_delete',{person}))$('message').textContent=who+' 참석 기록을 삭제했습니다.';}
 async function setOneRpc(fn,fields){if(busy)return false;busy=true;try{const next=await P.rpc(fn,{p:{...fields,revision:s.revision}},{auth:true});if(!next?.role)throw Error('invalid_response');s=next;busy=false;render();return true;}
  catch(e){busy=false;render();$('message').textContent=attMsg(String(e?.message||''));return false;}}
 // 임원이 정회원·당일 방문자를 대신 참석 등록(즉시 '신청 확정'). 같은 상호·이름 중복은 서버가 막는다.
@@ -558,6 +562,7 @@ function render(){
  document.querySelectorAll('[data-walkin-name]').forEach(c=>c.onchange=()=>{if(c.checked)addAttendance(c.dataset.walkinStore||'',c.dataset.walkinName,c.dataset.mode);});
  if($('attPrint'))$('attPrint').onclick=()=>window.print();
  document.querySelectorAll('[data-att-filter]').forEach(b=>b.onclick=()=>{attFilter=b.dataset.attFilter;render();});
+ document.querySelectorAll('[data-att-delete]').forEach(b=>b.onclick=()=>deleteAttendance(b.dataset.attDelete));
  document.querySelectorAll('[data-roster-edit]').forEach(b=>b.onclick=()=>{rosterEditing=b.dataset.rosterEdit;render();document.querySelector('.roster-edit input')?.focus();});
  document.querySelectorAll('[data-roster-cancel]').forEach(b=>b.onclick=()=>{rosterEditing=null;render();});
  document.querySelectorAll('[data-roster-save]').forEach(b=>b.onclick=()=>saveRoster(b.closest('tr')));

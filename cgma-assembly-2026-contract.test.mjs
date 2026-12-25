@@ -88,5 +88,10 @@ test('2026-12-19 참석관리: 본인·대리·기념품 열 전체 선택, cgma
  assert.doesNotMatch(js.slice(js.indexOf('const COL_LABEL'),js.indexOf('let colArm')),/confirm\(/,'휴대폰에서 막히는 confirm 창을 쓰지 않는다');
  assert.match(js,/const SAME_ORIGIN_API=\['ekodi\.kr','cgma\.or\.kr'\]\.includes\(location\.hostname\)/);
  assert.match(js,/const MEMBERS_URL=\(SAME_ORIGIN_API\?'':'https:\/\/ekodi\.kr'\)/);
- assert.match(html,/assembly\.js\?v=29/);
+ assert.match(html,/assembly\.js\?v=30/);
+});
+
+test('최고관리자만 참석 기록 삭제 버튼을 보고, 삭제는 확인 뒤 서버 함수로만 한다',()=>{
+ assert.match(js,/chair\(\)\?'<button type="button" class="att-edit" data-att-delete=/);
+ assert.match(js,/async function deleteAttendance[\s\S]{0,400}confirm\([\s\S]{0,300}cgma_assembly_2026_attendance_delete/);
 });
