@@ -8,7 +8,8 @@ const page=readFileSync(new URL('./mascot/index.html',import.meta.url),'utf8');
 const pagesAsset=readFileSync(new URL('./cgma-legacy-banner.webp',import.meta.url));
 test('public homepage and resources page link the mascot introduction',()=>{
   assert.match(home,/href="mascot\/"[^>]*>청깨비 만나기/);
-  assert.match(home,/resources\.js\?v=20261101-cheongkkaebi/);
+  // 2026-12-23: 공식 자료실 목록은 공개 홈페이지에서 빠지고 회원 마이페이지 「자료실」로 옮겼다.
+  assert.doesNotMatch(home,/resources\.js\?/);
   assert.match(catalog,/route\('\/mascot\/'\)/);
   assert.match(catalog,/상권브랜드·캐릭터/);
   assert.ok(pagesAsset.length>500);

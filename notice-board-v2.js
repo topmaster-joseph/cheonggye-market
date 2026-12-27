@@ -10,6 +10,8 @@
   let items=[],canManage=false,rendering=false;
   const route=value=>window.CGMA_ROUTE?.route(value)||value;
   const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  // Escaped text only: turn https addresses of this association and EKODI into links (other text stays plain).
+  const linkify=html=>html.replace(/https:\/\/(?:cgma\.or\.kr|ekodi\.kr)\/[A-Za-z0-9\-._~\/?=&amp;;%#]*/g,url=>'<a href="'+url+'" rel="noopener">'+url+'</a>');
   const date=value=>{const d=new Date(value);return Number.isNaN(d.valueOf())?'최근 등록':new Intl.DateTimeFormat('ko-KR',{year:'numeric',month:'long',day:'numeric'}).format(d)};
   const detailId=()=>{
     const prefix=window.CGMA_ROUTE?.prefix||'';
@@ -52,7 +54,7 @@
       <article class="notice-card${item.pinned?' pinned':''}" data-notice-id="${Number(item.id)}">
         <div class="notice-meta"><span>${item.pinned?'중요 · ':''}${esc(item.category||'공지')}</span><time>${date(item.created_at)}</time></div>
         <h4><a href="${permalink(item.id)}">${esc(item.title)}</a></h4>
-        <p>${esc(item.content).replace(/\n/g,'<br>')}</p>
+        <p>${linkify(esc(item.content)).replace(/\n/g,'<br>')}</p>
         <div class="notice-footer"><span>${esc(item.author||'청계면상인회')}</span>
           ${canManage?'<span class="notice-row-actions"><button type="button" data-board-edit="'+Number(item.id)+'">수정</button><button class="notice-delete" type="button" data-board-delete="'+Number(item.id)+'">삭제</button></span>':''}
         </div>
