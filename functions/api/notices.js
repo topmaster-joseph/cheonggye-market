@@ -11,10 +11,48 @@ const input=body=>({
   pinned:body?.pinned?1:0
 });
 
+
+// One-time notices published from repository releases. Each key is inserted once and remembered in
+// cgma_notice_seeds, so an administrator can later edit or delete the notice without it coming back.
+export const NOTICE_SEEDS=Object.freeze([{
+  key:'dorim-storefront-2026-complete',
+  title:'목대 후문 상점간판·입면개선 사업이 마무리되었습니다',
+  category:'공지',
+  pinned:1,
+  content:[
+    '국립목포대학교가 추진한 「도림캠퍼스 후문 상점간판 및 입면개선 사업」이 마무리되어 12월 15일 최종보고회를 가졌습니다.',
+    '',
+    '· 대상: 공개모집으로 선정된 목대 후문 14개 점포',
+    '· 기간: 2026년 8월 설명회 ~ 11월 제작·설치, 12월 준공 확인',
+    '· 디자인 콘셉트: 「청계에서 펼쳐지는, 청춘 설계」 — 청춘·도전·대학로',
+    '',
+    '점포별 시공 전·후 모습은 아래 주소에서 볼 수 있습니다.',
+    'https://cgma.or.kr/projects/dorim-storefront-2026/',
+    '',
+    '상인회 정회원은 마이페이지 「자료실」에서 보고서 전체를 볼 수 있습니다. 설명회·실측·시안 협의에 함께해 주신 상인 여러분께 감사드립니다.'
+  ].join('\n')
+}]);
+const seededDbs=new WeakSet();
+export async function applyNoticeSeeds(db,seeds=NOTICE_SEEDS){
+  if(seededDbs.has(db)||!seeds.length)return;
+  await db.prepare('CREATE TABLE IF NOT EXISTS cgma_notice_seeds(key TEXT PRIMARY KEY, notice_id INTEGER, applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)').run();
+  for(const seed of seeds){
+    const done=await db.prepare('SELECT key FROM cgma_notice_seeds WHERE key=?').bind(seed.key).first();
+    if(done)continue;
+    // Claim the key first: a concurrent request that loses the claim inserts nothing.
+    const claim=await db.prepare('INSERT OR IGNORE INTO cgma_notice_seeds(key) VALUES(?)').bind(seed.key).run();
+    if(Number(claim?.meta?.changes||0)<1)continue;
+    const row=await db.prepare('INSERT INTO notices(title,content,category,author,pinned) VALUES(?,?,?,?,?)').bind(seed.title,seed.content,seed.category,'청계면상인회',seed.pinned?1:0).run();
+    await db.prepare('UPDATE cgma_notice_seeds SET notice_id=? WHERE key=?').bind(row?.meta?.last_row_id??null,seed.key).run();
+  }
+  seededDbs.add(db);
+}
+
 export async function onRequestGet({env}){
   const db=env.cheonggye_market_notices;
   if(!db)return reply({items:[],degraded:true,reason:'notice_store_unavailable'},503);
   try{
+    try{await applyNoticeSeeds(db)}catch(error){console.warn('CGMA notice seed skipped',error?.message||error)}
     const result=await db.prepare('SELECT id,title,content,category,author,pinned,created_at,updated_at FROM notices ORDER BY pinned DESC, created_at DESC LIMIT 80').all();
     return reply({items:(result.results||[]).map(item=>({...item,author:publicAuthor(item.author)}))},200,'public, max-age=15, s-maxage=30');
   }catch(error){console.warn('CGMA notices load failed',error?.message||error);return reply({items:[],degraded:true,reason:'notice_load_failed'},503)}

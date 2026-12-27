@@ -6,7 +6,7 @@
   const $=name=>document.getElementById(name);
   // 2026-12-15: 화면에 없는 요소(resourceHome 등) 때문에 스크립트가 멈춰 '불러오는 중'에 고정되던 문제 방지
   const setHref=(name,value)=>{const el=$(name);if(el)el.href=route(value)};
-  setHref('resourceBack','/#resources');setHref('resourceHome','/');
+  setHref('resourceBack','/my/?tab=my-library');setHref('resourceHome','/');
   if(id==='member-registration'){location.replace(route('/member'));return}
   if(id==='merchant-list-2024'){location.replace(route('/#market-map'));return}
 

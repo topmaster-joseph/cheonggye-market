@@ -1,6 +1,5 @@
 const homeGroups={
   'market-map':['market-map','registered-market'],
-  resources:['resources'],
   news:['news'],
   about:['about'],
   schedule:['schedule'],
@@ -10,7 +9,7 @@ const homeGroups={
   member:['join','join-form']
 };
 const homeRoot={
-  'market-map':'market-map',resources:'resources',news:'news',about:'about',schedule:'schedule',events:'cgmaProgramsStrip',live:'live',member:'join'
+  'market-map':'market-map',news:'news',about:'about',schedule:'schedule',events:'cgmaProgramsStrip',live:'live',member:'join'
 };
 const managedIds=[...new Set(Object.values(homeGroups).flat())];
 const serviceLinks=[...document.querySelectorAll('[data-home-section]')];
