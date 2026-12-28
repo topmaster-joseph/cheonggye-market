@@ -67,6 +67,7 @@ jobs:
           node --check functions/api/ai-education-share.js
           node --check cgma-programs.js
           node --check programs/ai-marketing-2026/app.js
+          node --check programs/shorts-2026/app.js
           node --check programs/ai-marketing-2026/manage/app.js
           node --check cgma-inline-management.js
           node --check ai-education/app.js

@@ -1,0 +1,33 @@
+/* CGMA-SHORTS-2026: 쇼츠영상공모전 입상작 */
+body{margin:0;font-family:system-ui,-apple-system,"Pretendard","Noto Sans KR",sans-serif;color:#152936;background:#f5f7f5}
+.sh-main{box-sizing:border-box;width:min(1100px,100%);margin:0 auto;padding:18px 16px 48px;word-break:keep-all;overflow-wrap:anywhere}
+.sh-main h1{margin:0 0 6px;font-size:clamp(22px,4.4vw,34px);line-height:1.25;letter-spacing:-.04em;color:#0f3c53;text-wrap:balance}
+.sh-lead{margin:0 0 14px;color:#485c66;font-size:15px;line-height:1.55;max-width:46em}
+.sh-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:0 0 14px;padding:4px;background:#e8f0eb;border-radius:12px}
+.sh-tabs button{min-height:44px;border:0;border-radius:8px;background:transparent;color:#214639;font:inherit;font-weight:750;cursor:pointer}
+.sh-tabs button[aria-pressed="true"]{background:#164e3a;color:#fff}
+.sh-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.sh-card{min-width:0;background:#fff;border:1px solid #dbe5e1;border-radius:14px;overflow:hidden}
+.sh-card[hidden]{display:none}
+.sh-play{position:relative;display:block;width:100%;aspect-ratio:4/3;padding:0;border:0;background:#0d1511;cursor:pointer;overflow:hidden}
+.sh-play img{display:block;width:100%;height:100%;object-fit:cover}
+.sh-play::after{content:"";position:absolute;inset:0;margin:auto;width:58px;height:58px;border-radius:50%;background:rgba(8,40,30,.78) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 6.5v11l9-5.5z' fill='%23fff'/%3E%3C/svg%3E") center/34px no-repeat}
+.sh-play:hover::after{background-color:#087252}
+.sh-dur{position:absolute;right:8px;bottom:8px;padding:2px 7px;border-radius:6px;background:rgba(0,0,0,.75);color:#fff;font-size:12px;font-variant-numeric:tabular-nums}
+.sh-info{padding:11px 14px 13px}
+.sh-award{display:inline-block;padding:2px 9px;border-radius:999px;background:#def4e4;color:#166842;font-size:12px;font-weight:800}
+.sh-card[data-award="최우수상"] .sh-award{background:#fdeec4;color:#6b4a00}
+.sh-info h2{margin:5px 0 1px;font-size:18px;line-height:1.35;letter-spacing:-.03em}
+.sh-info p{margin:3px 0 0;color:#526570;font-size:14px;line-height:1.5}
+.sh-info .sh-by{margin:0;color:#0f3c53;font-weight:700}
+.sh-note{margin:18px 0 0;color:#526570;font-size:13px;line-height:1.55}.sh-note a{color:#065a41}
+.sh-dialog{box-sizing:border-box;width:min(960px,calc(100% - 20px));max-width:none;max-height:calc(100dvh - 20px);padding:12px;border:0;border-radius:14px;background:#10201a;color:#fff}
+.sh-dialog.tall{width:min(440px,calc(100% - 20px),calc((100dvh - 130px)*.5625 + 24px))}
+.sh-dialog::backdrop{background:rgba(5,15,12,.75)}
+.sh-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.sh-dialog-head button{flex:none;min-height:44px;padding:0 16px;border:0;border-radius:9px;background:#fff;color:#10201a;font:inherit;font-weight:800;cursor:pointer}
+.sh-frame{aspect-ratio:16/9;background:#000;border-radius:8px;overflow:hidden}.tall .sh-frame{aspect-ratio:9/16}
+.sh-frame iframe{display:block;width:100%;height:100%;border:0}
+.sh-dialog a{display:inline-block;padding:10px 0 2px;color:#bfe8d3;font-size:14px}
+.sh-main button:focus-visible,.sh-main a:focus-visible,.sh-dialog button:focus-visible{outline:3px solid #f0b63c;outline-offset:2px}
+@media(max-width:640px){.sh-main{padding:12px 12px 32px}.sh-grid{grid-template-columns:1fr;gap:10px}.sh-play{aspect-ratio:16/10}}
