@@ -10,6 +10,9 @@ const BHC_DEFAULT={id:'cgma-085',name:'BHC치킨',category:'food',industry:'치�
 // 2026-12-28 회장 확인: 자담치킨 폐업(함께 적혀 있던 피자마루는 영업 중), BBQ 무안청계점 추가. 한 번만 적용한다.
 const CLOSED_STORES_20261228='20261228-jadam-closed-bbqcg-added-v1';
 const BBQCG_DEFAULT={id:'cgma-bbqcg',name:'BBQ 무안청계점',category:'food',industry:'치킨',address:'승달산길 37-1',phone:'061-453-8295',membership:'associate',visible:1,sort_order:511,source:'legacy-map'};
+// 2026-12-28 회장 요청: 더 에이치 세무회계(정회원) 추가. 전화번호는 본인 공개 동의 전이라 비워 둔다.
+const THEH_TAX_20261228='20261228-theh-tax-added-v1';
+const THEH_TAX_DEFAULT={id:'cgma-thehtax',name:'더 에이치 세무회계',category:'life',industry:'세무·회계',address:'승달산길 35',phone:'',membership:'regular',visible:1,sort_order:512,source:'legacy-map'};
 const publicRow=row=>({
   id:row.id,name:row.name,category:row.category,industry:row.industry,address:row.address,
   phone:row.phone||'',membership:row.membership,sort_order:Number(row.sort_order||0)
@@ -69,7 +72,14 @@ async function applyClosedStores(db){
     .bind(row.id,row.name,row.category,row.industry,row.address,row.phone,row.membership,row.visible,row.sort_order,row.source,row.name).run();
   await db.prepare('INSERT OR IGNORE INTO cgma_data_migrations(id) VALUES(?)').bind(CLOSED_STORES_20261228).run();
 }
-async function ready(db){await ensure(db);await seed(db);await reconcileOfficialMembership(db);await applyClosedStores(db)}
+async function applyTheHTax(db){
+  if(await db.prepare('SELECT id FROM cgma_data_migrations WHERE id=?').bind(THEH_TAX_20261228).first())return;
+  const row=THEH_TAX_DEFAULT;
+  await db.prepare("INSERT OR IGNORE INTO cgma_merchants(id,name,category,industry,address,phone,membership,visible,sort_order,source) SELECT ?,?,?,?,?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM cgma_merchants WHERE REPLACE(name,' ','')=REPLACE(?,' ',''))")
+    .bind(row.id,row.name,row.category,row.industry,row.address,row.phone,row.membership,row.visible,row.sort_order,row.source,row.name).run();
+  await db.prepare('INSERT OR IGNORE INTO cgma_data_migrations(id) VALUES(?)').bind(THEH_TAX_20261228).run();
+}
+async function ready(db){await ensure(db);await seed(db);await reconcileOfficialMembership(db);await applyClosedStores(db);await applyTheHTax(db)}
 function input(body){
   const membership=membershipValues.has(body?.membership)?body.membership:'associate';
   const category=categoryValues.has(body?.category)?body.category:'life';
@@ -82,7 +92,7 @@ function input(body){
 function fallback(includeHidden=false){
   const rows=merchantDefaults.map(row=>['목대부리또','맘스터치 목포대점'].includes(row.name)?{...row,membership:'regular'}:row);
   if(!rows.some(row=>row.name===BHC_DEFAULT.name))rows.push(BHC_DEFAULT);
-  rows.push(BBQCG_DEFAULT);
+  rows.push(BBQCG_DEFAULT,THEH_TAX_DEFAULT);
   return rows.filter(row=>includeHidden||Number(row.visible)!==0).map(row=>includeHidden?adminRow(row):publicRow(row));
 }
 
