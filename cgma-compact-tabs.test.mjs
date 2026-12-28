@@ -28,15 +28,15 @@ test('tab navigation and existing deep-link behavior use the same selected secti
   assert.match(nav,/if\(id==='top'\)/);
 });
 
-test('public association compact layout retains calendar and hides unpublished cross-site promotions',async()=>{
+test('public association compact layout retains calendar and carries no unpublished cross-site promotions',async()=>{
   const [html,css]=await Promise.all([get('index.html'),get('cgma-compact-tabs.css')]);
   assert.match(html,/id="cgmaHomeCalendar"/);
   assert.match(css,/\.cgma-home-stage>\.hero\.cgma-photo-hero\{/);
   assert.match(css,/height:345px;min-height:345px;max-height:345px/);
   assert.match(css,/\.cgma-home-calendar\{/);
   assert.match(css,/max-height:345px;overflow:auto/);
-  assert.match(css,/\.cgma-pass-link,/);
-  assert.match(css,/\.cgma-member-benefits\{display:none!important\}/);
+  // 2026-12-28 회장 지시: 상인회 사이트에서 청계잇다 관련 내용을 모두 삭제한다(숨김이 아니라 제거).
+  for(const page of [html,await get('verify/index.html')])assert.doesNotMatch(page,/청계잇다|ekodi\.kr\/cheonggye|cgma-pass-link|cgma-member-benefits/);
   assert.match(css,/scroll-snap-type:x proximity/);
   assert.match(css,/@media\(max-width:720px\)/);
 });

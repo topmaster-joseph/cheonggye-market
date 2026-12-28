@@ -12,9 +12,9 @@ export const merchantDefaults = [
   },
   {
     "id": "cgma-002",
-    "name": "자담치킨&피자마루",
+    "name": "피자마루 목포대점",
     "category": "food",
-    "industry": "치킨·피자",
+    "industry": "피자",
     "address": "승달산길 37-1",
     "membership": "regular",
     "phone": "",

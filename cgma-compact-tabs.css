@@ -60,10 +60,6 @@ body.cgma-user-page .home-services .cgma-quick-link>span{width:34px;height:34px;
 body.cgma-user-page .home-services .cgma-quick-link b{font-size:13px}
 body.cgma-user-page .home-services .cgma-quick-link b small{font-size:11px;margin-top:3px}
 body.cgma-user-page .home-services .cgma-quick-link i{display:none}
-/* The regional platform and benefit program are deliberately private.
- * Keep the association public, but stop promoting unreleased routes. */
-body.cgma-user-page .cgma-pass-link,
-body.cgma-user-page .cgma-member-benefits{display:none!important}
 body.cgma-user-page .section[id]{scroll-margin-top:154px}
 @media(min-width:850px){
   body.cgma-user-page .header nav>a[href^="#"]{display:none!important}
