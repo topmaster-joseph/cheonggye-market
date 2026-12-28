@@ -56,7 +56,7 @@ jobs:
             rm -f "$body"
             return 1
           }
-          check_upstream 'https://cheonggye-market.pages.dev/' 'OFFICIAL ARCHIVE'
+          check_upstream 'https://cheonggye-market.pages.dev/' 'id="scheduleApp"'
           check_upstream 'https://cheonggye-market.pages.dev/admin' 'id="memberReview"'
           check_upstream 'https://cheonggye-market.pages.dev/admin.html' 'id="memberReview"'
           check_upstream 'https://cheonggye-market.pages.dev/member-admin' 'MOVED TO ADMIN CONSOLE'
