@@ -25,7 +25,7 @@
       <div><strong>청계면상인회</strong><small>목포대 후문과 청계면을 잇는 생활상권</small></div>
     </div>
     <div class="ekodi-footer-context">
-      <p>전라남도 무안군 청계면</p>
+      <p>전남광주통합특별시 무안군 청계면</p>
       <p><a href="mailto:cgma4989@gmail.com">cgma4989@gmail.com</a> · <a href="tel:01035018542">010-3501-8542</a></p>
     </div>
     <div class="ekodi-footer-ekodi"><a class="ekodi-footer-admin" href="https://ekodi.kr/cgma/my/?tab=site">사이트관리</a><p><span>EKODI</span> 사람과 지역을 잇는 연결형 플랫폼</p></div>
