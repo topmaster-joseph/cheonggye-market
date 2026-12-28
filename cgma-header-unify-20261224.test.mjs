@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 const read=p=>readFileSync(new URL('./'+p,import.meta.url),'utf8');
 // CGMA-HEADER-UNIFY-001 (2026-12-24 회장 지시): 사이트명은 항상, 로그인 전 「로그인」, 로그인 후 「사용자명·로그아웃」만, 모든 화면 같은 머리.
-const PAGES=['index.html','member/index.html','programs/index.html','resource/index.html','mascot/index.html','verify/index.html','programs/ai-marketing-2026/index.html','programs/mnu-accelerator-2026/index.html','programs/assembly/2026/index.html'];
+const PAGES=['index.html','member/index.html','programs/index.html','resource/index.html','mascot/index.html','verify/index.html','programs/ai-marketing-2026/index.html','programs/mnu-accelerator-2026/index.html','programs/assembly/2026/index.html','programs/shorts-2026/index.html'];
 const header=p=>read(p).match(/<header class="header cgma-shared-header"[\s\S]*?<\/header>/)?.[0];
 const labels=h=>[...h.matchAll(/<(a|button|b)\b[^>]*>([^<\s][^<]*)</g)].map(m=>m[2]);
 const hashes=h=>[...h.matchAll(/href="[^"#]*(#[^"]+)"/g)].map(m=>m[1]).filter(x=>x!=='#top');
