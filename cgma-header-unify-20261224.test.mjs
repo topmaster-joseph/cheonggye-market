@@ -11,7 +11,7 @@ const hashes=h=>[...h.matchAll(/href="[^"#]*(#[^"]+)"/g)].map(m=>m[1]).filter(x=
 
 test('every user page has the same header: site name, 로그인 only, same menus in the same order',()=>{
   const base=header('index.html');
-  assert.deepEqual(labels(base),['청계면상인회','로그인','상인회 소개','상권지도','일정','공지·소식','더보기','행사·참여','온라인 소통','회원·가입']);
+  assert.deepEqual(labels(base),['청계면상인회','로그인','상인회 소개','상권지도','일정','공지사항','더보기','행사·참여','온라인 소통','회원·가입']);
   for(const p of PAGES){const h=header(p);assert.ok(h,p);assert.deepEqual(labels(h),labels(base),p);assert.deepEqual(hashes(h),hashes(base),p);
     assert.doesNotMatch(h,/Google|구글|내 계정|정회원 신청|화면에서 관리|#resources/,p);
     assert.match(read(p),/cgma-header\.css\?v=20261224-header"[^>]*>\n<\/head>/,p+' 마지막 스타일');

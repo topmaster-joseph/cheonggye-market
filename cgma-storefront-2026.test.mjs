@@ -9,7 +9,7 @@ test('public homepage no longer lists the archive; notices take its menu place',
   const home=read('index.html');
   assert.doesNotMatch(home,/id="resources"/);
   assert.doesNotMatch(home,/resources\.(js|css)\?/);
-  assert.match(home,/<a class="cgma-quick-link" href="#news" data-home-section="news"><span aria-hidden="true">▤<\/span><b>공지·소식/);
+  assert.match(home,/<a class="cgma-quick-link" href="#news" data-home-section="news"><span aria-hidden="true">▤<\/span><b>공지사항/);
   for(const p of ['member/index.html','programs/index.html','resource/index.html','mascot/index.html','member.html'])assert.doesNotMatch(read(p),/#resources/,p);
   assert.match(read('resource-detail.js'),/setHref\('resourceBack','\/my\/\?tab=my-library'\)/);
 });

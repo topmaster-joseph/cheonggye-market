@@ -255,7 +255,7 @@ jobs:
           check_route "$BASE_URL" "/admin" "festivalManager"
           public_resources="$(curl -fsSL --max-time 15 "${BASE_URL}/api/resources?release=${GITHUB_SHA}")"
           if grep -Eq 'drive\.google\.com|docs\.google\.com' <<< "$public_resources"; then echo 'Public Google source URL leaked'; exit 1; fi
-          check_route "$BASE_URL" "/" 'script.js?v=20261229-news'
+          check_route "$BASE_URL" "/" 'script.js?v=20261229-notice'
           check_route "$BASE_URL" "/cgma-sections.css" "CGMA map + archive readability redesign"
           check_css "$BASE_URL"
           echo 'Cheonggye public, AI, member, store and admin surfaces verified with fixed mobile header contract.'

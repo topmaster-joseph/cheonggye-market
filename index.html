@@ -52,7 +52,7 @@
         <a href="#about" data-home-section="about">상인회 소개</a>
         <a href="#market-map" data-home-section="market-map">상권지도</a>
         <a href="#schedule" data-home-section="schedule">일정</a>
-        <a href="#news" data-home-section="news">공지·소식</a>
+        <a href="#news" data-home-section="news">공지사항</a>
         <button type="button" id="cgmaMoreToggle" aria-expanded="false" aria-controls="cgmaMoreMenu">더보기</button>
       </div>
       <div class="cgma-more-menu" id="cgmaMoreMenu" aria-label="추가 메뉴" hidden>
@@ -103,7 +103,7 @@
       <div class="home-services">
         <a class="cgma-quick-link" href="#market-map" data-home-section="market-map"><span aria-hidden="true">▣</span><b>가게찾기<small>청계면 상점 둘러보기</small></b><i aria-hidden="true">→</i></a>
         <a class="cgma-quick-link" href="#join" data-home-section="member"><span aria-hidden="true">♙</span><b>회원등록<small>로그인하고 가입 신청</small></b><i aria-hidden="true">→</i></a>
-        <a class="cgma-quick-link" href="#news" data-home-section="news"><span aria-hidden="true">▤</span><b>공지·소식<small>상인회 공지와 상권소식</small></b><i aria-hidden="true">→</i></a>
+        <a class="cgma-quick-link" href="#news" data-home-section="news"><span aria-hidden="true">▤</span><b>공지사항<small>상인회가 전하는 공지</small></b><i aria-hidden="true">→</i></a>
         <a class="cgma-quick-link" href="mailto:cgma4989@gmail.com?subject=%EC%B2%AD%EA%B3%84%EB%A9%B4%EC%83%81%EC%9D%B8%ED%9A%8C%20%EB%AC%B8%EC%9D%98"><span aria-hidden="true">☏</span><b>문의하기<small>궁금한 점을 전해주세요</small></b><i aria-hidden="true">→</i></a>
       </div>
     </section>
@@ -233,8 +233,7 @@
 
 
     <section class="section news" id="news">
-      <div class="section-kicker">SMALL BUSINESS NEWS <span>04</span></div>
-      <div class="news-head"><h2>소상공인을 위한<br> 실시간 상권소식</h2><p>지원사업, 교육, 판로, 행사·이벤트 공고를<br>관공서와 공식기관 출처 링크로 전합니다.</p></div>
+      <div class="section-kicker">NOTICE <span>04</span></div>
       <section class="association-board" aria-labelledby="associationNoticeTitle">
         <div class="board-head">
           <div><span>OFFICIAL NOTICE</span><h3 id="associationNoticeTitle">상인회 공지사항</h3><p>청계면상인회가 직접 전하는 일정, 회원 안내와 긴급 공지입니다.</p></div>
@@ -248,19 +247,7 @@
           </form>
         </div>
         <div class="notice-list" id="associationNoticeList" aria-live="polite"><div class="notice-loading">공지사항을 불러오는 중입니다.</div></div>
-      </section>      <div class="news-tabs" role="tablist" aria-label="소식 분류">
-        <button class="active" data-news="support" role="tab" aria-selected="true">지원사업</button>
-        <button data-news="finance" role="tab" aria-selected="false">자금·대출</button>
-        <button data-news="education" role="tab" aria-selected="false">교육·컨설팅</button>
-        <button data-news="sales" role="tab" aria-selected="false">판로·마케팅</button>
-        <button data-news="event" role="tab" aria-selected="false">상권행사</button>
-        <button data-news="local" role="tab" aria-selected="false">무안·지역</button>
-        <button data-news="university" role="tab" aria-selected="false">목포대소식</button>
-        <button data-news="safety" role="tab" aria-selected="false">안전·환경</button>
-      </div>
-      <div class="auto-news-status"><span class="news-pulse"></span><span id="newsStatus">최신 공개 소식을 불러오는 중입니다.</span><button id="refreshNews" type="button">새로고침</button></div>
-      <div class="news-feed" id="newsFeed" aria-live="polite"></div>
-      <div class="news-contribute"><div><b>우리 가게 이벤트를 알려주세요</b><p>할인, 신메뉴, 공연, 채용 등 상권의 직접 소식을 보내주시면 확인 후 공유합니다.</p></div><a class="btn dark" href="mailto:cgma4989@gmail.com?subject=%EC%B2%AD%EA%B3%84%EB%A9%B4%20%EC%83%81%EA%B6%8C%EC%86%8C%EC%8B%9D%20%EC%A0%9C%EB%B3%B4">소식 제보 <span>↗</span></a></div>
+      </section>
     </section>
 
     <section class="section live" id="live">
@@ -300,7 +287,7 @@
   <script src="cgma-meeting-opt-in.js?v=20261130-v1" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="script.js?v=20261229-news"></script>
+  <script src="script.js?v=20261229-notice"></script>
   <script src="cgma-store-index.js?v=20261219-1"></script>
   <script src="notice-board-v2.js?v=20261005-public-admin-v1"></script>
   <script src="schedule-board.js?v=20261024-home-calendar-v1-linked2"></script>
