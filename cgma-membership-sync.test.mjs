@@ -31,14 +31,14 @@ test('첫 전환일 전에는 명단에 없는 저장 표시를 낮추지 않고
 test('같은 상호 「세븐」은 주소로 구분하고 짝 없는 회원은 알려 준다',()=>{
   assert.deepEqual([...yearsFor(m('cgma-007','세븐일레븐 무안목포대점'),stores)],[2026]);
   assert.deepEqual([...yearsFor(m('cgma-010','세븐일레븐 무안도림점'),stores)],[2026]);
+  assert.deepEqual([...yearsFor(m('cgma-seven-backgate','세븐일레븐 무안목대후문점'),stores)],[2026,2027]);
   const shops=[m('cgma-007','세븐일레븐 무안목포대점'),m('cgma-010','세븐일레븐 무안도림점'),m('cgma-006','메가커피 목포대점'),m('cgma-055','도쿄라멘3900'),m('cgma-062','목대부리또'),m('cgma-thehtax','더 에이치 세무회계')];
   assert.deepEqual(unmatchedStores(shops,stores,'2027-01-02'),['세븐 (도림리 480-2)','새회원']);
 });
 test('한국시간 자정에 날짜가 바뀐다',()=>{
   assert.equal(kstDate(Date.parse('2027-02-28T14:59:59Z')),'2027-02-28');assert.equal(kstDate(Date.parse('2027-02-28T15:00:00Z')),'2027-03-01');
 });
-function d1(){
-  const sqlite=new DatabaseSync(':memory:');
+function d1(sqlite=new DatabaseSync(':memory:')){
   const stmt=(sql,args=[])=>({bind:(...a)=>stmt(sql,a),run:async()=>{const r=sqlite.prepare(sql).run(...args);return {meta:{changes:Number(r.changes)}}},
     first:async()=>sqlite.prepare(sql).get(...args)??null,all:async()=>({results:sqlite.prepare(sql).all(...args)})});
   return {prepare:sql=>stmt(sql)};
@@ -57,4 +57,14 @@ test('공개 상가 API가 명단을 반영하고, 명단이 없으면 기존 �
   const on=await call(async()=>Response.json({ok:true,stores:full})),off=await call(async()=>{throw new Error('down')});
   const tokyo=x=>x.items.find(i=>i.id==='cgma-055').membership;
   assert.equal(tokyo(on),'regular');assert.equal(tokyo(off),'associate');assert.equal(on.membershipSync,undefined);
+});
+test('빈 「신규 점포」만 지우고 세븐 후문점을 한 번 추가한다',async()=>{
+  const sql=new DatabaseSync(':memory:'),env={cheonggye_market_notices:d1(sql),CGMA_MEMBERSHIP_FETCH:async()=>{throw new Error('down')}};
+  const call=async()=>(await (await onRequestGet({request:new Request('https://x/api/merchants'),env})).json()).items;
+  await call();const mark="DELETE FROM cgma_data_migrations WHERE id LIKE '20261229-seven%'",id='ff9730d2-ca87-4cfb-bd00-0ddac1155bd3';
+  sql.exec(mark);sql.exec(`INSERT INTO cgma_merchants(id,name) VALUES('${id}','신규 점포')`);
+  let rows=await call();assert.ok(!rows.some(r=>r.id===id));assert.equal(rows.filter(r=>r.address==='도림리 480-2'&&r.industry==='편의점').length,1);
+  sql.exec(mark);sql.exec(`INSERT INTO cgma_merchants(id,name,address) VALUES('${id}','신규 점포','승달산길 1')`);
+  assert.ok((await call()).some(r=>r.id===id),'내용이 채워졌으면 지우지 않는다');
+  sql.exec("UPDATE cgma_merchants SET visible=0 WHERE id='cgma-seven-backgate'");assert.ok(!(await call()).some(r=>r.id==='cgma-seven-backgate'),'나중에 숨기면 되살아나지 않는다');
 });
