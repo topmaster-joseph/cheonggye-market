@@ -82,6 +82,20 @@ export const NOTICE_SEEDS=Object.freeze([{
     'https://ekodi.kr/cgpass'
   ].join('\n')
 }]);
+// Temporarily hidden from the public list (chair's request, 2026-12-29). The rows stay in the store;
+// remove a key here to show that notice again.
+export const HIDDEN_NOTICE_KEYS=Object.freeze(['cheonggye-pass-open-2026','cheonggye-connect-open-2026']);
+// One-time pin of an already published seed. Recorded once, so an administrator can unpin it later.
+export const NOTICE_PIN_KEYS=Object.freeze(['shorts-contest-2026-winners']);
+async function applyNoticePins(db){
+  for(const key of NOTICE_PIN_KEYS){
+    const mark=key+':pin-20261229';
+    if(await db.prepare('SELECT key FROM cgma_notice_seeds WHERE key=?').bind(mark).first())continue;
+    await db.prepare('UPDATE notices SET pinned=1 WHERE id=(SELECT notice_id FROM cgma_notice_seeds WHERE key=?)').bind(key).run();
+    await db.prepare('INSERT OR IGNORE INTO cgma_notice_seeds(key) VALUES(?)').bind(mark).run();
+  }
+}
+const pinnedDbs=new WeakSet();
 const seededDbs=new WeakSet();
 export async function applyNoticeSeeds(db,seeds=NOTICE_SEEDS){
   if(seededDbs.has(db)||!seeds.length)return;
@@ -102,9 +116,12 @@ export async function onRequestGet({env}){
   const db=env.cheonggye_market_notices;
   if(!db)return reply({items:[],degraded:true,reason:'notice_store_unavailable'},503);
   try{
-    try{await applyNoticeSeeds(db)}catch(error){console.warn('CGMA notice seed skipped',error?.message||error)}
+    try{await applyNoticeSeeds(db);if(!pinnedDbs.has(db)){await applyNoticePins(db);pinnedDbs.add(db)}}catch(error){console.warn('CGMA notice seed skipped',error?.message||error)}
     const result=await db.prepare('SELECT id,title,content,category,author,pinned,created_at,updated_at FROM notices ORDER BY pinned DESC, created_at DESC LIMIT 80').all();
-    return reply({items:(result.results||[]).map(item=>({...item,author:publicAuthor(item.author)}))},200,'public, max-age=15, s-maxage=30');
+    const marks=HIDDEN_NOTICE_KEYS.map(()=>'?').join(',');
+    const hiddenRows=HIDDEN_NOTICE_KEYS.length?await db.prepare('SELECT notice_id FROM cgma_notice_seeds WHERE key IN ('+marks+')').bind(...HIDDEN_NOTICE_KEYS).all():{results:[]};
+    const hidden=new Set((hiddenRows.results||[]).map(row=>Number(row.notice_id)).filter(Boolean));
+    return reply({items:(result.results||[]).filter(item=>!hidden.has(Number(item.id))).map(item=>({...item,author:publicAuthor(item.author)}))},200,'public, max-age=15, s-maxage=30');
   }catch(error){console.warn('CGMA notices load failed',error?.message||error);return reply({items:[],degraded:true,reason:'notice_load_failed'},503)}
 }
 

@@ -115,7 +115,7 @@ jobs:
       - name: Test inline management session without third-party SDK
         run: node --test cgma-inline-management-session.test.mjs cgma-member-new-store.test.mjs
       - name: Test public-surface notice board contract
-        run: node --test cgma-notice-board.test.mjs cgma-storefront-2026.test.mjs
+        run: node --test cgma-notice-board.test.mjs cgma-storefront-2026.test.mjs cgma-notice-visibility.test.mjs
       - name: Verify association schedule API and in-place editing
         run: node --test cgma-schedule.test.mjs
       - name: Verify home polish (notice privacy, menu view, dock, share preview)
