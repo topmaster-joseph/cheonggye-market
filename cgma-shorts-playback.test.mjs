@@ -37,3 +37,7 @@ test('유튜브에 올라간 영상만 자동으로 바꾸고, 볼 수 없으면
   const r=run('Chrome','',undefined,items,width);await wait();assert.equal(r.btn.dataset.youtube,want)}
  assert.equal((html.match(/data-import="cgma-shorts-2026-/g)||[]).length,6);
 });
+test('입상작 6편은 상인회 유튜브 주소를 갖고, 카카오톡에서도 링크로 바로 열린다',()=>{
+ assert.equal(new Set([...html.matchAll(/data-youtube="([\w-]{11})"/g)].map(m=>m[1])).size,6);
+ const r=run('KAKAOTALK','#play='+ID,'abcdefghijk');assert.equal(r.ids.shDialog.open,true);assert.equal(r.ids.shFrame.children[0].tag,'iframe');
+});

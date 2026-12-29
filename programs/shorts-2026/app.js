@@ -56,8 +56,8 @@
    }
   }catch{}
  };
- useYoutube();
+ if([...document.querySelectorAll('.sh-play')].some(b=>!b.dataset.youtube))useYoutube();
  // 카카오톡에서 넘어온 주소(#play=영상)는 그 영상을 바로 연다. 등록된 영상만 연다.
  const wanted=/^#play=([\w-]+)$/.exec(location.hash);
- if(wanted&&!inKakao){const b=[...document.querySelectorAll('.sh-play')].find(x=>x.dataset.video===wanted[1]);if(b)play(b)}
+ if(wanted){const b=[...document.querySelectorAll('.sh-play')].find(x=>x.dataset.video===wanted[1]);if(b&&(b.dataset.youtube||!inKakao))play(b)}
 })();
