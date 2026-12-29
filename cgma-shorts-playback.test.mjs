@@ -1,0 +1,28 @@
+// 카카오톡 안의 브라우저에서 입상작 영상이 재생되지 않던 문제(2026-12-29)의 재발 방지 검사.
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import vm from 'node:vm';
+const js=fs.readFileSync('programs/shorts-2026/app.js','utf8'),html=fs.readFileSync('programs/shorts-2026/index.html','utf8');
+const ID='1HstM_JUwFbFTybWLnA5ZfMnYb6seEOam';
+function run(ua,hash=''){
+ const el=()=>{const e={dataset:{},children:[],on:{},classList:{toggle(){},remove(){}},setAttribute(){},addEventListener(t,f){e.on[t]=f},append(...c){e.children.push(...c)},replaceChildren(...c){e.children=c},showModal(){e.open=true},close(){e.open=false}};return e};
+ const ids={},btn=el();btn.dataset={video:ID,title:'새로고침',shape:'tall'};
+ const location={href:'https://cgma.or.kr/programs/shorts-2026/'+hash,hash};
+ const document={getElementById:i=>ids[i]??=el(),createElement:t=>Object.assign(el(),{tag:t}),querySelectorAll:q=>q==='.sh-play'?[btn]:[]};
+ vm.runInNewContext(js,{document,location,navigator:{userAgent:ua},Image:class{},encodeURIComponent});
+ return{ids,btn,location};
+}
+test('일반 브라우저는 팝업에서 바로 재생한다',()=>{
+ const r=run('Mozilla/5.0 Chrome/140');r.btn.on.click();
+ assert.equal(r.ids.shFrame.children[0].tag,'iframe');assert.match(r.ids.shFrame.children[0].src,new RegExp(ID+'/preview$'));assert.match(r.location.href,/^https:/);
+});
+test('카카오톡에서는 기본 브라우저로 같은 영상을 열고 버튼을 남긴다',()=>{
+ const r=run('Mozilla/5.0 (Linux; Android 16; wv) KAKAOTALK 26.1');r.btn.on.click();
+ assert.equal(r.location.href,'kakaotalk://web/openExternal?url='+encodeURIComponent('https://cgma.or.kr/programs/shorts-2026/#play='+ID));
+ const [,go,here]=r.ids.shFrame.children[0].children;assert.equal(go.href,r.location.href);
+ here.on.click();assert.equal(r.ids.shFrame.children[0].tag,'iframe');
+});
+test('넘어온 주소는 등록된 영상만 자동으로 연다',()=>{
+ assert.equal(run('Chrome','#play='+ID).ids.shDialog.open,true);
+ assert.ok(!run('Chrome','#play=unknown').ids.shDialog.open);
+ assert.ok(!run('KAKAOTALK','#play='+ID).ids.shDialog.open);
+ assert.ok(html.includes(`data-video="${ID}"`));
+});

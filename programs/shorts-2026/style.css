@@ -36,3 +36,7 @@ body{margin:0;font-family:system-ui,-apple-system,"Pretendard","Noto Sans KR",sa
 .sh-card[data-award="대상"] .sh-award{background:#8a5a00;color:#fff}
 .sh-play.is-pending{background:#164e3a;cursor:default}.sh-play.is-pending::after{display:none}
 .sh-wait{color:#fff;font-size:15px;font-weight:700}
+.sh-external{box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;width:100%;height:100%;padding:16px;text-align:center;word-break:keep-all}
+.sh-external p{margin:0;font-size:16px;line-height:1.55}
+.sh-dialog .sh-external-go{padding:13px 20px;border-radius:9px;background:#fff;color:#10201a;font-size:16px;font-weight:800;text-decoration:none}
+.sh-external button{min-height:44px;padding:0 14px;border:0;background:none;color:#bfe8d3;font:inherit;font-size:14px;text-decoration:underline;cursor:pointer}
