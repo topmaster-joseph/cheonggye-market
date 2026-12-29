@@ -59,3 +59,8 @@ test('기관 메뉴 페이지는 빼고 공고·행사 글만 남긴다',()=>{
   for(const t of ['2026년 무안군 민생안정지원금 지급 공고',"무안군, 청계면 도시재생 '누구나 두:드림 축제' 개최",'「2026년 혁신 소상공인 AI 활용지원 사업」 참여 소상공인 모집 공고','2027년도 중소기업 정책자금 융자계획 공고'])assert.equal(isNews(t),true,t);
   assert.equal(cleanTitle('「2026년_소상공인_고용보험료_지원사업」공고.hwpx'),'「2026년 소상공인 고용보험료 지원사업」공고');
 });
+
+test('구글 중계 링크는 검색 링크로 바꾸고 원문 링크는 그대로 둔다',()=>{
+  const [a,b]=selectNews([n('청년 창업 교육 모집','무안군','2026-05-02','https://news.google.com/rss/articles/X?oc=5'),n('시니어 창업 교육','무안군','2026-05-01','https://muan.go.kr/1')],now);
+  assert.equal(a.url,'https://search.naver.com/search.naver?query='+encodeURIComponent('청년 창업 교육 모집 무안군'));assert.equal(b.url,'https://muan.go.kr/1');
+});
