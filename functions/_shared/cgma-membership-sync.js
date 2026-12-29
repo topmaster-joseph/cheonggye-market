@@ -14,14 +14,15 @@ const ALIASES={
   'cgma-024':['롯데리아'],'cgma-026':['이디야'],'cgma-034':['공차'],'cgma-037':['지에스25'],'cgma-039':['동경야시장'],
   'cgma-055':['도쿄라멘'],'cgma-062':['부리또'],'cgma-072':['맘스터치'],'cgma-thehtax':['에이치세무회계']
 };
-const SEVEN={id:'cgma-007',store:'세븐',notAddress:'도림리480'};
+const SEVEN={store:'세븐',other:'cgma-007',backgate:'cgma-seven-backgate',backgateAddress:'도림리480'};
+const isSeven=(id,row)=>id===(norm(row.address).startsWith(SEVEN.backgateAddress)?SEVEN.backgate:SEVEN.other);
 
 export function kstDate(now=Date.now()){return new Date(now+9*3600e3).toISOString().slice(0,10)}
 export function yearsFor(merchant,stores){
   const names=new Set([merchant.name,...(ALIASES[merchant.id]||[])].map(norm).filter(Boolean)),years=new Set();
   for(const row of stores||[]){
-    const store=norm(row?.store),seven=merchant.id===SEVEN.id&&store===SEVEN.store&&!norm(row.address).startsWith(SEVEN.notAddress);
-    if(seven||(store!==SEVEN.store&&names.has(store)))for(const year of row.years||[])years.add(Number(year));
+    const store=norm(row?.store);
+    if(store===SEVEN.store?isSeven(merchant.id,row):names.has(store))for(const year of row.years||[])years.add(Number(year));
   }
   return years;
 }
