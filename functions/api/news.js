@@ -35,9 +35,11 @@ export function cleanTitle(title=''){const parts=title.replace(/\.(hwpx?|pdf)$/i
 const NEWSY=/공고|모집|안내|지원|행사|축제|개최|교육|특강|신청|접수|공모|할인|운영|추진|개시|시행|지급|실시|수상|선정|무료|박람회|설명회|융자|대출|채용|점검|단속|캠페인/;
 const PAGE=/[|｜]\s*$|배치도|(직원|부서|청사)\s?안내|목차|기획서|보고서$|정의 및 유형|나요\?$|현황$|사용 불가 카드/;
 export const isNews=title=>NEWSY.test(title)&&!PAGE.test(title);
+// 구글 중계 링크는 방문자에게 'We're sorry' 화면으로 막힌다. 제목과 기관명 검색으로 바꿔 원문을 찾게 한다.
+const readerLink=i=>/^https?:\/\/news\.google\.com\//i.test(i.url||'')?'https://search.naver.com/search.naver?query='+encodeURIComponent((i.title.slice(0,80)+' '+(i.source||'')).trim()):i.url;
 export function selectNews(list,now=Date.now(),limit=12){const out=[];
  for(const item of list.map(i=>({...i,title:cleanTitle(i.title)})).filter(i=>key(i.title).length>=5&&isNews(i.title)).filter(i=>i.title&&stamp(i)>=now-YEAR).sort((a,b)=>stamp(b)-stamp(a))){if(!out.some(kept=>same(kept,item)))out.push(item);if(out.length===limit)break}
- return out}
+ return out.map(i=>({...i,url:readerLink(i)}))}
 // 구글 뉴스가 일시적으로 거절하면 한 번 더 시도하고, 그래도 안 되면 마지막으로 성공한 목록을 보여 준다.
 async function fetchFeed(type){
  const rss=`https://news.google.com/rss/search?q=${encodeURIComponent(feeds[type]+' when:1y')}&hl=ko&gl=KR&ceid=KR:ko`;
