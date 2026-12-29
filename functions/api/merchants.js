@@ -1,5 +1,6 @@
 import { cgmaAdmin } from '../_shared/cgma-admin.js';
 import { merchantDefaults } from '../_shared/cgma-merchant-defaults.js';
+import { loadMembership,effectiveMembership,unmatchedStores,kstDate } from '../_shared/cgma-membership-sync.js';
 
 const clean=(value,max)=>String(value??'').trim().slice(0,max);
 const reply=(body,status=200,cache='no-store')=>Response.json(body,{status,headers:{'Cache-Control':cache}});
@@ -96,7 +97,7 @@ function fallback(includeHidden=false){
   return rows.filter(row=>includeHidden||Number(row.visible)!==0).map(row=>includeHidden?adminRow(row):publicRow(row));
 }
 
-export async function onRequestGet({request,env}){
+export async function onRequestGet({request,env,waitUntil}){
   const includeHidden=new URL(request.url).searchParams.get('include_hidden')==='1';
   if(includeHidden){const admin=await cgmaAdmin(request);if(!admin.allowed)return reply({error:admin.reason},admin.status)}
   const db=env.cheonggye_market_notices;
@@ -105,8 +106,11 @@ export async function onRequestGet({request,env}){
     await ready(db);
     const query=includeHidden?'SELECT * FROM cgma_merchants ORDER BY sort_order,name':'SELECT * FROM cgma_merchants WHERE visible=1 ORDER BY sort_order,name';
     const result=await db.prepare(query).all();
-    const items=(result.results||[]).map(includeHidden?adminRow:publicRow);
-    return reply({items},200,includeHidden?'no-store':'public, max-age=30, s-maxage=60');
+    const {stores,updatedAt}=await loadMembership(db,{waitUntil:waitUntil&&(job=>waitUntil(job)),fetcher:env.CGMA_MEMBERSHIP_FETCH||fetch});
+    const today=kstDate(),rows=(result.results||[]).map(row=>({...row,membership:effectiveMembership(row,stores,today)}));
+    const items=rows.map(includeHidden?adminRow:publicRow);
+    const sync=includeHidden?{membershipSync:{active:Boolean(stores),updatedAt,unmatched:unmatchedStores(rows,stores,today)}}:{};
+    return reply({items,...sync},200,includeHidden?'no-store':'public, max-age=30, s-maxage=60');
   }catch(error){console.warn('CGMA merchants fallback active',error?.message||error);return reply({items:fallback(includeHidden),degraded:true,reason:'merchant_load_failed'})}
 }
 export async function onRequestPost({request,env}){

@@ -36,7 +36,7 @@
     try{
       const response=await fetch(route('/api/merchants?include_hidden=1'),{headers:{Authorization:`Bearer ${token}`},cache:'no-store'}),data=await response.json();
       if(!response.ok)throw new Error(data.error||'merchant_load_failed');items=data.items||[];render();updateCounts();
-      status(data.degraded?'기본 점포명단을 표시 중입니다. 저장소 연결 상태를 확인해 주세요.':`${items.length}개 점포를 웹 명부에서 관리할 수 있습니다.`,Boolean(data.degraded));
+      status(data.degraded?'기본 점포명단을 표시 중입니다. 저장소 연결 상태를 확인해 주세요.':`${items.length}개 점포를 웹 명부에서 관리할 수 있습니다.${data.membershipSync?.active?' 정회원·준회원은 회비 명단에 따라 자동으로 표시됩니다.'+(data.membershipSync.unmatched?.length?' 지도에서 찾지 못한 회원: '+data.membershipSync.unmatched.join(', '):''):''}`,Boolean(data.degraded));
     }catch(error){console.error(error);status('점포·회원 명부를 불러오지 못했습니다.',true)}
   }
   async function save(event){

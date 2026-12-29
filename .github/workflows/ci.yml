@@ -137,7 +137,7 @@ jobs:
       - name: Test AI education editable session schedule (shared editor, audited RPC)
         run: node --test cgma-ai-edu-schedule-edit.test.mjs
       - name: Test market control tower model
-        run: node --test cgma-market-health.test.mjs
+        run: node --test cgma-market-health.test.mjs cgma-membership-sync.test.mjs
       - name: Test canonical store identity model
         run: node --test cgma-store-identity.test.mjs
       - name: Test intervention playbook model
@@ -311,7 +311,7 @@ jobs:
         run: |
           set -euo pipefail
           grep -Fq 'id="merchantManager"' admin/index.html
-          grep -Fq 'admin-merchants.js?v=20260906-control-plane' admin/index.html
+          grep -Fq 'admin-merchants.js?v=20261229-membership-sync' admin/index.html
           grep -Fq 'merchantDirectoryPromise' script.js
           grep -Fq 'const registeredShops=[' script.js
           ! grep -Fq '공식 등록자료에 등재된 72개 상가' index.html  # 2026-12-19 회장 요청으로 홈 구획 삭제
