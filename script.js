@@ -194,8 +194,11 @@ let newsType='support';
 async function loadNews(){
  if(!newsFeed)return;newsStatus.textContent='공식기관의 최신 공고를 불러오는 중입니다.';newsFeed.innerHTML='<div class="news-empty">소식을 확인하고 있습니다…</div>';
  try{const response=await fetch(cgmaRoute(`/api/news?type=${encodeURIComponent(newsType)}&t=${Date.now()}`));if(!response.ok)throw new Error('news');const data=await response.json();if(!data.items?.length)throw new Error('empty');
- newsFeed.innerHTML=data.items.map(item=>{const d=new Date(item.publishedAt);const date=item.publishedAt&&!Number.isNaN(d.valueOf())?new Intl.DateTimeFormat('ko-KR',{year:'numeric',month:'long',day:'numeric'}).format(d):'최근 공고';return `<article class="auto-news-card"><span class="source">${escapeHtml(item.source)}</span><h3>${escapeHtml(item.title)}</h3><time>${date}</time><a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">출처에서 공고 확인 →</a></article>`}).join('');
- newsStatus.textContent=`${data.items.length}건 · 공식 출처 기준 15분마다 갱신`;}catch{newsFeed.innerHTML='<div class="news-empty"><b>지금은 새 공고를 불러오지 못했습니다.</b><p>잠시 후 새로고침해 주세요.</p></div>';newsStatus.textContent='공식 출처 연결을 다시 확인하고 있습니다.';}
+ // CGMA-NEWS-COMPACT-001: 최신순 한 줄 목록 — 줄 전체를 누르면 출처가 열린다.
+ const stamp=item=>{const t=Date.parse(item.publishedAt||'');return Number.isNaN(t)?0:t};
+ const items=[...data.items].sort((a,b)=>stamp(b)-stamp(a));
+ newsFeed.innerHTML=items.map(item=>{const t=stamp(item),k=t?new Date(t+9*36e5).toISOString().slice(2,10).replaceAll('-','.')+'.':'';return `<a class="auto-news-card" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer"><b>${escapeHtml(item.title)}</b><span class="source">${escapeHtml(item.source)}</span>${k?`<time>${k}</time>`:''}</a>`}).join('');
+ newsStatus.textContent=`${items.length}건 · 최신순 · 누르면 출처로 이동`;}catch{newsFeed.innerHTML='<div class="news-empty"><b>지금은 새 공고를 불러오지 못했습니다.</b><p>잠시 후 새로고침해 주세요.</p></div>';newsStatus.textContent='공식 출처 연결을 다시 확인하고 있습니다.';}
 }
 document.querySelectorAll('[data-news]').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('[data-news]').forEach(x=>{x.classList.remove('active');x.setAttribute('aria-selected','false')});button.classList.add('active');button.setAttribute('aria-selected','true');newsType=button.dataset.news;loadNews()}));
 refreshNews?.addEventListener('click',loadNews);loadNews();
