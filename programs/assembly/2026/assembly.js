@@ -219,7 +219,11 @@ function budgetTab(){
  if(!budgetView){const v=new URL(location.href).searchParams.get('view');budgetView=BUDGET_VIEWS.some(([k])=>k===v)?v:BUDGET_VIEWS[0][0];}
  return yearTab(budgetView);
 }
+// 총회가 끝나면(한국시간 종료 시각) 신청 양식 대신 종료 안내를 보여 준다.
+const assemblyEnded=p=>Boolean(p?.date)&&new Date(Date.now()+9*3600e3).toISOString().slice(0,16)>=p.date+'T'+(/^\d{2}:\d{2}$/.test(p.end||'')?p.end:'24:00');
+const endedNotice='<p class="notice">총회가 끝나 참가신청을 마쳤습니다. 함께해 주셔서 감사합니다.</p>';
 function publicSignup(p){
+ if(assemblyEnded(p))return '<h2>참가신청</h2><p>'+DAY+' 15:00~16:00 · '+venueText(p)+'</p>'+endedNotice;
  const done=publicDone?'<p class="status">신청이 접수되었습니다: <strong>'+E(publicDone.no)+'번 · '+E(publicDone.store)+' · '+E(publicDone.name)+'</strong><br>임원 확인 후 확정됩니다. 변경·취소는 상인회 임원에게 문의해 주세요.</p>':'';
  return '<h2>참가신청</h2><p>'+DAY+' 15:00~16:00 · '+venueText(p)+'</p>'+done
   +'<form id="publicRsvp" class="rsvp"><label>상호<input name="store" maxlength="60" required autocomplete="organization" placeholder="예: 청계분식"></label><label>이름<input name="name" maxlength="30" required autocomplete="name" placeholder="예: 홍길동"></label><button class="primary">참석 신청</button></form>'
@@ -249,8 +253,8 @@ function signup(){const p=s.published;
  const status=a?(a.choice==='참석'?(a.approved?'참석 신청 완료':'참석 신청 접수 · 임원 확인 대기'):'불참으로 응답'):'아직 신청하지 않았습니다';
  return '<h2>참가신청</h2><p>'+DAY+' 15:00~16:00 · '+venueText(p)+'</p><p class="status">내 신청 상태: <strong>'+E(status)+'</strong>'+(a?.present?' · 출석 확인':'')+(a?.paid?' · 기념품 전달 완료':'')+'</p>'
   +(s.role==='guest'?'<p class="hint">상권 관계자 신청은 임원 확인 후 확정됩니다.</p>':'')
-  +(a?.present?'':'<form id="rsvp" class="rsvp"><label>상호<input name="store" maxlength="60" autocomplete="organization" value="'+E(a?.store||'')+'" placeholder="참석 시 필수"></label><label>이름<input name="name" maxlength="30" autocomplete="name" value="'+E(a?.name||'')+'" placeholder="참석 시 필수"></label><label class="choice"><input type="radio" name="choice" value="참석" required '+(a?.choice==='참석'?'checked':'')+'> 참석합니다</label><label class="choice"><input type="radio" name="choice" value="불참" '+(a?.choice==='불참'?'checked':'')+'> 참석하기 어렵습니다</label><button class="primary">'+(a?'신청 변경':'신청하기')+'</button></form>')
-  +'<p class="hint">신청은 총회 전까지 변경할 수 있습니다. 실제 참석한 정회원에게 기념품(쓰레기봉투 50L 1묶음)을 드립니다.</p>';
+  +(a?.present?'':assemblyEnded(p)?endedNotice:'<form id="rsvp" class="rsvp"><label>상호<input name="store" maxlength="60" autocomplete="organization" value="'+E(a?.store||'')+'" placeholder="참석 시 필수"></label><label>이름<input name="name" maxlength="30" autocomplete="name" value="'+E(a?.name||'')+'" placeholder="참석 시 필수"></label><label class="choice"><input type="radio" name="choice" value="참석" required '+(a?.choice==='참석'?'checked':'')+'> 참석합니다</label><label class="choice"><input type="radio" name="choice" value="불참" '+(a?.choice==='불참'?'checked':'')+'> 참석하기 어렵습니다</label><button class="primary">'+(a?'신청 변경':'신청하기')+'</button></form>')
+  +(assemblyEnded(p)?'':'<p class="hint">신청은 총회 전까지 변경할 수 있습니다. 실제 참석한 정회원에게 기념품(쓰레기봉투 50L 1묶음)을 드립니다.</p>');
 }
 const ATT_STATES=[['pending','확인 대기'],['confirmed','신청 확정'],['present','출석'],['gift','기념품 전달']];
 const attState=a=>a.paid?'gift':a.present?'present':a.approved?'confirmed':'pending';
