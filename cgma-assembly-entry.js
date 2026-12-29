@@ -12,10 +12,17 @@
     if(!result||(!result.published&&result.role!=='officer'))return;
     if(root.querySelector('[data-assembly-entry]'))return;
     const p=result.published;
+    // 2026-12-29 회장 지시: 끝난 총회는 신청 카드가 아니라 다른 지난 행사처럼 「종료」 목록의 한 줄로 자동 전환한다(종료 시각 기준, 한국시간).
+    const now=new Date(Date.now()+9*3600e3).toISOString();
+    const ended=Boolean(p?.date)&&now.slice(0,16)>=p.date+'T'+(/^\d{2}:\d{2}$/.test(p.end||'')?p.end:'24:00');
+    if(ended){
+      root.dispatchEvent(new CustomEvent('cgma-assembly-ended',{detail:{title:p.title||'제3회 청계면상인회 정기총회',apply_url:'/programs/assembly/2026/',displayStatus:'종료',phase:'past',readonly:true}}));
+      return;
+    }
     // 한 장의 카드(전체가 링크): 제목 · 일시·장소 · 안내·참가신청. 모바일에서도 줄바꿈이 어긋나지 않게 위아래로 쌓는다.
     const section=document.createElement('a');
     section.dataset.assemblyEntry='2026';
-    if(p?.date){const today=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);section.dataset.publicPhase=p.date<today?'past':p.date>today?'soon':'now';}
+    if(p?.date){section.dataset.publicPhase=p.date>now.slice(0,10)?'soon':'now';}
     section.className='cgp-assembly';
     section.href=P.route('/programs/assembly/2026/');
     const tag=document.createElement('span');tag.className='cgp-assembly-tag';tag.textContent=p?'정기총회 · 참가신청 중':'임원 작업본(공개 전)';

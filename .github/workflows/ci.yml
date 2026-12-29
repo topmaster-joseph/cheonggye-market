@@ -129,7 +129,7 @@ jobs:
       - name: Verify cgma.or.kr → ekodi.kr/cgma host alias
         run: node --test cgma-host-alias.test.mjs
       - name: Test CGMA programs hub, single menu and fail-closed user-page management
-        run: node --test cgma-programs.test.mjs
+        run: node --test cgma-programs.test.mjs cgma-assembly-auto-close.test.mjs
       - name: Test CGMA central auth handoff, manage deep link and expired-session refresh
         run: node --test cgma-programs-auth-return.test.mjs
       - name: Test CGMA public intake / standalone roster isolation and admin authorization
