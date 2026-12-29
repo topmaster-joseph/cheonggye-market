@@ -2,12 +2,12 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import vm from 'node:vm';
 const js=fs.readFileSync('programs/shorts-2026/app.js','utf8'),html=fs.readFileSync('programs/shorts-2026/index.html','utf8');
 const ID='1HstM_JUwFbFTybWLnA5ZfMnYb6seEOam';
-function run(ua,hash=''){
+function run(ua,hash='',yt,items=[],width=320){
  const el=()=>{const e={dataset:{},children:[],on:{},classList:{toggle(){},remove(){}},setAttribute(){},addEventListener(t,f){e.on[t]=f},append(...c){e.children.push(...c)},replaceChildren(...c){e.children=c},showModal(){e.open=true},close(){e.open=false}};return e};
- const ids={},btn=el();btn.dataset={video:ID,title:'새로고침',shape:'tall'};
+ const ids={},btn=el();btn.dataset={video:ID,title:'새로고침',import:'cgma-shorts-2026-grand',shape:'tall',...(yt?{youtube:yt}:{})};
  const location={href:'https://cgma.or.kr/programs/shorts-2026/'+hash,hash};
  const document={getElementById:i=>ids[i]??=el(),createElement:t=>Object.assign(el(),{tag:t}),querySelectorAll:q=>q==='.sh-play'?[btn]:[]};
- vm.runInNewContext(js,{document,location,navigator:{userAgent:ua},Image:class{},encodeURIComponent});
+ vm.runInNewContext(js,{document,location,navigator:{userAgent:ua},Image:class{naturalWidth=width;set src(v){this.onload?.()}},fetch:async()=>({ok:true,json:async()=>({items})}),encodeURIComponent});
  return{ids,btn,location};
 }
 test('일반 브라우저는 팝업에서 바로 재생한다',()=>{
@@ -25,4 +25,15 @@ test('넘어온 주소는 등록된 영상만 자동으로 연다',()=>{
  assert.ok(!run('Chrome','#play=unknown').ids.shDialog.open);
  assert.ok(!run('KAKAOTALK','#play='+ID).ids.shDialog.open);
  assert.ok(html.includes(`data-video="${ID}"`));
+});
+test('유튜브 주소가 있으면 카카오톡에서도 팝업에서 바로 재생한다',()=>{
+ for(const ua of ['Chrome','KAKAOTALK 26.1']){const r=run(ua,'','abcdefghijk');r.btn.on.click();const f=r.ids.shFrame.children[0];
+  assert.equal(f.tag,'iframe');assert.match(f.src,/^https:\/\/www\.youtube\.com\/embed\/abcdefghijk\?/);assert.equal(f.referrerPolicy,'strict-origin-when-cross-origin');
+  assert.match(r.location.href,/^https:/);assert.equal(r.ids.shOpen.href,'https://youtu.be/abcdefghijk')}
+});
+test('유튜브에 올라간 영상만 자동으로 바꾸고, 볼 수 없으면 드라이브로 남긴다',async()=>{
+ const item=(key,url='https://www.youtube.com/watch?v=abcdefghijk',status='done')=>[{key,status,url}];const wait=()=>new Promise(r=>setTimeout(r,10));
+ for(const [items,width,want] of [[item('cgma-shorts-2026-grand'),320,'abcdefghijk'],[item('cgma-shorts-2026-grand'),120,undefined],[item('other'),320,undefined],[item('cgma-shorts-2026-grand','https://evil.example/x'),320,undefined],[item('cgma-shorts-2026-grand',undefined,'failed'),320,undefined]]){
+  const r=run('Chrome','',undefined,items,width);await wait();assert.equal(r.btn.dataset.youtube,want)}
+ assert.equal((html.match(/data-import="cgma-shorts-2026-/g)||[]).length,6);
 });
