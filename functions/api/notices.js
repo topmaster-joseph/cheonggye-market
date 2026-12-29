@@ -37,15 +37,16 @@ export const NOTICE_SEEDS=Object.freeze([{
   category:'공지',
   pinned:0,
   content:[
-    '2026년 10~11월, 목포대 문화콘텐츠학과 학생들이 청계의 가게와 사람들을 영상에 담았습니다. 입상작 5편을 홈페이지에서 보실 수 있습니다.',
+    '2026년 10~11월, 목포대 문화콘텐츠학과 학생들이 청계의 가게와 사람들을 영상에 담았습니다. 입상작을 홈페이지에서 소개합니다.',
     '',
+    '· 대상: 「새로고침」 목포대 문화콘텐츠학과 학생',
     '· 최우수상: 「후문의 문을 여는 사람들」 김윤진 / 「당신의 취향을 찾을지도」 김영은 외',
     '· 우수상: 「집은 아니어도 집밥은 있으니까」 공의권 외 / 「커피에 빠지다」 김현인 외 / 「증기와 정이 피어나는 곳」 정승원',
     '',
     '영상 보기',
     'https://cgma.or.kr/programs/shorts-2026/',
     '',
-    '대상 작품은 준비되는 대로 추가합니다. 정성껏 만들어 준 학생들과 촬영에 함께해 주신 상인 여러분께 감사드립니다.'
+    '정성껏 만들어 준 학생들과 촬영에 함께해 주신 상인 여러분께 감사드립니다.'
   ].join('\n')
 },{
   key:'cheonggye-connect-open-2026',
@@ -95,6 +96,18 @@ async function applyNoticePins(db){
     await db.prepare('INSERT OR IGNORE INTO cgma_notice_seeds(key) VALUES(?)').bind(mark).run();
   }
 }
+// One-time wording change of the published shorts notice (grand prize added). Only the original phrases
+// are replaced, so text an administrator has rewritten stays as it is.
+async function applyShortsGrandPrize(db){
+  const mark='shorts-contest-2026-winners:grand-20261229';
+  if(await db.prepare('SELECT key FROM cgma_notice_seeds WHERE key=?').bind(mark).first())return;
+  const {title}=NOTICE_SEEDS.find(seed=>seed.key==='shorts-contest-2026-winners');
+  await db.prepare('UPDATE notices SET content=replace(replace(replace(content,?,?),?,?),?,?) WHERE title=? AND content NOT LIKE ?').bind(
+    '입상작 5편을 홈페이지에서 보실 수 있습니다.','입상작을 홈페이지에서 소개합니다.',
+    '· 최우수상: 「후문의','· 대상: 「새로고침」 목포대 문화콘텐츠학과 학생\n· 최우수상: 「후문의',
+    '대상 작품은 준비되는 대로 추가합니다. ','',title,'%· 대상:%').run();
+  await db.prepare('INSERT OR IGNORE INTO cgma_notice_seeds(key) VALUES(?)').bind(mark).run();
+}
 // A failed lookup must not take the whole board down.
 async function hiddenNoticeIds(db){
   if(!HIDDEN_NOTICE_KEYS.length)return new Set();
@@ -127,7 +140,7 @@ export async function onRequestGet({env}){
   const db=env.cheonggye_market_notices;
   if(!db)return reply({items:[],degraded:true,reason:'notice_store_unavailable'},503);
   try{
-    try{await applyNoticeSeeds(db);if(!pinnedDbs.has(db)){await applyNoticePins(db);pinnedDbs.add(db)}}catch(error){console.warn('CGMA notice seed skipped',error?.message||error)}
+    try{await applyNoticeSeeds(db);if(!pinnedDbs.has(db)){await applyNoticePins(db);await applyShortsGrandPrize(db);pinnedDbs.add(db)}}catch(error){console.warn('CGMA notice seed skipped',error?.message||error)}
     const result=await db.prepare('SELECT id,title,content,category,author,pinned,created_at,updated_at FROM notices ORDER BY pinned DESC, created_at DESC LIMIT 80').all();
     const hidden=await hiddenNoticeIds(db);
     return reply({items:(result.results||[]).filter(item=>!hidden.has(Number(item.id))&&!hiddenTitles.has(item.title)).map(item=>({...item,author:publicAuthor(item.author)}))},200,'public, max-age=15, s-maxage=30');

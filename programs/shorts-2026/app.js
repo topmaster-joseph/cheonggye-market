@@ -6,6 +6,12 @@
   filters.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
   cards.forEach(c=>{c.hidden=b.dataset.filter!=='all'&&c.dataset.award!==b.dataset.filter});
  }));
+ // 드라이브에서 공개로 바뀐 영상만 대표 이미지가 열린다. 열리면 재생 버튼을 켠다.
+ document.querySelectorAll('[data-await-public]').forEach(b=>{
+  const img=new Image();img.alt='';img.referrerPolicy='no-referrer';
+  img.onload=()=>{if(img.naturalWidth<100)return;b.dataset.shape=img.naturalHeight>img.naturalWidth?'tall':'wide';b.replaceChildren(img);b.classList.remove('is-pending');b.disabled=false};
+  img.src='https://drive.google.com/thumbnail?id='+encodeURIComponent(b.dataset.video)+'&sz=w640';
+ });
  document.querySelectorAll('.sh-play').forEach(b=>b.addEventListener('click',()=>{
   const base='https://drive.google.com/file/d/'+encodeURIComponent(b.dataset.video);
   title.textContent=b.dataset.title;open.href=base+'/view';

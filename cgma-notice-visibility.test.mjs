@@ -41,3 +41,16 @@ test('a notice opens in full: in place on the list and at its own address',async
   assert.doesNotMatch(css,/\.notice-card p\{[^}]*line-clamp/);
   assert.match(nav,/notices[^\n]*location\.pathname\)\)return activateHomeGroup\('news'/);
 });
+
+test('the published shorts notice gains the grand prize once',async()=>{
+  const sqlite=new DatabaseSync(':memory:');
+  sqlite.exec(`CREATE TABLE notices(id INTEGER PRIMARY KEY,title TEXT,content TEXT,category TEXT,author TEXT,pinned INTEGER DEFAULT 0,created_at TEXT DEFAULT CURRENT_TIMESTAMP,updated_at TEXT DEFAULT CURRENT_TIMESTAMP)`);
+  await list(sqlite);
+  const seed=NOTICE_SEEDS.find(s=>s.key==='shorts-contest-2026-winners');
+  const old=seed.content.replace('입상작을 홈페이지에서 소개합니다.','입상작 5편을 홈페이지에서 보실 수 있습니다.').replace('· 대상: 「새로고침」 목포대 문화콘텐츠학과 학생\n','').replace('정성껏','대상 작품은 준비되는 대로 추가합니다. 정성껏');
+  assert.notEqual(old,seed.content);
+  sqlite.prepare('UPDATE notices SET content=? WHERE title=?').run(old,seed.title);
+  sqlite.exec("DELETE FROM cgma_notice_seeds WHERE key LIKE '%:grand-%'");
+  assert.equal((await list(sqlite)).find(i=>i.title===seed.title).content,seed.content);
+  assert.equal((await list(sqlite)).find(i=>i.title===seed.title).content,seed.content);
+});
