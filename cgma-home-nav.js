@@ -137,6 +137,8 @@ function activateHomeGroup(group,target,{scroll=true,history=true}={}){
 
 function openFromHash({scroll=false}={}){
   const id=hashTargetId();
+  // A notice address (/notices/<id>) has no hash: show the notice, not the collapsed home view.
+  if(!id&&/\/notices\/\d+\/?$/.test(location.pathname))return activateHomeGroup('news',null,{scroll,history:false});
   if(!id||id==='top'){setCollapsed();return false;}
   const target=document.getElementById(id);
   const group=groupForTarget(target);
