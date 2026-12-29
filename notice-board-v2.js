@@ -8,6 +8,8 @@
   if(!list||!form)return;
 
   let items=[],canManage=false,rendering=false;
+  // Notices opened in place on the list; kept across re-renders.
+  const opened=new Set();
   const route=value=>window.CGMA_ROUTE?.route(value)||value;
   const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   // Escaped text only: turn https addresses of this association and EKODI into links (other text stays plain).
@@ -50,16 +52,16 @@
       list.innerHTML='<div class="notice-loading">해당 공지를 찾을 수 없습니다. <a href="'+route('/#news')+'">공지 목록으로 돌아가기</a></div>';
       rendering=false;return;
     }
-    list.innerHTML=rows.length?rows.map(item=>`
-      <article class="notice-card${item.pinned?' pinned':''}" data-notice-id="${Number(item.id)}">
+    list.innerHTML=rows.length?rows.map(item=>{const open=Boolean(wanted)||opened.has(Number(item.id));return `
+      <article class="notice-card${item.pinned?' pinned':''}${open?' is-open':''}${wanted?'':' is-toggle'}" data-notice-id="${Number(item.id)}">
         <div class="notice-meta"><span>${item.pinned?'중요 · ':''}${esc(item.category||'공지')}</span><time>${date(item.created_at)}</time></div>
-        <h4><a href="${permalink(item.id)}">${esc(item.title)}</a></h4>
+        <h4><a href="${permalink(item.id)}"${wanted?'':' data-notice-toggle aria-expanded="'+open+'"'}>${esc(item.title)}</a></h4>
         <p>${linkify(esc(item.content)).replace(/\n/g,'<br>')}</p>
         <div class="notice-footer"><span>${esc(item.author||'청계면상인회')}</span>
           ${canManage?'<span class="notice-row-actions"><button type="button" data-board-edit="'+Number(item.id)+'">수정</button><button class="notice-delete" type="button" data-board-delete="'+Number(item.id)+'">삭제</button></span>':''}
         </div>
         ${wanted?'<p><a class="text-link" href="'+route('/#news')+'">← 공지 목록</a></p>':''}
-      </article>`).join(''):'<div class="notice-loading">등록된 공지사항이 없습니다.</div>';
+      </article>`}).join(''):'<div class="notice-loading">등록된 공지사항이 없습니다.</div>';
     rendering=false;
   }
 
@@ -113,11 +115,26 @@
     await load();
   },true);
 
+  // Tapping a card (title or text) opens the full notice in place. Links inside the text, text
+  // selection and new-tab clicks keep their normal behaviour; the title address stays shareable.
+  function toggleNotice(event){
+    if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+    const card=event.target.closest('.notice-card.is-toggle');
+    if(!card)return;
+    const title=event.target.closest('[data-notice-toggle]');
+    if(!title&&(event.target.closest('a,button')||String(window.getSelection?.()||'')))return;
+    event.preventDefault();event.stopImmediatePropagation();
+    const id=Number(card.dataset.noticeId),open=!opened.has(id);
+    if(open)opened.add(id);else opened.delete(id);
+    card.classList.toggle('is-open',open);
+    card.querySelector('[data-notice-toggle]')?.setAttribute('aria-expanded',String(open));
+  }
+
   list.addEventListener('click',async event=>{
     const editButton=event.target.closest('[data-board-edit]');
     if(editButton){event.preventDefault();event.stopImmediatePropagation();edit(items.find(item=>Number(item.id)===Number(editButton.dataset.boardEdit)));return}
     const deleteButton=event.target.closest('[data-board-delete]');
-    if(!deleteButton)return;
+    if(!deleteButton){toggleNotice(event);return}
     event.preventDefault();event.stopImmediatePropagation();
     if(!confirm('이 공지를 삭제할까요?'))return;
     const auth=await authority();if(!auth.allowed||!auth.session)return;

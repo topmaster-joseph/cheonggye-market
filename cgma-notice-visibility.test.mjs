@@ -31,3 +31,13 @@ test('a hidden notice stays hidden even when its seed record has no notice id',a
   sqlite.exec('UPDATE cgma_notice_seeds SET notice_id=NULL');
   assert.ok(!(await list(sqlite)).some(i=>/청계패스|청계잇다/.test(i.title)));
 });
+
+test('a notice opens in full: in place on the list and at its own address',async()=>{
+  const {readFile}=await import('node:fs/promises');
+  const read=p=>readFile(new URL('./'+p,import.meta.url),'utf8');
+  const [board,nav,css]=await Promise.all([read('notice-board-v2.js'),read('cgma-home-nav.js'),read('cgma-compact-ui.css')]);
+  assert.match(board,/data-notice-toggle aria-expanded/);
+  assert.match(css,/\.notice-card:not\(\.is-open\) p\{[^}]*line-clamp:2/);
+  assert.doesNotMatch(css,/\.notice-card p\{[^}]*line-clamp/);
+  assert.match(nav,/notices[^\n]*location\.pathname\)\)return activateHomeGroup\('news'/);
+});
