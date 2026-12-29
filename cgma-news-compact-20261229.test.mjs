@@ -9,7 +9,7 @@ test('상권소식은 최신순 줄 목록이고 줄 전체가 출처 링크다'
   assert.match(css,/#news \.auto-news-card\{display:grid[^}]*min-height:52px/);
 });
 
-const {selectNews,onRequestGet,cleanTitle}=await import('./functions/api/news.js');
+const {selectNews,onRequestGet,cleanTitle,isNews}=await import('./functions/api/news.js');
 const now=Date.parse('2026-12-29T00:00:00Z'),n=(title,source,publishedAt,url=title+publishedAt)=>({title,source,publishedAt,url});
 test('1년 지난 소식과 중복 공고는 빠지고 최신 것만 남는다',()=>{
   const out=selectNews([
@@ -51,4 +51,10 @@ test('쇼츠공모전 입상작 공지가 한 번 등록된다',async()=>{
   const seed=NOTICE_SEEDS.find(s=>s.key==='shorts-contest-2026-winners');
   assert.ok(seed);assert.match(seed.content,/https:\/\/cgma\.or\.kr\/programs\/shorts-2026\//);
   assert.equal(new Set(NOTICE_SEEDS.map(s=>s.key)).size,NOTICE_SEEDS.length);
+});
+
+test('기관 메뉴 페이지는 빼고 공고·행사 글만 남긴다',()=>{
+  for(const t of ['전라남도 동부지역본부 - 청사 배치도 |','전라남도 동부지역본부 - 일자리 및 투자시책 |','개 인 연 구 보 고 서','K2WebWizard','전체 목차 - 전라남도 법무행정서비스','불법 브로커 신고 정의 및 유형'])assert.equal(isNews(t),false,t);
+  for(const t of ['2026년 무안군 민생안정지원금 지급 공고',"무안군, 청계면 도시재생 '누구나 두:드림 축제' 개최",'「2026년 혁신 소상공인 AI 활용지원 사업」 참여 소상공인 모집 공고','2027년도 중소기업 정책자금 융자계획 공고'])assert.equal(isNews(t),true,t);
+  assert.equal(cleanTitle('「2026년_소상공인_고용보험료_지원사업」공고.hwpx'),'「2026년 소상공인 고용보험료 지원사업」공고');
 });

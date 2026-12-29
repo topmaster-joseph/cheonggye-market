@@ -28,11 +28,15 @@ const same=(a,b)=>{if(a.url&&a.url===b.url)return true;const x=key(a.title),y=ke
  return key(a.source)===key(b.source)&&Math.min(x.length,y.length)>=8&&(x.startsWith(y)||y.startsWith(x))};
 // 기관 홈페이지의 메뉴 꼬리표(「(상세화면) - 사업공고 - 알림소식」)를 떼고, 메뉴 이름뿐인 줄은 버린다.
 const MENU=/^(보도자료|공지사항|공지|사업공고|알림소식|고시공고|새소식|알림마당|소식|채용공고|서비스 선택|메인|홈|home)$/i;
-export function cleanTitle(title=''){const parts=title.split('(상세화면)')[0].split(/\s(?:-|\||｜|>)\s/).map(x=>x.trim()).filter(Boolean);
+export function cleanTitle(title=''){const parts=title.replace(/\.(hwpx?|pdf)$/i,'').replaceAll('_',' ').replace(/^[\s-]+/,'').split('(상세화면)')[0].split(/\s(?:-|\||｜|>)\s/).map(x=>x.trim()).filter(Boolean);
  while(parts.length>1&&MENU.test(parts.at(-1)))parts.pop();
  return !parts.length||MENU.test(parts[0])?'':parts.join(' - ')}
+// 검색에 섞이는 기관 메뉴·일반 안내 페이지는 빼고, 공고·모집·행사 성격의 글만 남긴다.
+const NEWSY=/공고|모집|안내|지원|행사|축제|개최|교육|특강|신청|접수|공모|할인|운영|추진|개시|시행|지급|실시|수상|선정|무료|박람회|설명회|융자|대출|채용|점검|단속|캠페인/;
+const PAGE=/[|｜]\s*$|배치도|(직원|부서|청사)\s?안내|목차|기획서|보고서$|정의 및 유형|나요\?$|현황$|사용 불가 카드/;
+export const isNews=title=>NEWSY.test(title)&&!PAGE.test(title);
 export function selectNews(list,now=Date.now(),limit=12){const out=[];
- for(const item of list.map(i=>({...i,title:cleanTitle(i.title)})).filter(i=>key(i.title).length>=5).filter(i=>i.title&&stamp(i)>=now-YEAR).sort((a,b)=>stamp(b)-stamp(a))){if(!out.some(kept=>same(kept,item)))out.push(item);if(out.length===limit)break}
+ for(const item of list.map(i=>({...i,title:cleanTitle(i.title)})).filter(i=>key(i.title).length>=5&&isNews(i.title)).filter(i=>i.title&&stamp(i)>=now-YEAR).sort((a,b)=>stamp(b)-stamp(a))){if(!out.some(kept=>same(kept,item)))out.push(item);if(out.length===limit)break}
  return out}
 // 구글 뉴스가 일시적으로 거절하면 한 번 더 시도하고, 그래도 안 되면 마지막으로 성공한 목록을 보여 준다.
 async function fetchFeed(type){
