@@ -49,5 +49,5 @@ test('map re-measures itself when the 상권지도 tab opens and frames every sh
 test('every user page loads the new stylesheet version and home loads the new map script',()=>{
   for(const p of ['./index.html','./member/index.html','./resource/index.html','./programs/index.html'])
     assert.match(read(p),/cgma-compact-ui\.css\?v=20261229-news/,p);
-  assert.match(read('./index.html'),/script\.js\?v=20261229-news/);
+  assert.match(read('./index.html'),/script\.js\?v=20261229-notice/);
 });
