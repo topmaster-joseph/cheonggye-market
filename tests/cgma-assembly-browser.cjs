@@ -35,6 +35,8 @@ const server=createServer((req,res)=>{
  for(const width of [320,360,390,768,1280]){
   for(const role of ['chair','officer','member','anonymous']){
    const page=await browser.newPage({viewport:{width,height:800}});
+   // Sign-up closes when the meeting ends, so the sign-up flow is tested before it.
+   await page.clock.setFixedTime(new Date('2026-12-16T03:00:00Z'));
    const errors=[];page.on('pageerror',e=>errors.push(e.message));
    await page.route('**/*',async route=>{
     const u=new URL(route.request().url());
@@ -94,6 +96,10 @@ const server=createServer((req,res)=>{
       await page.locator('[data-walkin-name="회원갑"][data-mode=self]').click();await page.waitForTimeout(100);assert.deepEqual(await page.evaluate(()=>window.__rpc.at(-1)),['cgma_assembly_2026_attendance_add',{p:{store:'가게A',name:'회원갑',revision:10}}],'walk-in registers first');
       const row=await page.locator('.att-table tbody tr[data-state]').first().boundingBox(),pick=await page.locator('.att-table .pick').first().boundingBox();assert.ok(pick.x>row.x+row.width-60,'checkbox on the right');assert.equal(await page.locator('[data-pick]').count(),2);await page.locator('#pickAll').check();assert.equal(await page.locator('[data-pick]:checked').count(),2,'select all');assert.match(await page.locator('#pickCount').textContent(),/2명 선택/);assert.equal(await page.locator('#bulkAction option').count(),4);
       assert.equal(await page.locator('[data-col-all]').count(),3,'본인·대리·기념품 열 전체 선택');{const before=await page.evaluate(()=>window.__rpc.length);await page.locator('[data-col-all=gift]').click();await page.waitForTimeout(100);assert.equal(await page.evaluate(()=>window.__rpc.length),before,'첫 번째 누름은 확인 안내만');assert.ok(await page.locator('#attToast').isVisible(),'확인 안내가 화면 아래에 보인다');await page.locator('[data-col-all=gift]').click();await page.waitForTimeout(200);assert.deepEqual(await page.evaluate(()=>window.__rpc.at(-1)),['cgma_assembly_2026_attendance_set',{p:{person:P8,status:'gift',revision:10}}],'기념품 전체 = 출석한 사람에게만');}}
+   }
+   if(role==='member'){
+    await page.clock.setFixedTime(new Date('2026-12-17T07:00:00Z'));await page.reload();await page.locator('#tabs button').first().waitFor();
+    await open('참가신청');assert.equal(await page.locator('#rsvp').count(),0,'sign-up form closes at the end time');assert.ok(await page.getByText('참가신청을 마쳤습니다').isVisible());
    }
    assert.deepEqual(errors,[]);await page.close();console.log('PASS',width,role);
   }
