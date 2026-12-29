@@ -189,19 +189,7 @@ menu?.addEventListener('click',()=>{const open=nav.classList.toggle('open');menu
 nav?.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{nav.classList.remove('open');menu.setAttribute('aria-expanded','false')}));
 
 const cgmaRoute=value=>window.CGMA_ROUTE?.route(value)||value;
-const escapeHtml=esc,newsFeed=document.querySelector('#newsFeed'),newsStatus=document.querySelector('#newsStatus'),refreshNews=document.querySelector('#refreshNews');
-let newsType='support';
-async function loadNews(){
- if(!newsFeed)return;newsStatus.textContent='공식기관의 최신 공고를 불러오는 중입니다.';newsFeed.innerHTML='<div class="news-empty">소식을 확인하고 있습니다…</div>';
- try{const response=await fetch(cgmaRoute(`/api/news?type=${encodeURIComponent(newsType)}&t=${Date.now()}`));if(!response.ok)throw new Error('news');const data=await response.json();if(!data.items?.length)throw new Error('empty');
- // CGMA-NEWS-COMPACT-001: 최신순 한 줄 목록 — 줄 전체를 누르면 출처가 열린다.
- const stamp=item=>{const t=Date.parse(item.publishedAt||'');return Number.isNaN(t)?0:t};
- const items=[...data.items].sort((a,b)=>stamp(b)-stamp(a));
- newsFeed.innerHTML=items.map(item=>{const t=stamp(item),k=t?new Date(t+9*36e5).toISOString().slice(2,10).replaceAll('-','.')+'.':'';return `<a class="auto-news-card" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer"><b>${escapeHtml(item.title)}</b><span class="source">${escapeHtml(item.source)}</span>${k?`<time>${k}</time>`:''}</a>`}).join('');
- newsStatus.textContent=`${items.length}건 · 최신순 · 누르면 출처로 이동`;}catch{newsFeed.innerHTML='<div class="news-empty"><b>지금은 새 공고를 불러오지 못했습니다.</b><p>잠시 후 새로고침해 주세요.</p></div>';newsStatus.textContent='공식 출처 연결을 다시 확인하고 있습니다.';}
-}
-document.querySelectorAll('[data-news]').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('[data-news]').forEach(x=>{x.classList.remove('active');x.setAttribute('aria-selected','false')});button.classList.add('active');button.setAttribute('aria-selected','true');newsType=button.dataset.news;loadNews()}));
-refreshNews?.addEventListener('click',loadNews);loadNews();
+const escapeHtml=esc;
 
 const SUPABASE_URL='https://renzehysxirjilvdxacv.supabase.co',SUPABASE_KEY='sb_publishable_0QjB0WzZbjrd-FJ5D5cR7A_xUkXyOY_';
 const authMessage=document.querySelector('#authMessage'),authClient=window.supabase?.createClient(SUPABASE_URL,SUPABASE_KEY);

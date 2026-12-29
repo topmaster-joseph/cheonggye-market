@@ -1,12 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-const js=readFileSync('script.js','utf8'),css=readFileSync('cgma-compact-ui.css','utf8');
-test('상권소식은 최신순 줄 목록이고 줄 전체가 출처 링크다',()=>{
-  assert.match(js,/<a class="auto-news-card" href="\$\{escapeHtml\(item\.url\)\}"/);
-  assert.match(js,/sort\(\(a,b\)=>stamp\(b\)-stamp\(a\)\)/);
-  assert.doesNotMatch(js,/출처에서 공고 확인/);
-  assert.match(css,/#news \.auto-news-card\{display:grid[^}]*min-height:52px/);
+const js=readFileSync('script.js','utf8'),home=readFileSync('index.html','utf8');
+// 2026-12-29 회장 지시: 소식 분류 탭은 청계잇다(ekodi.kr/cgconnect)로 옮기고 상인회에는 공지사항만 둔다.
+// /api/news 는 청계잇다 지역소식과 상인회 소식지가 읽는 자료라 그대로 둔다.
+test('상인회 홈에는 공지사항만 있고 소식 분류 탭은 없다',()=>{
+  assert.match(home,/id="associationNoticeList"/);
+  assert.doesNotMatch(home,/data-news|newsFeed|news-contribute|실시간 상권소식|공지·소식/);
+  assert.doesNotMatch(js,/loadNews|newsFeed|\/api\/news/);
 });
 
 const {selectNews,onRequestGet}=await import('./functions/api/news.js');
