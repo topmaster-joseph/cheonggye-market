@@ -26,8 +26,13 @@ const YEAR=365*864e5,stamp=item=>Date.parse(item.publishedAt||'')||0;
 const key=(s='')=>s.normalize('NFKC').toLowerCase().split(/\s[|｜]\s/)[0].replace(/[^\p{L}\p{N}]/gu,'');
 const same=(a,b)=>{if(a.url&&a.url===b.url)return true;const x=key(a.title),y=key(b.title);if(x===y)return true;
  return key(a.source)===key(b.source)&&Math.min(x.length,y.length)>=8&&(x.startsWith(y)||y.startsWith(x))};
+// 기관 홈페이지의 메뉴 꼬리표(「(상세화면) - 사업공고 - 알림소식」)를 떼고, 메뉴 이름뿐인 줄은 버린다.
+const MENU=/^(보도자료|공지사항|공지|사업공고|알림소식|고시공고|새소식|알림마당|소식|채용공고|서비스 선택|메인|홈|home)$/i;
+export function cleanTitle(title=''){const parts=title.split('(상세화면)')[0].split(/\s(?:-|\||｜|>)\s/).map(x=>x.trim()).filter(Boolean);
+ while(parts.length>1&&MENU.test(parts.at(-1)))parts.pop();
+ return !parts.length||MENU.test(parts[0])?'':parts.join(' - ')}
 export function selectNews(list,now=Date.now(),limit=12){const out=[];
- for(const item of list.filter(i=>i.title&&stamp(i)>=now-YEAR).sort((a,b)=>stamp(b)-stamp(a))){if(!out.some(kept=>same(kept,item)))out.push(item);if(out.length===limit)break}
+ for(const item of list.map(i=>({...i,title:cleanTitle(i.title)})).filter(i=>key(i.title).length>=5).filter(i=>i.title&&stamp(i)>=now-YEAR).sort((a,b)=>stamp(b)-stamp(a))){if(!out.some(kept=>same(kept,item)))out.push(item);if(out.length===limit)break}
  return out}
 // 구글 뉴스가 일시적으로 거절하면 한 번 더 시도하고, 그래도 안 되면 마지막으로 성공한 목록을 보여 준다.
 async function fetchFeed(type){
@@ -41,20 +46,21 @@ async function fetchFeed(type){
  }
  return{items:[],reason};
 }
-const lastGoodKey=type=>new Request('https://cgma.or.kr/__news-last-good/'+type);
-export async function onRequestGet({request,waitUntil}){
+// 마지막으로 성공한 목록은 상인회 D1에 둔다. 저장본이 있으면 기다리지 않고 바로 보여 주고, 15분이 지났으면 뒤에서 갱신한다.
+const FRESH=15*6e4,ready=new WeakSet();
+async function openStore(db){if(!db)return null;if(!ready.has(db)){await db.prepare('CREATE TABLE IF NOT EXISTS cgma_news_cache(type TEXT PRIMARY KEY, payload TEXT NOT NULL, updated_at TEXT NOT NULL)').run();ready.add(db)}return db}
+async function readSaved(db,type){const row=await db?.prepare('SELECT payload,updated_at FROM cgma_news_cache WHERE type=?').bind(type).first();if(!row)return null;const items=selectNews(JSON.parse(row.payload));return items.length?{items,updatedAt:row.updated_at}:null}
+const CACHE={'Cache-Control':'public, max-age=60, s-maxage=120'};
+export async function onRequestGet({request,env,waitUntil}){
  const type=new URL(request.url).searchParams.get('type')||'support';
  if(!Object.hasOwn(feeds,type))return Response.json({error:'invalid news type'},{status:400});
- // 방문자는 최대 7초만 기다린다. 늦게 온 응답은 뒤에서 저장해 다음 방문에 쓴다.
- const store=globalThis.caches?.default,updatedAt=new Date().toISOString();
- const save=async result=>{if(store&&result.items.length)await store.put(lastGoodKey(type),Response.json({items:result.items,updatedAt},{headers:{'Cache-Control':'public, max-age=604800'}})).catch(()=>{});return result};
- const job=fetchFeed(type).then(save);let timer;
- const {items,reason}=await Promise.race([job,new Promise(done=>{timer=setTimeout(()=>done({items:[],reason:'upstream_slow'}),7000)})]);clearTimeout(timer);
+ const db=await openStore(env?.cheonggye_market_notices).catch(()=>null),saved=await readSaved(db,type).catch(()=>null);
+ if(saved&&Date.now()-Date.parse(saved.updatedAt)<FRESH)return Response.json({type,...saved},{headers:CACHE});
+ const updatedAt=new Date().toISOString();
+ const job=fetchFeed(type).then(async result=>{if(db&&result.items.length)await db.prepare('INSERT INTO cgma_news_cache(type,payload,updated_at) VALUES(?,?,?) ON CONFLICT(type) DO UPDATE SET payload=excluded.payload,updated_at=excluded.updated_at').bind(type,JSON.stringify(result.items),updatedAt).run().catch(()=>{});return result});
  if(waitUntil)waitUntil(job);
- if(items.length){
-  return Response.json({type,updatedAt,items},{headers:{'Cache-Control':'public, max-age=300, s-maxage=900'}});
- }
- const saved=await store?.match(lastGoodKey(type)).then(r=>r?.json()).catch(()=>null);
- if(saved?.items?.length)return Response.json({type,updatedAt:saved.updatedAt,stale:true,reason,items:selectNews(saved.items)},{headers:{'Cache-Control':'public, max-age=60, s-maxage=120'}});
- return Response.json({type,updatedAt,fallback:true,reason,items:fallback[type]},{headers:{'Cache-Control':'public, max-age=30, s-maxage=60'}});
+ if(saved)return Response.json({type,...saved,stale:true},{headers:CACHE});
+ let timer;const {items,reason}=await Promise.race([job,new Promise(done=>{timer=setTimeout(()=>done({items:[],reason:'upstream_slow'}),9000)})]);clearTimeout(timer);
+ if(items.length)return Response.json({type,updatedAt,items},{headers:CACHE});
+ return Response.json({type,updatedAt,fallback:true,reason,items:fallback[type]},{headers:{'Cache-Control':'public, max-age=20, s-maxage=20'}});
 }

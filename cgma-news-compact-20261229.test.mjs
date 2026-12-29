@@ -9,7 +9,7 @@ test('상권소식은 최신순 줄 목록이고 줄 전체가 출처 링크다'
   assert.match(css,/#news \.auto-news-card\{display:grid[^}]*min-height:52px/);
 });
 
-const {selectNews,onRequestGet}=await import('./functions/api/news.js');
+const {selectNews,onRequestGet,cleanTitle}=await import('./functions/api/news.js');
 const now=Date.parse('2026-12-29T00:00:00Z'),n=(title,source,publishedAt,url=title+publishedAt)=>({title,source,publishedAt,url});
 test('1년 지난 소식과 중복 공고는 빠지고 최신 것만 남는다',()=>{
   const out=selectNews([
@@ -26,17 +26,25 @@ test('최대 12건이고, 남는 소식이 없으면 공식기관 안내로 대�
   try{const d=await(await onRequestGet({request:new Request('https://cgma.or.kr/api/news?type=support')})).json();assert.equal(d.fallback,true);assert.ok(d.items.length)}finally{globalThis.fetch=real}
 });
 
-test('구글 뉴스가 거절하면 재시도하고, 계속 실패하면 마지막 성공 목록을 쓴다',async()=>{
-  const real=globalThis.fetch,realCaches=globalThis.caches,m=new Map();let mode='ok',calls=0;
-  Object.defineProperty(globalThis,'caches',{configurable:true,value:{default:{put:async(k,v)=>{m.set(k.url,v)},match:async k=>m.get(k.url)?.clone()}}});
+test('구글 뉴스가 거절하면 재시도하고, 저장본이 있으면 바로 보여 준다',async()=>{
+  const {DatabaseSync}=await import('node:sqlite');const sql=new DatabaseSync(':memory:');
+  const db={prepare(q){let a=[];const api={bind(...v){a=v;return api},run:async()=>sql.prepare(q).run(...a),first:async()=>sql.prepare(q).get(...a)??null};return api}};
+  const real=globalThis.fetch;let mode='flaky',calls=0;
   const day=new Date(Date.now()-864e5).toUTCString();
-  globalThis.fetch=async u=>{calls++;assert.match(decodeURIComponent(String(u)),/when:1y/);return mode==='down'||(mode==='flaky'&&calls===1)?new Response('',{status:503}):new Response('<rss><item><title>새 공고 - 무안군</title><link>https://a.kr</link><pubDate>'+day+'</pubDate></item></rss>')};
-  const get=async()=>{calls=0;return(await onRequestGet({request:new Request('https://cgma.or.kr/api/news?type=local')})).json()};
+  globalThis.fetch=async u=>{calls++;assert.match(decodeURIComponent(String(u)),/when:1y/);return mode==='down'||(mode==='flaky'&&calls===1)?new Response('',{status:503}):new Response('<rss><item><title>새로운 공고 안내 - 무안군</title><link>https://a.kr</link><pubDate>'+day+'</pubDate></item></rss>')};
+  const get=async(env={cheonggye_market_notices:db})=>{calls=0;const jobs=[];const d=await(await onRequestGet({request:new Request('https://cgma.or.kr/api/news?type=local'),env,waitUntil:p=>jobs.push(p)})).json();await Promise.all(jobs);return d};
   try{
-    mode='flaky';let d=await get();assert.equal(calls,2);assert.equal(d.items[0].title,'새 공고');
-    mode='down';d=await get();assert.equal(d.stale,true);assert.equal(d.reason,'upstream_503');assert.equal(d.items[0].title,'새 공고');
-    m.clear();d=await get();assert.equal(d.fallback,true);
-  }finally{globalThis.fetch=real;Object.defineProperty(globalThis,'caches',{configurable:true,value:realCaches})}
+    let d=await get();assert.equal(calls,2);assert.equal(d.items[0].title,'새로운 공고 안내');
+    d=await get();assert.equal(calls,0,'15분 안에는 저장본만 쓴다');
+    sql.exec("UPDATE cgma_news_cache SET updated_at='2026-01-01T00:00:00Z'");mode='down';
+    d=await get();assert.equal(d.stale,true);assert.equal(d.items[0].title,'새로운 공고 안내');
+    d=await get({});assert.equal(d.fallback,true);assert.equal(d.reason,'upstream_503');
+  }finally{globalThis.fetch=real}
+});
+test('메뉴 이름뿐인 줄은 빼고 꼬리표를 뗀다',()=>{
+  assert.equal(cleanTitle('2027년도 중소기업 정책자금 융자계획 공고(상세화면) - 사업공고 - 알림소식'),'2027년도 중소기업 정책자금 융자계획 공고');
+  assert.equal(cleanTitle('보도자료 - 알림소식 - 경남지방중소벤처기업청'),'');assert.equal(cleanTitle('보도자료'),'');
+  assert.equal(cleanTitle('무안군 공공하수처리시설 수질현황 안내(2026. 12. 07. ~ 12. 13)'),'무안군 공공하수처리시설 수질현황 안내(2026. 12. 07. ~ 12. 13)');
 });
 test('쇼츠공모전 입상작 공지가 한 번 등록된다',async()=>{
   const {NOTICE_SEEDS}=await import('./functions/api/notices.js');
