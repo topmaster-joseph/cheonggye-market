@@ -3,7 +3,7 @@ body{margin:0;font-family:system-ui,-apple-system,"Pretendard","Noto Sans KR",sa
 .sh-main{box-sizing:border-box;width:min(1100px,100%);margin:0 auto;padding:18px 16px 48px;word-break:keep-all;overflow-wrap:anywhere}
 .sh-main h1{margin:0 0 6px;font-size:clamp(22px,4.4vw,34px);line-height:1.25;letter-spacing:-.04em;color:#0f3c53;text-wrap:balance}
 .sh-lead{margin:0 0 14px;color:#485c66;font-size:15px;line-height:1.55;max-width:46em}
-.sh-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:0 0 14px;padding:4px;background:#e8f0eb;border-radius:12px}
+.sh-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:0 0 14px;padding:4px;background:#e8f0eb;border-radius:12px}
 .sh-tabs button{min-height:44px;border:0;border-radius:8px;background:transparent;color:#214639;font:inherit;font-weight:750;cursor:pointer}
 .sh-tabs button[aria-pressed="true"]{background:#164e3a;color:#fff}
 .sh-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
@@ -31,3 +31,8 @@ body{margin:0;font-family:system-ui,-apple-system,"Pretendard","Noto Sans KR",sa
 .sh-dialog a{display:inline-block;padding:10px 0 2px;color:#bfe8d3;font-size:14px}
 .sh-main button:focus-visible,.sh-main a:focus-visible,.sh-dialog button:focus-visible{outline:3px solid #f0b63c;outline-offset:2px}
 @media(max-width:640px){.sh-main{padding:12px 12px 32px}.sh-grid{grid-template-columns:1fr;gap:10px}.sh-play{aspect-ratio:16/10}}
+.sh-tabs button{padding:0 2px;white-space:nowrap;letter-spacing:-.03em}
+.sh-card[data-award="대상"]{border-color:#d9a520}
+.sh-card[data-award="대상"] .sh-award{background:#8a5a00;color:#fff}
+.sh-play.is-pending{background:#164e3a;cursor:default}.sh-play.is-pending::after{display:none}
+.sh-wait{color:#fff;font-size:15px;font-weight:700}
