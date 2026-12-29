@@ -103,6 +103,9 @@ async function hiddenNoticeIds(db){
     return new Set((rows.results||[]).map(row=>Number(row.notice_id)).filter(Boolean));
   }catch(error){console.warn('CGMA hidden notice lookup failed',error?.message||error);return new Set()}
 }
+// The seed record can lack its notice id when a request ended between the two writes, so the
+// published title identifies the notice as well.
+const hiddenTitles=new Set(NOTICE_SEEDS.filter(seed=>HIDDEN_NOTICE_KEYS.includes(seed.key)).map(seed=>seed.title));
 const pinnedDbs=new WeakSet();
 const seededDbs=new WeakSet();
 export async function applyNoticeSeeds(db,seeds=NOTICE_SEEDS){
@@ -127,7 +130,7 @@ export async function onRequestGet({env}){
     try{await applyNoticeSeeds(db);if(!pinnedDbs.has(db)){await applyNoticePins(db);pinnedDbs.add(db)}}catch(error){console.warn('CGMA notice seed skipped',error?.message||error)}
     const result=await db.prepare('SELECT id,title,content,category,author,pinned,created_at,updated_at FROM notices ORDER BY pinned DESC, created_at DESC LIMIT 80').all();
     const hidden=await hiddenNoticeIds(db);
-    return reply({items:(result.results||[]).filter(item=>!hidden.has(Number(item.id))).map(item=>({...item,author:publicAuthor(item.author)}))},200,'public, max-age=15, s-maxage=30');
+    return reply({items:(result.results||[]).filter(item=>!hidden.has(Number(item.id))&&!hiddenTitles.has(item.title)).map(item=>({...item,author:publicAuthor(item.author)}))},200,'public, max-age=15, s-maxage=30');
   }catch(error){console.warn('CGMA notices load failed',error?.message||error);return reply({items:[],degraded:true,reason:'notice_load_failed'},503)}
 }
 

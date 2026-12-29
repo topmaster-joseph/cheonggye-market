@@ -23,3 +23,11 @@ test('hidden notices leave the public list but stay stored; the shorts notice is
   sqlite.exec("UPDATE notices SET pinned=0 WHERE title LIKE '%쇼츠%'");
   assert.equal((await list(sqlite)).find(i=>/쇼츠/.test(i.title)).pinned,0,'an administrator can unpin it');
 });
+
+test('a hidden notice stays hidden even when its seed record has no notice id',async()=>{
+  const sqlite=new DatabaseSync(':memory:');
+  sqlite.exec(`CREATE TABLE notices(id INTEGER PRIMARY KEY,title TEXT,content TEXT,category TEXT,author TEXT,pinned INTEGER DEFAULT 0,created_at TEXT DEFAULT CURRENT_TIMESTAMP,updated_at TEXT DEFAULT CURRENT_TIMESTAMP)`);
+  await list(sqlite);
+  sqlite.exec('UPDATE cgma_notice_seeds SET notice_id=NULL');
+  assert.ok(!(await list(sqlite)).some(i=>/청계패스|청계잇다/.test(i.title)));
+});
