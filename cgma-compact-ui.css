@@ -316,3 +316,34 @@ header.cgma-shared-header .cgma-user-link{max-width:12em;overflow:hidden;text-ov
   body.cgma-user-page #market-map .map-center{display:block!important;width:100%!important;border:0!important}
   body.cgma-user-page #market-map #marketMap{width:100%!important;height:min(48vw,380px)!important;min-height:0!important;aspect-ratio:auto!important}
 }
+
+/* CGMA-NEWS-COMPACT-001: 상권소식 — 분류 두 줄, 소식은 카드 대신 줄 목록으로 한눈에 */
+body.cgma-user-page #news .news-tabs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;margin:10px 0 0;overflow:visible}
+body.cgma-user-page #news .news-tabs button{width:100%;min-width:0;min-height:40px;padding:4px 2px;border:1px solid #c9d3cc;border-radius:9px;background:#fff;color:#214639;font-size:13.5px;font-weight:700;letter-spacing:-.04em;line-height:1.2;white-space:nowrap}
+body.cgma-user-page #news .news-tabs button.active{background:#164e3a;border-color:#164e3a;color:#fff}
+body.cgma-user-page #news .auto-news-status{gap:8px;padding:4px 2px;border:0;font-size:13px;line-height:1.4}
+body.cgma-user-page #news .auto-news-status button{min-height:36px;padding:0 4px;font-size:13px}
+body.cgma-user-page #news .news-pulse{flex:none;width:7px;height:7px;box-shadow:none}
+body.cgma-user-page #news .news-feed{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px;padding:0 12px;border:1px solid #dbe5e1;border-radius:12px;background:#fff}
+body.cgma-user-page #news .auto-news-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;gap:1px 10px;min-height:52px;margin:0;padding:7px 0;border:0;border-bottom:1px solid #e6ece8;border-radius:0;background:none;box-shadow:none;color:#152936;font-weight:400}
+body.cgma-user-page #news .auto-news-card b{grid-column:1/-1;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:15px;font-weight:700;line-height:1.35;letter-spacing:-.03em;word-break:keep-all;overflow-wrap:anywhere}
+body.cgma-user-page #news .auto-news-card .source{overflow:hidden;color:#087252;font-size:12.5px;font-weight:600;letter-spacing:0;line-height:1.4;text-overflow:ellipsis;white-space:nowrap}
+body.cgma-user-page #news .auto-news-card time{margin:0;color:#526570;font-size:12.5px;line-height:1.4;font-variant-numeric:tabular-nums}
+body.cgma-user-page #news .auto-news-card:hover b,body.cgma-user-page #news .auto-news-card:focus-visible b{text-decoration:underline;text-underline-offset:3px}
+body.cgma-user-page #news .news-empty{padding:18px 8px;background:none}
+body.cgma-user-page #news .news-contribute{display:flex;align-items:center;gap:10px;margin-top:10px;padding:8px 12px;border-radius:12px}
+body.cgma-user-page #news .news-contribute p{display:none}
+body.cgma-user-page #news .news-contribute .btn{flex:none;min-height:40px;margin:0;padding:8px 14px}
+@media(max-width:760px){
+  body.cgma-user-page #news .news-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+  body.cgma-user-page #news .news-feed{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:360px){body.cgma-user-page #news .news-tabs button{font-size:12px}}
+body.cgma-user-page #news{padding-top:14px!important;padding-bottom:24px!important}
+body.cgma-user-page #news .news-head{margin:0 0 8px!important;padding:0!important;min-height:0!important}
+body.cgma-user-page #news .news-head h2{margin:0!important;font-size:clamp(19px,2.6vw,26px)!important;line-height:1.3!important}
+body.cgma-user-page #news .news-head h2 br{display:none}
+body.cgma-user-page #news .association-board{margin:0!important;padding:10px 14px!important;border-radius:12px;box-shadow:none}
+body.cgma-user-page #news .board-head{margin:0 0 4px!important;padding:0!important;min-height:0!important}
+body.cgma-user-page #news .board-head h3{margin:0!important;font-size:17px!important;line-height:1.4!important}
+body.cgma-user-page #news .notice-loading,body.cgma-user-page #news .notice-empty{padding:8px 0!important;min-height:0!important}
