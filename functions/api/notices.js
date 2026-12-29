@@ -95,6 +95,14 @@ async function applyNoticePins(db){
     await db.prepare('INSERT OR IGNORE INTO cgma_notice_seeds(key) VALUES(?)').bind(mark).run();
   }
 }
+// A failed lookup must not take the whole board down.
+async function hiddenNoticeIds(db){
+  if(!HIDDEN_NOTICE_KEYS.length)return new Set();
+  try{
+    const rows=await db.prepare('SELECT notice_id FROM cgma_notice_seeds WHERE key IN ('+HIDDEN_NOTICE_KEYS.map(()=>'?').join(',')+')').bind(...HIDDEN_NOTICE_KEYS).all();
+    return new Set((rows.results||[]).map(row=>Number(row.notice_id)).filter(Boolean));
+  }catch(error){console.warn('CGMA hidden notice lookup failed',error?.message||error);return new Set()}
+}
 const pinnedDbs=new WeakSet();
 const seededDbs=new WeakSet();
 export async function applyNoticeSeeds(db,seeds=NOTICE_SEEDS){
@@ -118,9 +126,7 @@ export async function onRequestGet({env}){
   try{
     try{await applyNoticeSeeds(db);if(!pinnedDbs.has(db)){await applyNoticePins(db);pinnedDbs.add(db)}}catch(error){console.warn('CGMA notice seed skipped',error?.message||error)}
     const result=await db.prepare('SELECT id,title,content,category,author,pinned,created_at,updated_at FROM notices ORDER BY pinned DESC, created_at DESC LIMIT 80').all();
-    const marks=HIDDEN_NOTICE_KEYS.map(()=>'?').join(',');
-    const hiddenRows=HIDDEN_NOTICE_KEYS.length?await db.prepare('SELECT notice_id FROM cgma_notice_seeds WHERE key IN ('+marks+')').bind(...HIDDEN_NOTICE_KEYS).all():{results:[]};
-    const hidden=new Set((hiddenRows.results||[]).map(row=>Number(row.notice_id)).filter(Boolean));
+    const hidden=await hiddenNoticeIds(db);
     return reply({items:(result.results||[]).filter(item=>!hidden.has(Number(item.id))).map(item=>({...item,author:publicAuthor(item.author)}))},200,'public, max-age=15, s-maxage=30');
   }catch(error){console.warn('CGMA notices load failed',error?.message||error);return reply({items:[],degraded:true,reason:'notice_load_failed'},503)}
 }
