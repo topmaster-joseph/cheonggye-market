@@ -30,8 +30,9 @@ export function effectiveMembership(merchant,stores,today){
   if(!stores?.length)return merchant.membership;
   const years=yearsFor(merchant,stores),year=Number(today.slice(0,4)),grace=today.slice(5)<'03-01';
   if(years.has(year)||years.has(year+1)||(grace&&years.has(year-1)))return 'regular';
-  if(today<FIRST_ENFORCED)return merchant.membership;
-  return 'associate';
+  if(today<FIRST_ENFORCED&&merchant.membership==='regular')return 'regular';
+  // 저장 표시가 비회원이고 납부 기록도 없으면 비회원, 한 번이라도 가입했으면 준회원.
+  return merchant.membership==='none'&&!years.size?'none':'associate';
 }
 // 명단에는 있는데 지도에서 짝을 찾지 못한 상호(관리자에게만 알려 준다).
 export function unmatchedStores(merchants,stores,today){

@@ -106,12 +106,12 @@ html.cgma-embedded-workbench .admin-control-tower.admin-tab-hidden{display:none!
       </section>
       <p class="admin-section-note">이 콘솔은 청계면상인회 운영 전용입니다. 회원·점포 정보와 관리자 권한은 다른 기관·테넌트의 기본 데이터로 공유하지 않습니다.</p>
       <section class="admin-resource-panel" id="merchantManager" hidden>
-        <header class="admin-resource-head"><div><small>MERCHANT DIRECTORY</small><h2>점포·회원 명부</h2><p>점포명, 업종, 주소, 공개전화, 정회원·준회원 구분을 관리합니다. 저장한 내용은 공개 상권지도와 지도 내 점포 디렉터리에 반영됩니다.</p></div><button class="admin-action" id="addMerchantBtn" type="button">+ 새 점포</button></header>
+        <header class="admin-resource-head"><div><small>MERCHANT DIRECTORY</small><h2>점포·회원 명부</h2><p>점포명, 업종, 주소, 공개전화, 정회원·준회원·비회원 구분을 관리합니다. 저장한 내용은 공개 상권지도와 지도 내 점포 디렉터리에 반영됩니다.</p></div><button class="admin-action" id="addMerchantBtn" type="button">+ 새 점포</button></header>
         <div class="admin-resource-form" style="display:block"><label class="wide">점포 검색<input id="merchantSearch" type="search" placeholder="상호, 업종, 주소 검색"></label></div>
         <form class="admin-resource-form" id="merchantAdminForm" hidden>
           <input type="hidden" name="id"><div class="wide"><b id="merchantFormTitle">새 점포 등록</b></div>
           <label class="wide">점포명<input name="name" maxlength="160" required placeholder="예: 피자마루 목포대점"></label>
-          <label>회원구분<select name="membership"><option value="regular">정회원</option><option value="associate">준회원</option></select></label>
+          <label>회원구분<select name="membership"><option value="regular">정회원</option><option value="associate">준회원(가입한 적 있음)</option><option value="none">비회원(가입한 적 없음)</option></select></label>
           <label>업종분류<select name="category"><option value="food">음식·외식</option><option value="cafe">카페·디저트</option><option value="life">생활·편의</option><option value="culture">문화·서비스</option></select></label>
           <label>세부업종<input name="industry" maxlength="100" placeholder="예: 치킨·피자"></label>
           <label>공개전화<input name="phone" maxlength="40" placeholder="예: 061-453-8295"></label>
@@ -250,7 +250,7 @@ html.cgma-embedded-workbench .admin-control-tower.admin-tab-hidden{display:none!
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../admin-overview.js?v=20260906-control-plane"></script>
   <script src="../admin-control-tower.js?v=20261205-declutter-v4"></script>
-  <script src="../admin-merchants.js?v=20261229-membership-sync"></script>
+  <script src="../admin-merchants.js?v=20261229-three-tier"></script>
   <script src="../admin-notices.js?v=20260906-control-plane"></script>
   <script src="../admin-festival.js?v=20261016-intake-v1"></script>
   <script src="../admin-coupon.js?v=20261016-coupon-v1"></script>

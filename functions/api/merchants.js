@@ -1,10 +1,11 @@
 import { cgmaAdmin } from '../_shared/cgma-admin.js';
 import { merchantDefaults } from '../_shared/cgma-merchant-defaults.js';
+import { registryStores } from '../_shared/cgma-registry-stores.js';
 import { loadMembership,effectiveMembership,unmatchedStores,kstDate } from '../_shared/cgma-membership-sync.js';
 
 const clean=(value,max)=>String(value??'').trim().slice(0,max);
 const reply=(body,status=200,cache='no-store')=>Response.json(body,{status,headers:{'Cache-Control':cache}});
-const membershipValues=new Set(['regular','associate']);
+const membershipValues=new Set(['regular','associate','none']);
 const categoryValues=new Set(['food','cafe','life','culture']);
 const MEMBERSHIP_RECONCILIATION='20260912-regular-54-v1';
 const BHC_DEFAULT={id:'cgma-085',name:'BHC치킨',category:'food',industry:'치킨',address:'청계면 상권',phone:'',membership:'regular',visible:1,sort_order:505,source:'legacy-map'};
@@ -17,6 +18,9 @@ const THEH_TAX_DEFAULT={id:'cgma-thehtax',name:'더 에이치 세무회계',cate
 // 2026-12-29 회장 지시: 내용이 빈 「신규 점포」 줄 삭제, 회비를 낸 정회원 세븐(도림리 480-2) 추가. 한 번만 적용한다.
 const SEVEN_BACKGATE_20261229='20261229-seven-backgate-added-blank-removed-v1';
 const SEVEN_BACKGATE_DEFAULT={id:'cgma-seven-backgate',name:'세븐일레븐 무안목대후문점',category:'life',industry:'편의점',address:'도림리 480-2',phone:'',membership:'regular',visible:1,sort_order:513,source:'legacy-map'};
+// 2026-12-29 회장 승인: 회원 3단계(정회원·준회원=가입한 적 있음·비회원=가입한 적 없음). 폐업한 BBQ치킨은 숨기고, 영업이 확인된 나머지 상가를 올린다. 한 번만 적용한다.
+const THREE_TIER_20261229='20261229-member-three-tier-v1';
+const NEVER_JOINED=['cgma-054','cgma-057','cgma-059','cgma-060','cgma-063','cgma-064','cgma-065','cgma-066','cgma-067','cgma-069','cgma-070','cgma-074','cgma-075','cgma-076','cgma-077','cgma-078','cgma-080','cgma-082','cgma-083','cgma-084'];
 const publicRow=row=>({
   id:row.id,name:row.name,category:row.category,industry:row.industry,address:row.address,
   phone:row.phone||'',membership:row.membership,sort_order:Number(row.sort_order||0)
@@ -91,9 +95,18 @@ async function applySevenBackgate(db){
     .bind(row.id,row.name,row.category,row.industry,row.address,row.phone,row.membership,row.visible,row.sort_order,row.source,row.name).run();
   await db.prepare('INSERT OR IGNORE INTO cgma_data_migrations(id) VALUES(?)').bind(SEVEN_BACKGATE_20261229).run();
 }
-async function ready(db){await ensure(db);await seed(db);await reconcileOfficialMembership(db);await applyClosedStores(db);await applyTheHTax(db);await applySevenBackgate(db)}
+async function applyThreeTier(db){
+  if(await db.prepare('SELECT id FROM cgma_data_migrations WHERE id=?').bind(THREE_TIER_20261229).first())return;
+  await db.prepare("UPDATE cgma_merchants SET membership='none',updated_at=CURRENT_TIMESTAMP WHERE membership='associate' AND id IN (SELECT value FROM json_each(?))").bind(JSON.stringify(NEVER_JOINED)).run();
+  await db.prepare("UPDATE cgma_merchants SET visible=0,membership='none',updated_at=CURRENT_TIMESTAMP WHERE id='cgma-051' AND name='BBQ치킨'").run();
+  await db.prepare(`INSERT OR IGNORE INTO cgma_merchants(id,name,category,industry,address,phone,membership,visible,sort_order,source)
+    SELECT json_extract(value,'$.id'),json_extract(value,'$.name'),json_extract(value,'$.category'),json_extract(value,'$.industry'),json_extract(value,'$.address'),'',json_extract(value,'$.membership'),1,json_extract(value,'$.sort_order'),'registry'
+    FROM json_each(?) WHERE NOT EXISTS (SELECT 1 FROM cgma_merchants m WHERE REPLACE(m.name,' ','')=REPLACE(json_extract(value,'$.name'),' ',''))`).bind(JSON.stringify(registryStores)).run();
+  await db.prepare('INSERT OR IGNORE INTO cgma_data_migrations(id) VALUES(?)').bind(THREE_TIER_20261229).run();
+}
+async function ready(db){await ensure(db);await seed(db);await reconcileOfficialMembership(db);await applyClosedStores(db);await applyTheHTax(db);await applySevenBackgate(db);await applyThreeTier(db)}
 function input(body){
-  const membership=membershipValues.has(body?.membership)?body.membership:'associate';
+  const membership=membershipValues.has(body?.membership)?body.membership:'none';
   const category=categoryValues.has(body?.category)?body.category:'life';
   return {
     name:clean(body?.name,160),category,industry:clean(body?.industry,100),address:clean(body?.address,240),
@@ -104,7 +117,7 @@ function input(body){
 function fallback(includeHidden=false){
   const rows=merchantDefaults.map(row=>['목대부리또','맘스터치 목포대점'].includes(row.name)?{...row,membership:'regular'}:row);
   if(!rows.some(row=>row.name===BHC_DEFAULT.name))rows.push(BHC_DEFAULT);
-  rows.push(BBQCG_DEFAULT,THEH_TAX_DEFAULT,SEVEN_BACKGATE_DEFAULT);
+  rows.push(BBQCG_DEFAULT,THEH_TAX_DEFAULT,SEVEN_BACKGATE_DEFAULT,...registryStores);
   return rows.filter(row=>includeHidden||Number(row.visible)!==0).map(row=>includeHidden?adminRow(row):publicRow(row));
 }
 

@@ -555,9 +555,9 @@ export const merchantDefaults = [
     "category": "food",
     "industry": "치킨",
     "address": "승달산길 51",
-    "membership": "associate",
+    "membership": "none",
     "phone": "",
-    "visible": 1,
+    "visible": 0,
     "sort_order": 510
   },
   {
@@ -588,7 +588,7 @@ export const merchantDefaults = [
     "category": "food",
     "industry": "한식",
     "address": "도림길 55",
-    "membership": "associate",
+    "membership": "none",
     "phone": "",
     "visible": 1,
     "sort_order": 540
@@ -621,7 +621,7 @@ export const merchantDefaults = [
     "category": "food",
     "industry": "한식",
     "address": "승달산길 25",
-    "membership": "associate",
+    "membership": "none",
     "phone": "",
     "visible": 1,
     "sort_order": 570
@@ -643,7 +643,7 @@ export const merchantDefaults = [
     "category": "food",
     "industry": "분식",
     "address": "승달산길 33-1",
-    "membership": "associate",
+    "membership": "none",
     "phone": "",
     "visible": 1,
     "sort_order": 590
@@ -654,7 +654,7 @@ export const merchantDefaults = [
     "category": "food",
     "industry": "횟집",
     "address": "도림길 55",
-    "membership": "associate",
+    "membership": "none",
     "phone": "",
     "visible": 1,
     "sort_order": 600
@@ -687,7 +687,7 @@ export const merchantDefaults = [
     "category": "food",
     "industry": "분식",
     "address": "승달산길 25",
-    "membership": "associate",
+    "membership": "none",
     "phone": "",
     "visible": 1,
     "sort_order": 630
@@ -698,7 +698,7 @@ export const merchantDefaults = [
     "category": "food",
     "industry": "분식",
     "address": "승달산길 19",
-    "membership": "associate",
+    "membership": "none",
     "phone": "",
     "visible": 1,
     "sort_order": 640
@@ -709,7 +709,7 @@ export const merchantDefaults = [
     "category": "life",
     "industry": "주방·인테리어",
     "address": "도림길 86",
-    "membership": "associate",
+    "membership": "none",
     "phone": "",
     "visible": 1,
     "sort_order": 650
@@ -720,7 +720,7 @@ export const merchantDefaults = [
     "category": "food",
     "industry": "일식",
     "address": "승달산길 41",
-    "membership": "associate",
+    "membership": "none",
     "phone": "",
     "visible": 1,
     "sort_order": 660
@@ -731,7 +731,7 @@ export const merchantDefaults = [
     "category": "cafe",
     "industry": "카페",
     "address": "승달산길 23",
-    "membership": "associate",
+    "membership": "none",
     "phone": "",
     "visible": 1,
     "sort_order": 670
@@ -753,7 +753,7 @@ export const merchantDefaults = [
     "category": "food",
     "industry": "베이커리",
     "address": "영산로 1690-1",
-    "membership": "associate",
+    "membership": "none",
     "phone": "",
     "visible": 1,
     "sort_order": 690
@@ -764,7 +764,7 @@ export const merchantDefaults = [
     "category": "culture",
     "industry": "생활체육",
     "address": "승달산길 17",
-    "membership": "associate",
+    "membership": "none",
     "phone": "",
     "visible": 1,
     "sort_order": 700
@@ -808,7 +808,7 @@ export const merchantDefaults = [
     "category": "food",
     "industry": "한식",
     "address": "승달산길 20",
-    "membership": "associate",
+    "membership": "none",
     "phone": "",
     "visible": 1,
     "sort_order": 740
@@ -819,7 +819,7 @@ export const merchantDefaults = [
     "category": "food",
     "industry": "치킨",
     "address": "도림길 90",
-    "membership": "associate",
+    "membership": "none",
     "phone": "",
     "visible": 1,
     "sort_order": 750
@@ -830,7 +830,7 @@ export const merchantDefaults = [
     "category": "culture",
     "industry": "인쇄",
     "address": "도림길 90",
-    "membership": "associate",
+    "membership": "none",
     "phone": "",
     "visible": 1,
     "sort_order": 760
@@ -841,7 +841,7 @@ export const merchantDefaults = [
     "category": "food",
     "industry": "한식",
     "address": "도림길 19",
-    "membership": "associate",
+    "membership": "none",
     "phone": "",
     "visible": 1,
     "sort_order": 770
@@ -852,7 +852,7 @@ export const merchantDefaults = [
     "category": "culture",
     "industry": "미용",
     "address": "청계중앙길 8-6",
-    "membership": "associate",
+    "membership": "none",
     "phone": "",
     "visible": 1,
     "sort_order": 780
@@ -874,7 +874,7 @@ export const merchantDefaults = [
     "category": "food",
     "industry": "분식",
     "address": "도림길 81-2",
-    "membership": "associate",
+    "membership": "none",
     "phone": "",
     "visible": 1,
     "sort_order": 800
@@ -896,7 +896,7 @@ export const merchantDefaults = [
     "category": "culture",
     "industry": "디자인",
     "address": "도림길 87-23",
-    "membership": "associate",
+    "membership": "none",
     "phone": "",
     "visible": 1,
     "sort_order": 820
@@ -907,7 +907,7 @@ export const merchantDefaults = [
     "category": "cafe",
     "industry": "카페",
     "address": "승달산길 33-1",
-    "membership": "associate",
+    "membership": "none",
     "phone": "",
     "visible": 1,
     "sort_order": 830
@@ -918,7 +918,7 @@ export const merchantDefaults = [
     "category": "culture",
     "industry": "교육",
     "address": "청계중앙길 6",
-    "membership": "associate",
+    "membership": "none",
     "phone": "",
     "visible": 1,
     "sort_order": 840

@@ -1,5 +1,5 @@
 // 2026-12-15 회장 요청: 상권지도 아래 상가명단 — 가나다 탭으로 나눠 보고, 검색하면 바로 찾는다.
-// 2026-12-19 회장 요청: 상가 목록을 버튼으로 보이고, 누르면 그 자리에서 세부내용을 펼친다. 정회원·준회원은 탭으로 나눈다.
+// 2026-12-19 회장 요청: 상가 목록을 버튼으로 보이고, 누르면 그 자리에서 세부내용을 펼친다. 정회원·준회원은 탭으로 나눈다(2026-12-29 비회원 추가).
 // 데이터는 script.js 의 shops(공개 /api/merchants, 승인된 공개 정보)를 그대로 쓰고, 검색창은 지도 검색(#mapSearch)을 옮겨 와 지도와 명단이 함께 걸러진다.
 // 세부내용은 지도 옆 상세(selectShop 이 그리는 #mapDetail)와 같은 내용을 버튼 줄 바로 아래에 보인다. 휴대폰에서는 지도 아래 큰 상세 대신 이 자리에서 본다.
 (() => {
@@ -8,7 +8,7 @@
   const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
   const BASE = { 'ㄲ': 'ㄱ', 'ㄸ': 'ㄷ', 'ㅃ': 'ㅂ', 'ㅆ': 'ㅅ', 'ㅉ': 'ㅈ' };
   const TABS = ['전체', 'ㄱ', 'ㄴ', 'ㄷ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅅ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ', 'A-Z', '0-9'];
-  const MEMBER_TABS = [['regular', '정회원'], ['associate', '준회원']];
+  const MEMBER_TABS = [['regular', '정회원'], ['associate', '준회원'], ['none', '비회원']];
   const ICON = { food: '🍚', cafe: '☕', life: '🛍', culture: '🎨' };
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const initial = name => {
@@ -19,7 +19,7 @@
     return '0-9';
   };
   const allShops = () => { try { return Array.isArray(shops) ? shops : []; } catch { return []; } };
-  const memberOf = s => s?.m === 'regular' ? 'regular' : 'associate';
+  const memberOf = s => MEMBER_TABS.some(([key]) => key === s?.m) ? s.m : 'none';
   const narrow = () => window.matchMedia('(max-width:860px)').matches;
   let member = 'regular', tab = '전체', open = null; // open = 펼친 상가의 shops 순번
 

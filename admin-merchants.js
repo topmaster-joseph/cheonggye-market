@@ -3,12 +3,12 @@
   const $=id=>document.getElementById(id);
   const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const categoryLabel={food:'음식·외식',cafe:'카페·디저트',life:'생활·편의',culture:'문화·서비스'};
-  const memberLabel={regular:'정회원',associate:'준회원'};
+  const memberLabel={regular:'정회원',associate:'준회원',none:'비회원'};
   let token='',items=[];
   const status=(text,error=false)=>{const el=$('merchantAdminStatus');if(!el)return;el.textContent=text||'';el.className=`admin-resource-status${error?' error':''}`};
   const headers=()=>({'Content-Type':'application/json',Authorization:`Bearer ${token}`});
   function reset(){
-    const form=$('merchantAdminForm');form.reset();form.elements.id.value='';form.elements.membership.value='associate';form.elements.category.value='food';form.elements.visible.checked=true;
+    const form=$('merchantAdminForm');form.reset();form.elements.id.value='';form.elements.membership.value='none';form.elements.category.value='food';form.elements.visible.checked=true;
     form.hidden=false;$('merchantFormTitle').textContent='새 점포 등록';form.elements.name.focus();
   }
   function edit(id){
@@ -36,7 +36,7 @@
     try{
       const response=await fetch(route('/api/merchants?include_hidden=1'),{headers:{Authorization:`Bearer ${token}`},cache:'no-store'}),data=await response.json();
       if(!response.ok)throw new Error(data.error||'merchant_load_failed');items=data.items||[];render();updateCounts();
-      status(data.degraded?'기본 점포명단을 표시 중입니다. 저장소 연결 상태를 확인해 주세요.':`${items.length}개 점포를 웹 명부에서 관리할 수 있습니다.${data.membershipSync?.active?' 정회원·준회원은 회비 명단에 따라 자동으로 표시됩니다.'+(data.membershipSync.unmatched?.length?' 지도에서 찾지 못한 회원: '+data.membershipSync.unmatched.join(', '):''):''}`,Boolean(data.degraded));
+      status(data.degraded?'기본 점포명단을 표시 중입니다. 저장소 연결 상태를 확인해 주세요.':`${items.length}개 점포를 웹 명부에서 관리할 수 있습니다.${data.membershipSync?.active?' 정회원·준회원·비회원은 회비 명단에 따라 자동으로 표시됩니다.'+(data.membershipSync.unmatched?.length?' 지도에서 찾지 못한 회원: '+data.membershipSync.unmatched.join(', '):''):''}`,Boolean(data.degraded));
     }catch(error){console.error(error);status('점포·회원 명부를 불러오지 못했습니다.',true)}
   }
   async function save(event){
