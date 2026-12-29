@@ -1,0 +1,60 @@
+// 2026-12-29 회장 승인: 정회원·준회원 수는 회비 명단을 따른다. 1~2월 유예, 3월 1일부터 미납 상가는 준회원.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {effectiveMembership,unmatchedStores,yearsFor,kstDate,loadMembership} from './functions/_shared/cgma-membership-sync.js';
+import {onRequestGet} from './functions/api/merchants.js';
+
+const stores=[
+  {store:'세븐',address:'',years:[2026]},{store:'세븐',address:'도림리 480-2',years:[2026,2027]},{store:'세븐도림',years:[2026]},
+  {store:'메가커피',years:[2026,2027]},{store:'도쿄라멘',years:[2026]},{store:'부리또',years:[2026]},{store:'에이치세무회계',years:[2027]},
+  {store:'지난가게',years:[2025]},{store:'새회원',years:[2027]}
+];
+const m=(id,name,membership='regular')=>({id,name,membership});
+const at=(shop,today)=>effectiveMembership(shop,stores,today);
+
+test('유예 기간에는 지난해 정회원을 유지하고 3월 1일에 전환한다',()=>{
+  const paid=m('cgma-006','메가커피 목포대점'),unpaid=m('cgma-062','목대부리또'),fresh=m('cgma-thehtax','더 에이치 세무회계','associate');
+  for(const d of ['2026-12-29','2027-01-01','2027-02-28'])assert.equal(at(unpaid,d),'regular',d);
+  assert.equal(at(unpaid,'2027-03-01'),'associate');
+  for(const d of ['2026-12-29','2027-01-01','2027-03-01','2027-12-31'])assert.equal(at(paid,d),'regular',d);
+  assert.equal(at(fresh,'2026-12-29'),'regular','12월에 다음 해 회비를 내면 바로 정회원');
+  assert.equal(at(m('cgma-055','도쿄라멘3900','associate'),'2026-12-29'),'regular');
+  // 다음 해에도 같은 규칙
+  assert.equal(at(paid,'2028-02-29'),'regular');assert.equal(at(paid,'2028-03-01'),'associate');
+});
+test('첫 전환일 전에는 명단에 없는 저장 표시를 낮추지 않고, 그 뒤에는 명단만 따른다',()=>{
+  const other=m('x','명단에 없는 가게');
+  assert.equal(at(other,'2027-02-28'),'regular');assert.equal(at(other,'2027-03-01'),'associate');assert.equal(at(other,'2028-01-10'),'associate');
+  assert.equal(effectiveMembership(other,null,'2027-03-01'),'regular','명단을 못 읽으면 저장 표시');
+});
+test('같은 상호 「세븐」은 주소로 구분하고 짝 없는 회원은 알려 준다',()=>{
+  assert.deepEqual([...yearsFor(m('cgma-007','세븐일레븐 무안목포대점'),stores)],[2026]);
+  assert.deepEqual([...yearsFor(m('cgma-010','세븐일레븐 무안도림점'),stores)],[2026]);
+  const shops=[m('cgma-007','세븐일레븐 무안목포대점'),m('cgma-010','세븐일레븐 무안도림점'),m('cgma-006','메가커피 목포대점'),m('cgma-055','도쿄라멘3900'),m('cgma-062','목대부리또'),m('cgma-thehtax','더 에이치 세무회계')];
+  assert.deepEqual(unmatchedStores(shops,stores,'2027-01-02'),['세븐 (도림리 480-2)','새회원']);
+});
+test('한국시간 자정에 날짜가 바뀐다',()=>{
+  assert.equal(kstDate(Date.parse('2027-02-28T14:59:59Z')),'2027-02-28');assert.equal(kstDate(Date.parse('2027-02-28T15:00:00Z')),'2027-03-01');
+});
+function d1(){
+  const sqlite=new DatabaseSync(':memory:');
+  const stmt=(sql,args=[])=>({bind:(...a)=>stmt(sql,a),run:async()=>{const r=sqlite.prepare(sql).run(...args);return {meta:{changes:Number(r.changes)}}},
+    first:async()=>sqlite.prepare(sql).get(...args)??null,all:async()=>({results:sqlite.prepare(sql).all(...args)})});
+  return {prepare:sql=>stmt(sql)};
+}
+const full=[...stores,...Array.from({length:20},(_,i)=>({store:'가게'+i,years:[2026]}))];
+test('명단 서버가 멈춰도 마지막 명단을 쓰고, 잘린 명단은 받지 않는다',async()=>{
+  const db=d1();let body={ok:true,stores:full},status=200;const fetcher=async()=>Response.json(body,{status});
+  assert.equal((await loadMembership(db,{fetcher,now:1e12})).stores.length,full.length);
+  status=503;assert.equal((await loadMembership(db,{fetcher,now:1e12+36e5})).stores.length,full.length);
+  status=200;body={ok:true,stores:stores.slice(0,3)};await loadMembership(db,{fetcher,now:1e12+72e5});
+  assert.equal((await loadMembership(db,{fetcher,now:1e12+72e5})).stores.length,full.length);
+  assert.equal((await loadMembership(d1(),{fetcher,now:1e12})).stores,null);
+});
+test('공개 상가 API가 명단을 반영하고, 명단이 없으면 기존 표시를 유지한다',async()=>{
+  const call=async f=>(await (await onRequestGet({request:new Request('https://x/api/merchants'),env:{cheonggye_market_notices:d1(),CGMA_MEMBERSHIP_FETCH:f}})).json());
+  const on=await call(async()=>Response.json({ok:true,stores:full})),off=await call(async()=>{throw new Error('down')});
+  const tokyo=x=>x.items.find(i=>i.id==='cgma-055').membership;
+  assert.equal(tokyo(on),'regular');assert.equal(tokyo(off),'associate');assert.equal(on.membershipSync,undefined);
+});
