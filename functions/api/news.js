@@ -29,4 +29,28 @@ const same=(a,b)=>{if(a.url&&a.url===b.url)return true;const x=key(a.title),y=ke
 export function selectNews(list,now=Date.now(),limit=12){const out=[];
  for(const item of list.filter(i=>i.title&&stamp(i)>=now-YEAR).sort((a,b)=>stamp(b)-stamp(a))){if(!out.some(kept=>same(kept,item)))out.push(item);if(out.length===limit)break}
  return out}
-export async function onRequestGet({request}){const type=new URL(request.url).searchParams.get('type')||'support';if(!feeds[type])return Response.json({error:'invalid news type'},{status:400});try{const rss=`https://news.google.com/rss/search?q=${encodeURIComponent(feeds[type])}&hl=ko&gl=KR&ceid=KR:ko`;const response=await fetch(rss,{cf:{cacheTtl:900,cacheEverything:true}});if(!response.ok)throw new Error(String(response.status));const items=selectNews(parse(await response.text()));if(!items.length)throw new Error('empty');return Response.json({type,updatedAt:new Date().toISOString(),items},{headers:{'Cache-Control':'public, max-age=300, s-maxage=900'}})}catch{return Response.json({type,updatedAt:new Date().toISOString(),fallback:true,items:fallback[type]},{headers:{'Cache-Control':'public, max-age=120, s-maxage=300'}})}}
+// 구글 뉴스가 일시적으로 거절하면 한 번 더 시도하고, 그래도 안 되면 마지막으로 성공한 목록을 보여 준다.
+async function fetchFeed(type){
+ const rss=`https://news.google.com/rss/search?q=${encodeURIComponent(feeds[type]+' when:1y')}&hl=ko&gl=KR&ceid=KR:ko`;
+ let reason='';
+ for(let attempt=0;attempt<2;attempt++){
+  try{const response=await fetch(rss,{headers:{'User-Agent':'Mozilla/5.0 (compatible; CGMA-News/1.0; +https://cgma.or.kr)',Accept:'application/rss+xml'},signal:AbortSignal.timeout(6000),cf:{cacheTtlByStatus:{'200-299':900,'300-599':0},cacheEverything:true}});
+   if(!response.ok){reason='upstream_'+response.status;continue}
+   const all=parse(await response.text()),items=selectNews(all);if(items.length)return{items};reason=all.length?'none_within_year':'empty_feed';break;
+  }catch(error){reason=error?.name==='TimeoutError'?'upstream_timeout':'upstream_error'}
+ }
+ return{items:[],reason};
+}
+const lastGoodKey=type=>new Request('https://cgma.or.kr/__news-last-good/'+type);
+export async function onRequestGet({request,waitUntil}){
+ const type=new URL(request.url).searchParams.get('type')||'support';
+ if(!Object.hasOwn(feeds,type))return Response.json({error:'invalid news type'},{status:400});
+ const store=globalThis.caches?.default,{items,reason}=await fetchFeed(type),updatedAt=new Date().toISOString();
+ if(items.length){
+  if(store){const save=store.put(lastGoodKey(type),Response.json({items,updatedAt},{headers:{'Cache-Control':'public, max-age=604800'}})).catch(()=>{});if(waitUntil)waitUntil(save);else await save}
+  return Response.json({type,updatedAt,items},{headers:{'Cache-Control':'public, max-age=300, s-maxage=900'}});
+ }
+ const saved=await store?.match(lastGoodKey(type)).then(r=>r?.json()).catch(()=>null);
+ if(saved?.items?.length)return Response.json({type,updatedAt:saved.updatedAt,stale:true,reason,items:selectNews(saved.items)},{headers:{'Cache-Control':'public, max-age=60, s-maxage=120'}});
+ return Response.json({type,updatedAt,fallback:true,reason,items:fallback[type]},{headers:{'Cache-Control':'public, max-age=30, s-maxage=60'}});
+}

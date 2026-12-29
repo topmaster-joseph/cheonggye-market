@@ -31,6 +31,22 @@ export const NOTICE_SEEDS=Object.freeze([{
     '',
     '상인회 정회원은 마이페이지 「자료실」에서 보고서 전체를 볼 수 있습니다. 설명회·실측·시안 협의에 함께해 주신 상인 여러분께 감사드립니다.'
   ].join('\n')
+},{
+  key:'shorts-contest-2026-winners',
+  title:'목포대 후문상권 쇼츠영상공모전 입상작을 소개합니다',
+  category:'공지',
+  pinned:0,
+  content:[
+    '2026년 10~11월, 목포대 문화콘텐츠학과 학생들이 청계의 가게와 사람들을 영상에 담았습니다. 입상작 5편을 홈페이지에서 보실 수 있습니다.',
+    '',
+    '· 최우수상: 「후문의 문을 여는 사람들」 김윤진 / 「당신의 취향을 찾을지도」 김영은 외',
+    '· 우수상: 「집은 아니어도 집밥은 있으니까」 공의권 외 / 「커피에 빠지다」 김현인 외 / 「증기와 정이 피어나는 곳」 정승원',
+    '',
+    '영상 보기',
+    'https://cgma.or.kr/programs/shorts-2026/',
+    '',
+    '대상 작품은 준비되는 대로 추가합니다. 정성껏 만들어 준 학생들과 촬영에 함께해 주신 상인 여러분께 감사드립니다.'
+  ].join('\n')
 }]);
 const seededDbs=new WeakSet();
 export async function applyNoticeSeeds(db,seeds=NOTICE_SEEDS){

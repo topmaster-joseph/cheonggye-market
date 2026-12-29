@@ -25,3 +25,22 @@ test('최대 12건이고, 남는 소식이 없으면 공식기관 안내로 대�
   const real=globalThis.fetch;globalThis.fetch=async()=>new Response('<rss><item><title>옛 공고 - 무안군</title><link>https://a.kr</link><pubDate>Tue, 20 Dec 2022 00:00:00 GMT</pubDate></item></rss>');
   try{const d=await(await onRequestGet({request:new Request('https://cgma.or.kr/api/news?type=support')})).json();assert.equal(d.fallback,true);assert.ok(d.items.length)}finally{globalThis.fetch=real}
 });
+
+test('구글 뉴스가 거절하면 재시도하고, 계속 실패하면 마지막 성공 목록을 쓴다',async()=>{
+  const real=globalThis.fetch,realCaches=globalThis.caches,m=new Map();let mode='ok',calls=0;
+  Object.defineProperty(globalThis,'caches',{configurable:true,value:{default:{put:async(k,v)=>{m.set(k.url,v)},match:async k=>m.get(k.url)?.clone()}}});
+  const day=new Date(Date.now()-864e5).toUTCString();
+  globalThis.fetch=async u=>{calls++;assert.match(decodeURIComponent(String(u)),/when:1y/);return mode==='down'||(mode==='flaky'&&calls===1)?new Response('',{status:503}):new Response('<rss><item><title>새 공고 - 무안군</title><link>https://a.kr</link><pubDate>'+day+'</pubDate></item></rss>')};
+  const get=async()=>{calls=0;return(await onRequestGet({request:new Request('https://cgma.or.kr/api/news?type=local')})).json()};
+  try{
+    mode='flaky';let d=await get();assert.equal(calls,2);assert.equal(d.items[0].title,'새 공고');
+    mode='down';d=await get();assert.equal(d.stale,true);assert.equal(d.reason,'upstream_503');assert.equal(d.items[0].title,'새 공고');
+    m.clear();d=await get();assert.equal(d.fallback,true);
+  }finally{globalThis.fetch=real;Object.defineProperty(globalThis,'caches',{configurable:true,value:realCaches})}
+});
+test('쇼츠공모전 입상작 공지가 한 번 등록된다',async()=>{
+  const {NOTICE_SEEDS}=await import('./functions/api/notices.js');
+  const seed=NOTICE_SEEDS.find(s=>s.key==='shorts-contest-2026-winners');
+  assert.ok(seed);assert.match(seed.content,/https:\/\/cgma\.or\.kr\/programs\/shorts-2026\//);
+  assert.equal(new Set(NOTICE_SEEDS.map(s=>s.key)).size,NOTICE_SEEDS.length);
+});
