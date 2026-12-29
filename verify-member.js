@@ -28,7 +28,7 @@
     }
     return `<article class="verify-card is-associate">
       <div class="verify-body">
-        <p class="verify-state">준회원 상가 (정회원 아님)</p>
+        <p class="verify-state">${item.membership==='associate'?'준회원':'비회원'} 상가 (정회원 아님)</p>
         <h2>${esc(item.name)}</h2>
         <p class="verify-meta">${esc(item.industry||'')}${item.address?` · ${esc(item.address)}`:''}</p>
         ${tel(item)}

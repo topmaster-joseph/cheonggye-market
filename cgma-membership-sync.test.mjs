@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {effectiveMembership,unmatchedStores,yearsFor,kstDate,loadMembership} from './functions/_shared/cgma-membership-sync.js';
 import {onRequestGet} from './functions/api/merchants.js';
+import {registryStores} from './functions/_shared/cgma-registry-stores.js';
 
 const stores=[
   {store:'세븐',address:'',years:[2026]},{store:'세븐',address:'도림리 480-2',years:[2026,2027]},{store:'세븐도림',years:[2026]},
@@ -67,4 +68,27 @@ test('빈 「신규 점포」만 지우고 세븐 후문점을 한 번 추가한
   sql.exec(mark);sql.exec(`INSERT INTO cgma_merchants(id,name,address) VALUES('${id}','신규 점포','승달산길 1')`);
   assert.ok((await call()).some(r=>r.id===id),'내용이 채워졌으면 지우지 않는다');
   sql.exec("UPDATE cgma_merchants SET visible=0 WHERE id='cgma-seven-backgate'");assert.ok(!(await call()).some(r=>r.id==='cgma-seven-backgate'),'나중에 숨기면 되살아나지 않는다');
+});
+test('회원 3단계: 가입한 적 없으면 비회원, 한 번이라도 냈으면 준회원, 회비를 내면 정회원',()=>{
+  const none=m('n','처음 보는 가게','none');
+  for(const d of ['2026-12-29','2027-03-01'])assert.equal(at(none,d),'none',d);
+  assert.equal(effectiveMembership(none,null,'2027-03-01'),'none');
+  assert.equal(at(m('p','지난가게','none'),'2026-12-29'),'associate');
+  assert.equal(at(m('f','새회원','none'),'2026-12-29'),'regular');
+  assert.equal(at(m('a','옛 회원','associate'),'2026-12-29'),'associate','명단에 없는 옛 가입 기록은 유지');
+});
+test('상가명부 상가를 한 번만 올리고, 폐업 가게는 숨기며, 고친 값은 되돌리지 않는다',async()=>{
+  const sql=new DatabaseSync(':memory:'),env={cheonggye_market_notices:d1(sql),CGMA_MEMBERSHIP_FETCH:async()=>{throw new Error('down')}};
+  const call=async()=>(await (await onRequestGet({request:new Request('https://x/api/merchants'),env})).json()).items;
+  await call();
+  // 운영 중인 저장소(옛 표시)에서 전환되는 모습
+  sql.exec("DELETE FROM cgma_data_migrations WHERE id='20261229-member-three-tier-v1';DELETE FROM cgma_merchants WHERE source='registry';UPDATE cgma_merchants SET membership='associate' WHERE membership='none';UPDATE cgma_merchants SET visible=1 WHERE id='cgma-051'");
+  sql.exec("INSERT INTO cgma_merchants(id,name,membership) VALUES('own','청계약국','regular')");
+  const rows=await call(),by=id=>rows.find(r=>r.id===id);
+  assert.ok(!by('cgma-051'));assert.equal(by('cgma-057').membership,'none');assert.equal(by('cgma-056').membership,'associate');assert.equal(by('cgma-bbqcg').membership,'associate');
+  assert.equal(rows.filter(r=>r.name==='청계약국').length,1,'이미 있는 상호는 겹쳐 올리지 않는다');
+  assert.equal(rows.filter(r=>r.id.startsWith('cgma-r')).length,registryStores.length-1);
+  assert.equal(new Set(rows.map(r=>r.name.replace(/\s/g,''))).size,rows.length);
+  assert.ok(registryStores.every(r=>r.phone===''&&r.address&&['none','associate'].includes(r.membership)));
+  sql.exec("DELETE FROM cgma_merchants WHERE id='cgma-r083'");assert.ok(!(await call()).some(r=>r.id==='cgma-r083'));
 });

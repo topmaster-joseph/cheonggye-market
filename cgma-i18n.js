@@ -94,12 +94,13 @@ for(const [ko,en] of [
 ])TEXT_EN.set(ko,en);
 for(const [ko,en] of [
   ['청계면상인회 정회원 상가입니다. 지역 안에서 소비가 순환할 수 있도록 방문과 관심으로 함께해 주세요.','This shop is a full member of the Cheonggye Merchants Association. Visit and support local shops so spending can circulate within the community.'],
+  ['청계면에서 영업하는 상가의 기본 안내입니다.','This is the basic information for a shop operating in Cheonggye-myeon.'],
   ['준회원 상가로 등록된 기본 안내입니다.','This is the basic information for a registered associate-member shop.'],
   ['공지사항을 불러오지 못했습니다. 잠시 후 다시 확인해 주세요.','Notices could not be loaded. Please try again shortly.'],
   ['대표메뉴','Featured Menu'],['영업안내','Business Hours'],['작성 닫기','Close Editor'],['등록되었습니다.','Published.'],['공지를 등록하고 있습니다.','Publishing notice.'],['로그인 후 다시 시도해 주세요.','Please sign in and try again.'],['등록 권한을 확인해 주세요.','Please check your publishing permission.']
 ])TEXT_EN.set(ko,en);
 const TOKEN_ROWS=[
-  ['정회원','Full Member'],['준회원','Associate Member'],['추천','Pick'],['표시 상가','Shown Shops'],['음식·외식','Food & Dining'],['음식점','Restaurant'],['한식','Korean Food'],['치킨·피자','Chicken · Pizza'],['카페','Café'],['의료','Medical'],['미용','Beauty'],['편의점','Convenience Store'],['생활용품','Household Goods'],['문화·서비스','Culture · Services'],['주점','Pub'],['금융','Finance'],['환경서비스','Environmental Services'],['행정서비스','Administrative Services'],['광고·인쇄','Advertising · Printing'],['패스트푸드','Fast Food'],['생활체육','Recreation'],['꽃·식물','Flowers · Plants'],['베이커리','Bakery'],['일식','Japanese Food'],['횟집','Sashimi'],['주방·인테리어','Kitchen · Interior'],['기관','Institution'],['교육','Education'],['디자인','Design'],['분식','Snack Food'],['문구','Stationery'],['사진','Photography'],['마트','Grocery'],['서점','Bookstore'],['노래방','Karaoke'],['서비스','Services']
+  ['정회원','Full Member'],['준회원','Associate Member'],['비회원','Non-member'],['추천','Pick'],['표시 상가','Shown Shops'],['음식·외식','Food & Dining'],['음식점','Restaurant'],['한식','Korean Food'],['치킨·피자','Chicken · Pizza'],['카페','Café'],['의료','Medical'],['미용','Beauty'],['편의점','Convenience Store'],['생활용품','Household Goods'],['문화·서비스','Culture · Services'],['주점','Pub'],['금융','Finance'],['환경서비스','Environmental Services'],['행정서비스','Administrative Services'],['광고·인쇄','Advertising · Printing'],['패스트푸드','Fast Food'],['생활체육','Recreation'],['꽃·식물','Flowers · Plants'],['베이커리','Bakery'],['일식','Japanese Food'],['횟집','Sashimi'],['주방·인테리어','Kitchen · Interior'],['기관','Institution'],['교육','Education'],['디자인','Design'],['분식','Snack Food'],['문구','Stationery'],['사진','Photography'],['마트','Grocery'],['서점','Bookstore'],['노래방','Karaoke'],['서비스','Services']
 ];
 const TOKEN_EN=new Map(TOKEN_ROWS);
 const ATTR_EN=new Map(ATTR_ROWS);
@@ -151,7 +152,7 @@ function applyCopy(locale){
 }
 function dynamicSource(value){
   const now=compact(value);if(!/[가-힣]/.test(now))return'';
-  if(/^\d+\s*(곳|개)$/.test(now)||/정회원|준회원|추천\s*\d+|표시 상가|총\s*\d+개|공개 대표전화|골목 구분|지도 위치 기준|상권 중심 개략 위치|같은 골목에서/.test(now))return now;
+  if(/^\d+\s*(곳|개)$/.test(now)||/정회원|준회원|비회원|추천\s*\d+|표시 상가|총\s*\d+개|공개 대표전화|골목 구분|지도 위치 기준|상권 중심 개략 위치|같은 골목에서/.test(now))return now;
   return'';
 }
 function translateDynamic(source){

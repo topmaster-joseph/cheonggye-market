@@ -11,7 +11,7 @@ test('기존 명단에서 자담치킨만 빠지고 피자마루·BBQ 무안청�
   const sql=new DatabaseSync(':memory:'),env={cheonggye_market_notices:wrap(sql)};
   await list(env);
   sql.exec("DELETE FROM cgma_data_migrations WHERE id='20261228-jadam-closed-bbqcg-added-v1';DELETE FROM cgma_merchants WHERE id='cgma-bbqcg';UPDATE cgma_merchants SET name='자담치킨&피자마루',industry='치킨·피자' WHERE id='cgma-002'");
-  const before=Number(sql.prepare('SELECT COUNT(*) n FROM cgma_merchants').get().n),after=await list(env);
+  const before=Number(sql.prepare('SELECT COUNT(*) n FROM cgma_merchants WHERE visible=1').get().n),after=await list(env);
   assert.equal(after.length,before+1);assert.ok(!names(after).some(n=>/자담|요거트/.test(n)));
   assert.equal(after.find(i=>i.id==='cgma-002').name,'피자마루 목포대점');assert.equal(after.find(i=>i.id==='cgma-002').membership,'regular');
   assert.equal(names(after).filter(n=>n==='BBQ 무안청계점').length,1);

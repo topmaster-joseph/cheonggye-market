@@ -16,7 +16,7 @@ test('store index: 가나다 tabs, shared search, opens on the map, public data 
 });
 test('2026-12-19 상가 목록: 정회원·준회원 탭, 버튼을 누르면 그 줄 아래 세부내용, 휴대폰은 지도 핀도 목록에서 펼침',()=>{
  const js=read('./cgma-store-index.js'),css=read('./cgma-compact-ui.css');
- assert.match(js,/const MEMBER_TABS = \[\['regular', '정회원'\], \['associate', '준회원'\]\];/);
+ assert.match(js,/const MEMBER_TABS = \[\['regular', '정회원'\], \['associate', '준회원'\], \['none', '비회원'\]\];/);
  assert.match(js,/role="group" aria-label="회원 구분"/,'셸의 tablist 꾸밈을 피해 group');
  assert.match(js,/aria-expanded="\$\{x\.i === open\}"/);
  assert.match(js,/class="store-index-detail"/);
