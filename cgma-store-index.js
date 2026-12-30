@@ -1,7 +1,7 @@
 // 2026-12-15 회장 요청: 상권지도 아래 상가명단 — 가나다 탭으로 나눠 보고, 검색하면 바로 찾는다.
-// 2026-12-19 회장 요청: 상가 목록을 버튼으로 보이고, 누르면 그 자리에서 세부내용을 펼친다. 2026-12-30 회장 지시: 목록과 자세한 안내에는 정회원만 싣는다(준회원·비회원은 지도에만).
+// 2026-12-19 회장 요청: 상가 목록을 버튼으로 보이고, 누르면 세부내용을 펼친다. 2026-12-30 회장 지시: 목록과 자세한 안내에는 정회원만 싣는다(준회원·비회원은 지도에만).
 // 데이터는 script.js 의 shops(공개 /api/merchants, 승인된 공개 정보)를 그대로 쓰고, 검색창은 지도 검색(#mapSearch)을 옮겨 와 지도와 명단이 함께 걸러진다.
-// 세부내용은 selectShop 이 그리는 #mapDetail(화면에는 숨김)의 내용을 누른 버튼 줄 바로 아래에 보인다(2026-12-30 회장 지시: 지도 옆 상세는 없앤다).
+// 세부내용은 selectShop 이 그리는 #mapDetail(화면에는 숨김)의 내용을 목록 맨 아래에 보인다 — 내용 아래에 목록이 이어지지 않게(2026-12-30 회장 지시: 지도 옆 상세는 없앤다).
 (() => {
   const host = document.getElementById('storeIndex');
   if (!host) return;
@@ -29,10 +29,6 @@
   if (search) { search.placeholder = '상호·업종 검색'; document.getElementById('storeIndexSearch').append(search.closest('label') || search); }
   const list = document.getElementById('storeIndexList');
 
-  function columns() {
-    const cols = getComputedStyle(list).gridTemplateColumns.split(' ').filter(Boolean).length;
-    return Math.max(1, cols || 1);
-  }
   function detailHtml(i) {
     const s = allShops()[i];
     const box = document.getElementById('mapDetail');
@@ -51,7 +47,7 @@
     if (!shown.length) { list.innerHTML = '<li class="store-index-empty">🔍 찾는 정회원 상가가 없습니다</li>'; return; }
     const buttons = shown.map(x => `<li><button type="button" data-store-index="${x.i}" class="regular" aria-expanded="${x.i === open}"><span class="si-ico" aria-hidden="true">${ICON[x.s.c] || '🏪'}</span><b>${esc(x.s.n)}</b><small>${esc(x.s.t)}</small></button></li>`);
     const at = shown.findIndex(x => x.i === open);
-    if (at >= 0) { const cols = columns(); const after = Math.min(shown.length, (Math.floor(at / cols) + 1) * cols); buttons.splice(after, 0, detailHtml(open)); }
+    if (at >= 0) { buttons.push(detailHtml(open)); }
     else open = null;
     list.innerHTML = buttons.join('');
     if (at >= 0) {
@@ -86,8 +82,6 @@
     };
   } catch {}
   search?.addEventListener('input', () => { open = null; if (String(search.value || '').trim()) tab = '전체'; render(); });
-  let width = innerWidth;
-  addEventListener('resize', () => { if (Math.abs(innerWidth - width) > 40 && open !== null) { width = innerWidth; render(); } });
   render();
   try { merchantDirectoryPromise.then(() => setTimeout(() => { open = null; render(); }, 0)); } catch {}
 
