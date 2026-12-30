@@ -1,7 +1,7 @@
 // 2026-12-15 회장 요청: 상권지도 아래 상가명단 — 가나다 탭으로 나눠 보고, 검색하면 바로 찾는다.
 // 2026-12-19 회장 요청: 상가 목록을 버튼으로 보이고, 누르면 그 자리에서 세부내용을 펼친다. 2026-12-30 회장 지시: 목록과 자세한 안내에는 정회원만 싣는다(준회원·비회원은 지도에만).
 // 데이터는 script.js 의 shops(공개 /api/merchants, 승인된 공개 정보)를 그대로 쓰고, 검색창은 지도 검색(#mapSearch)을 옮겨 와 지도와 명단이 함께 걸러진다.
-// 세부내용은 지도 옆 상세(selectShop 이 그리는 #mapDetail)와 같은 내용을 버튼 줄 바로 아래에 보인다. 휴대폰에서는 지도 아래 큰 상세 대신 이 자리에서 본다.
+// 세부내용은 selectShop 이 그리는 #mapDetail(화면에는 숨김)의 내용을 누른 버튼 줄 바로 아래에 보인다(2026-12-30 회장 지시: 지도 옆 상세는 없앤다).
 (() => {
   const host = document.getElementById('storeIndex');
   if (!host) return;
@@ -19,7 +19,6 @@
   };
   const allShops = () => { try { return Array.isArray(shops) ? shops : []; } catch { return []; } };
   const isMember = s => s?.m === 'regular';
-  const narrow = () => window.matchMedia('(max-width:860px)').matches;
   let tab = '전체', open = null; // open = 펼친 상가의 shops 순번
 
   host.innerHTML = '<div class="store-index-head"><h3>🏪 정회원 상가 목록 <b id="storeIndexCount">-</b></h3><div class="store-index-search" id="storeIndexSearch"></div></div>'
@@ -77,12 +76,12 @@
     const b = e.target.closest('[data-store-index]');
     if (b) { const i = Number(b.dataset.storeIndex); if (open === i) { open = null; render(); } else openStore(i, { scroll:true }); }
   });
-  // 휴대폰에서는 지도 아래 큰 상세를 숨기므로, 지도 핀을 누르면 이 목록에서 그 상가를 펼친다.
+  // 지도 핀을 누르면 이 목록에서 그 상가를 펼친다.
   try {
     const track = window.trackStoreEvent;
     if (typeof track === 'function') window.trackStoreEvent = function (index, eventType, source) {
       const result = track.apply(this, arguments);
-      if (eventType === 'detail_open' && source === 'map_pin' && narrow()) setTimeout(() => openStore(Number(index), { scroll:true, pan:false }), 0);
+      if (eventType === 'detail_open' && source === 'map_pin') setTimeout(() => openStore(Number(index), { scroll:true, pan:false }), 0);
       return result;
     };
   } catch {}
