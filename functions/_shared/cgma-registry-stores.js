@@ -167,7 +167,7 @@ export const registryStores=[
 ["cgma-r293","무안금풍구내식당","food","음식점","해안로 9-8","none",893]
 ].map(([id,name,category,industry,address,membership,sort_order])=>({id,name,category,industry,address,phone:'',membership,visible:1,sort_order,source:'registry'}));
 
-// 2026-12-30 회장 확인: 영업 중 비회원 6곳과, 웹에서 주소를 찾은 비회원 5곳을 더 올린다.
+// 2026-12-30 회장 확인: 영업 중 비회원 6곳과, 웹에서 주소를 찾은 비회원 3곳을 더 올린다(하마복사·이마트24 목포대점은 같은 날 폐업 확인으로 뺐다).
 export const registryStores20261230=[
 ["cgma-r065","호돌이상회","life","생활·편의","승달산길 18","none",665],
 ["cgma-r094","가도스타디움","life","원룸","해안로 38","none",694],
@@ -175,9 +175,7 @@ export const registryStores20261230=[
 ["cgma-r098","하얀집","life","원룸","승달산길 121","none",698],
 ["cgma-r103","홍영빌딩","life","건물·임대","승달산길 28-2","none",703],
 ["cgma-r141","오웬커피","cafe","카페","승달산길 28-2","none",741],
-["cgma-r107","하마복사","culture","복사·인쇄","도림리 311-14","none",707],
 ["cgma-r109","이모네식당","food","음식점","도림리 317-2","none",709],
 ["cgma-r123","드라이하우스","life","세탁소","도림길 75","none",723],
-["cgma-r140","엔젤피시방","culture","PC방","도림리 319-6","none",740],
-["cgma-r144","이마트24 목포대점","life","편의점","승달산길 27","none",744]
+["cgma-r140","엔젤피시방","culture","PC방","도림리 319-6","none",740]
 ].map(([id,name,category,industry,address,membership,sort_order])=>({id,name,category,industry,address,phone:'',membership,visible:1,sort_order,source:'registry'}));
