@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {effectiveMembership,unmatchedStores,yearsFor,kstDate,loadMembership} from './functions/_shared/cgma-membership-sync.js';
 import {onRequestGet} from './functions/api/merchants.js';
-import {registryStores} from './functions/_shared/cgma-registry-stores.js';
+import {registryStores,registryStores20261230} from './functions/_shared/cgma-registry-stores.js';
 
 const stores=[
   {store:'세븐',address:'',years:[2026]},{store:'세븐',address:'도림리 480-2',years:[2026,2027]},{store:'세븐도림',years:[2026]},
@@ -82,13 +82,24 @@ test('상가명부 상가를 한 번만 올리고, 폐업 가게는 숨기며, �
   const call=async()=>(await (await onRequestGet({request:new Request('https://x/api/merchants'),env})).json()).items;
   await call();
   // 운영 중인 저장소(옛 표시)에서 전환되는 모습
-  sql.exec("DELETE FROM cgma_data_migrations WHERE id='20261229-member-three-tier-v1';DELETE FROM cgma_merchants WHERE source='registry';UPDATE cgma_merchants SET membership='associate' WHERE membership='none';UPDATE cgma_merchants SET visible=1 WHERE id='cgma-051'");
+  sql.exec("DELETE FROM cgma_data_migrations WHERE id IN ('20261229-member-three-tier-v1','20261230-member-followup-v1');DELETE FROM cgma_merchants WHERE source='registry';UPDATE cgma_merchants SET membership='associate' WHERE membership='none';UPDATE cgma_merchants SET visible=1 WHERE id='cgma-051'");
   sql.exec("INSERT INTO cgma_merchants(id,name,membership) VALUES('own','청계약국','regular')");
   const rows=await call(),by=id=>rows.find(r=>r.id===id);
-  assert.ok(!by('cgma-051'));assert.equal(by('cgma-057').membership,'none');assert.equal(by('cgma-056').membership,'associate');assert.equal(by('cgma-bbqcg').membership,'associate');
+  assert.ok(!by('cgma-051'));assert.equal(by('cgma-057').membership,'none');assert.equal(by('cgma-056').membership,'associate');assert.equal(by('cgma-bbqcg').membership,'none');
   assert.equal(rows.filter(r=>r.name==='청계약국').length,1,'이미 있는 상호는 겹쳐 올리지 않는다');
-  assert.equal(rows.filter(r=>r.id.startsWith('cgma-r')).length,registryStores.length-1);
+  assert.equal(rows.filter(r=>r.id.startsWith('cgma-r')).length,registryStores.length+registryStores20261230.length-1);
   assert.equal(new Set(rows.map(r=>r.name.replace(/\s/g,''))).size,rows.length);
-  assert.ok(registryStores.every(r=>r.phone===''&&r.address&&['none','associate'].includes(r.membership)));
+  assert.ok([...registryStores,...registryStores20261230].every(r=>r.phone===''&&r.address&&['none','associate'].includes(r.membership)));
   sql.exec("DELETE FROM cgma_merchants WHERE id='cgma-r083'");assert.ok(!(await call()).some(r=>r.id==='cgma-r083'));
+});
+test('BBQ 무안청계점: 회원은 아니고, 피자마루가 정회원인 동안 지도에서만 정회원으로 표기',async()=>{
+  const sql=new DatabaseSync(':memory:'),env={cheonggye_market_notices:d1(sql),CGMA_MEMBERSHIP_FETCH:async()=>{throw new Error('down')}};
+  const get=async()=>(await (await onRequestGet({request:new Request('https://x/api/merchants'),env})).json()).items;
+  let rows=await get();const bbq=()=>rows.find(r=>r.id==='cgma-bbqcg');
+  assert.deepEqual([bbq().membership,bbq().map_membership],['none','regular']);
+  assert.equal(rows.filter(r=>r.map_membership).length,1);
+  sql.exec("UPDATE cgma_merchants SET membership='associate' WHERE id='cgma-002'");rows=await get();
+  assert.deepEqual([bbq().membership,bbq().map_membership],['none',undefined]);
+  const degraded=(await (await onRequestGet({request:new Request('https://x/api/merchants'),env:{}})).json()).items.find(r=>r.id==='cgma-bbqcg');
+  assert.deepEqual([degraded.membership,degraded.map_membership],['none','regular']);
 });
