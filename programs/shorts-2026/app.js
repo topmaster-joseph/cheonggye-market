@@ -46,17 +46,18 @@
  dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
  dialog.addEventListener('close',()=>frame.replaceChildren());
  // 에코디가 상인회 유튜브에 올린 영상이 있으면 그 주소로 바꾼다. 유튜브에서 실제로 볼 수 있을 때만(대표 이미지가 열릴 때만) 바꾸고, 아니면 드라이브로 남긴다.
+ // data-import가 남은 작품은 새로 올라간 영상(전체 공개본)이 있으면 그 주소로 바꾼다.
  const useYoutube=async()=>{
   try{
    const res=await fetch('https://ekodi.kr/marketing-publish-api/v1/public/youtube-imports',{credentials:'omit'});if(!res.ok)return;
    for(const item of (await res.json()).items||[]){
     const id=item.status==='done'&&/^https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})$/.exec(item.url||'')?.[1];
-    const b=id&&[...document.querySelectorAll('.sh-play')].find(x=>x.dataset.import===item.key);if(!b||b.dataset.youtube)continue;
+    const b=id&&[...document.querySelectorAll('.sh-play')].find(x=>x.dataset.import===item.key);if(!b||b.dataset.youtube===id)continue;
     const img=new Image();img.onload=()=>{if(img.naturalWidth>120)b.dataset.youtube=id};img.src='https://i.ytimg.com/vi/'+id+'/mqdefault.jpg';
    }
   }catch{}
  };
- if([...document.querySelectorAll('.sh-play')].some(b=>!b.dataset.youtube))useYoutube();
+ if([...document.querySelectorAll('.sh-play')].some(b=>b.dataset.import))useYoutube();
  // 카카오톡에서 넘어온 주소(#play=영상)는 그 영상을 바로 연다. 등록된 영상만 연다.
  const wanted=/^#play=([\w-]+)$/.exec(location.hash);
  if(wanted){const b=[...document.querySelectorAll('.sh-play')].find(x=>x.dataset.video===wanted[1]);if(b&&(b.dataset.youtube||!inKakao))play(b)}
