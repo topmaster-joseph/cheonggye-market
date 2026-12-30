@@ -24,8 +24,8 @@ test('2026-12-30 상가 목록·자세한 안내·추천은 정회원만, 버튼
  for(const use of ['isListedShop(s)&&config.test(s)',"shop.c==='food'&&isListedShop(shop)",'isListedShop(x)&&streetCluster(x)','if(!isListedShop(shop))return null;','listed.map('])assert.ok(map.includes(use),use);
  assert.match(js,/aria-expanded="\$\{x\.i === open\}"/);
  assert.match(js,/class="store-index-detail"/);
- assert.match(js,/source === 'map_pin' && narrow\(\)/);
- assert.match(css,/@media\(max-width:860px\)\{body\.cgma-user-page #mapDetail\{display:none!important\}\}/);
+ assert.match(js,/source === 'map_pin'\) setTimeout/);
+ assert.match(css,/^body\.cgma-user-page #mapDetail\{display:none!important\}$/m);
  assert.match(css,/\.store-index-detail\{grid-column:1\/-1/);
 });
 test('one copyright line and no leaked .video art on resource cards',()=>{
