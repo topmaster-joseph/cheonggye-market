@@ -203,8 +203,8 @@ test('linked schedule reads are anonymous and assembly is present in public API'
 });
 test('calendar date expands titles locally and linked records cannot be edited as D1 rows',async()=>{
  const [client,css]=await Promise.all(['schedule-board.js','schedule-board.css'].map(f=>readFile(new URL('./'+f,import.meta.url),'utf8')));
- assert.match(client,/state\.selected=date;renderApp\(\);renderHomeCalendar\(\);/);
- assert.match(client,/rows\.forEach\(item=>results\.append\(titleDisclosure\(item\)\)\)/);
+ assert.match(client,/state\.selected=state\.selected===date\?'':date;renderApp\(\);renderHomeCalendar\(\);/);
+ assert.match(client,/rows\.forEach\(item=>results\.append\(titleDisclosure\(item,true\)\)\)/);
  assert.match(client,/make\('details','schedule-title-disclosure'\)/);
  assert.match(client,/if\(state\.token&&!item\.source\)/);
  assert.doesNotMatch(client,/전체 일정으로 이동/);

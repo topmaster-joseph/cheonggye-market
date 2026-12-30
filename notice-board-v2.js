@@ -1,5 +1,7 @@
 (()=>{
   const list=document.querySelector('#associationNoticeList');
+  const homeList=document.querySelector('#homeNoticeList');
+  const HOME_LIMIT=5;
   const form=document.querySelector('#noticeForm');
   const editor=document.querySelector('#noticeEditor');
   const toggle=document.querySelector('#noticeWriteToggle');
@@ -58,11 +60,38 @@
         <h4><a href="${permalink(item.id)}"${wanted?'':' data-notice-toggle aria-expanded="'+open+'"'}>${esc(item.title)}</a></h4>
         <p>${linkify(esc(item.content)).replace(/\n/g,'<br>')}</p>
         <div class="notice-footer"><span>${esc(item.author||'청계면상인회')}</span>
+          ${shareButton(item)}
           ${canManage?'<span class="notice-row-actions"><button type="button" data-board-edit="'+Number(item.id)+'">수정</button><button class="notice-delete" type="button" data-board-delete="'+Number(item.id)+'">삭제</button></span>':''}
         </div>
         ${wanted?'<p><a class="text-link" href="'+route('/#news')+'">← 공지 목록</a></p>':''}
       </article>`}).join(''):'<div class="notice-loading">등록된 공지사항이 없습니다.</div>';
     rendering=false;
+  }
+
+  const shareButton=item=>'<button class="notice-share" type="button" data-notice-share="'+Number(item.id)+'" aria-label="'+esc(item.title)+' 공유">공유</button>';
+
+  // First screen: newest notices (pinned first) as one-line titles; tapping opens the text in place.
+  function renderHome(message){
+    if(!homeList)return;
+    if(message||!items.length){homeList.innerHTML='<p class="schedule-empty">'+(message||'등록된 공지사항이 없습니다.')+'</p>';return}
+    homeList.innerHTML=items.slice(0,HOME_LIMIT).map(item=>{const open=opened.has(Number(item.id));return `
+      <article class="home-notice is-toggle${open?' is-open':''}${item.pinned?' pinned':''}" data-notice-id="${Number(item.id)}">
+        <div class="home-notice-row"><h3><a href="${permalink(item.id)}" data-notice-toggle aria-expanded="${open}">${esc(item.title)}</a></h3>${shareButton(item)}</div>
+        <div class="home-notice-meta">${item.pinned?'<b>중요</b> · ':''}${esc(item.category||'공지')} · <time>${date(item.created_at)}</time></div>
+        <p class="home-notice-body">${linkify(esc(item.content)).replace(/\n/g,'<br>')}</p>
+      </article>`}).join('');
+  }
+
+  async function shareNotice(button){
+    const item=items.find(row=>Number(row.id)===Number(button.dataset.noticeShare));
+    if(!item)return;
+    const url=new URL(permalink(item.id),location.origin).href;
+    try{
+      if(navigator.share){await navigator.share({title:item.title,text:'[청계면상인회 공지] '+item.title,url});return}
+      await navigator.clipboard.writeText('[청계면상인회 공지] '+item.title+'\n'+url);
+      button.textContent='링크 복사됨';
+      setTimeout(()=>{button.textContent='공유'},2200);
+    }catch(error){if(error?.name!=='AbortError')prompt('아래 링크를 복사해 주세요.',url)}
   }
 
   async function load(){
@@ -71,12 +100,14 @@
       const data=await response.json().catch(()=>({}));
       if(!response.ok)throw new Error(data.error||'notice_load_failed');
       items=Array.isArray(data.items)?data.items:[];
+      renderHome();
       const auth=await authority();canManage=auth.allowed;
       if(toggle)toggle.hidden=!canManage;
       if(adminNav)adminNav.hidden=!canManage;
       render();
     }catch{
       list.innerHTML='<div class="notice-loading">공지사항을 불러오지 못했습니다. 잠시 후 다시 확인해 주세요.</div>';
+      if(!items.length)renderHome('공지사항을 불러오지 못했습니다. 잠시 후 다시 확인해 주세요.');
     }
   }
 
@@ -119,18 +150,31 @@
   // selection and new-tab clicks keep their normal behaviour; the title address stays shareable.
   function toggleNotice(event){
     if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
-    const card=event.target.closest('.notice-card.is-toggle');
+    const card=event.target.closest('.notice-card.is-toggle,.home-notice.is-toggle');
     if(!card)return;
     const title=event.target.closest('[data-notice-toggle]');
     if(!title&&(event.target.closest('a,button')||String(window.getSelection?.()||'')))return;
     event.preventDefault();event.stopImmediatePropagation();
     const id=Number(card.dataset.noticeId),open=!opened.has(id);
     if(open)opened.add(id);else opened.delete(id);
-    card.classList.toggle('is-open',open);
-    card.querySelector('[data-notice-toggle]')?.setAttribute('aria-expanded',String(open));
+    // The same notice can be on the first screen and in the full list: keep both in step.
+    document.querySelectorAll('.is-toggle[data-notice-id="'+id+'"]').forEach(el=>{
+      el.classList.toggle('is-open',open);
+      el.querySelector('[data-notice-toggle]')?.setAttribute('aria-expanded',String(open));
+    });
   }
 
+  function shareClick(event){
+    const button=event.target.closest('[data-notice-share]');
+    if(!button)return false;
+    event.preventDefault();event.stopImmediatePropagation();
+    shareNotice(button);
+    return true;
+  }
+  homeList?.addEventListener('click',event=>{if(!shareClick(event))toggleNotice(event)},true);
+
   list.addEventListener('click',async event=>{
+    if(shareClick(event))return;
     const editButton=event.target.closest('[data-board-edit]');
     if(editButton){event.preventDefault();event.stopImmediatePropagation();edit(items.find(item=>Number(item.id)===Number(editButton.dataset.boardEdit)));return}
     const deleteButton=event.target.closest('[data-board-delete]');

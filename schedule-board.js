@@ -199,27 +199,31 @@ function renderHomeCalendar(){
     const cls='cgma-compact-day'+(weekday===0?' is-sun':weekday===6?' is-sat':'')+
       (date===today?' is-today':'')+(date===state.selected?' is-selected':'')+(count?' has-events':'');
     const el=button(String(day),cls,()=>{
-      state.selected=date;renderApp();renderHomeCalendar();
-      root.querySelector('.cgma-compact-day.is-selected')?.focus({preventScroll:true});
+      state.selected=state.selected===date?'':date;renderApp();renderHomeCalendar();
+      root.querySelector('[data-date="'+date+'"]')?.focus({preventScroll:true});
     });
+    el.dataset.date=date;
     el.setAttribute('role','gridcell');
-    el.setAttribute('aria-label',dot(date)+(count?' 일정 '+count+'건':' 일정 없음')+' 제목 보기');
+    el.setAttribute('aria-pressed',date===state.selected?'true':'false');
+    el.setAttribute('aria-label',dot(date)+(count?' 일정 '+count+'건':' 일정 없음')+' 내용 보기');
     if(count)el.title='일정 '+count+'건';
     grid.append(el);
   }
   const legend=make('p','cgma-compact-legend');
   legend.append(make('span','', '일정 있는 날은 초록색으로 표시됩니다.'));
-  root.append(heading,grid,legend);
+  root.append(heading,grid);
   const results=make('section','cgma-day-results');results.setAttribute('aria-live','polite');
   if(state.selected){results.append(make('h3','',shortDate(state.selected)+' 일정'));
     const rows=state.items.filter(item=>item.status!=='hidden'&&covers(item,state.selected));
     if(state.loading)results.append(make('p','schedule-empty','일정을 불러오는 중입니다.'));
     else if(state.error)results.append(make('p','schedule-empty',state.error));
     else if(!rows.length)results.append(make('p','schedule-empty','등록된 일정이 없습니다.'));
-    else rows.forEach(item=>results.append(titleDisclosure(item)));
+    else rows.forEach(item=>results.append(titleDisclosure(item,true)));
   }
   if(state.linkedPartial)results.append(make('p','schedule-empty','일부 연동 일정을 불러오지 못했습니다.'));
+  // 누른 날짜의 내용은 달력 바로 아래에 펼친다.
   if(results.childNodes.length)root.append(results);
+  root.append(legend);
 }
 
 // ---- full calendar ----
@@ -270,15 +274,15 @@ function renderApp(){
   if(state.loading&&!state.items.length)list.append(make('p','schedule-empty','일정을 불러오는 중입니다.'));
   else if(state.error)list.append(make('p','schedule-empty',state.error));
   else if(!rows.length)list.append(make('p','schedule-empty',state.selected?'이 날에는 등록된 일정이 없습니다.':'이달에 등록된 일정이 없습니다.'));
-  rows.forEach(item=>list.append(titleDisclosure(item)));
+  rows.forEach(item=>list.append(titleDisclosure(item,Boolean(state.selected))));
   if(state.linkedPartial)list.append(make('p','schedule-empty','일부 연동 일정을 불러오지 못했습니다.'));
   app.append(cal,list);
   const target=state.highlight&&app.querySelector('[data-schedule-id="'+state.highlight+'"]');
   if(target){target.open=true;target.classList.add('is-shared');target.scrollIntoView({behavior:'smooth',block:'center'});state.highlight=0}
 }
 
-function titleDisclosure(item){
-  const details=make('details','schedule-title-disclosure');details.dataset.scheduleId=String(item.id);
+function titleDisclosure(item,open=false){
+  const details=make('details','schedule-title-disclosure');details.dataset.scheduleId=String(item.id);details.open=open;
   details.append(make('summary','',item.title),card(item));
   return details;
 }
@@ -319,6 +323,8 @@ async function share(item){
 function flash(message){
   const note=document.getElementById('scheduleNotice');
   if(!note)return;
+  // 첫 화면에서는 일정 구획이 숨어 있으므로 안내를 본문 바로 아래로 옮겨 보이게 한다.
+  if(note.parentElement!==document.body)document.body.append(note);
   note.textContent=message;note.hidden=false;
   clearTimeout(flash.timer);flash.timer=setTimeout(()=>{note.hidden=true},2600);
 }
