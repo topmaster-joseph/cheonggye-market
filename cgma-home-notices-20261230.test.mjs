@@ -6,7 +6,11 @@ import {DatabaseSync} from 'node:sqlite';
 
 const edits={};
 globalThis.HTMLRewriter=class{
-  on(selector,handler){edits[selector]=handler;return this}
+  on(selector,handler){
+    // Same rule as the Workers runtime: these names must be callbacks (2026-12-30 /notices 500).
+    for(const name of ['element','text','comments'])if(handler[name]!==undefined&&typeof handler[name]!=='function')throw new TypeError(name+' must be a function');
+    edits[selector]=handler;return this;
+  }
   transform(response){return response}
 };
 const {onRequest}=await import('./functions/_middleware.js');
