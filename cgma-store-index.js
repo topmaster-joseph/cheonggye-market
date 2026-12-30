@@ -86,7 +86,7 @@
       return result;
     };
   } catch {}
-  search?.addEventListener('input', () => { if (String(search.value || '').trim()) tab = '전체'; render(); });
+  search?.addEventListener('input', () => { open = null; if (String(search.value || '').trim()) tab = '전체'; render(); });
   let width = innerWidth;
   addEventListener('resize', () => { if (Math.abs(innerWidth - width) > 40 && open !== null) { width = innerWidth; render(); } });
   render();
