@@ -14,7 +14,7 @@ test('store index: 가나다 tabs, shared search, opens on the map, public data 
  assert.match(js,/0xAC00/);assert.match(js,/getElementById\('mapSearch'\)/);assert.match(js,/selectShop\(i, \{ pan \}\)/);
  assert.doesNotMatch(js,/phone|localStorage|sessionStorage|fetch\(/);
 });
-test('2026-12-30 상가 목록·자세한 안내·추천은 정회원만, 버튼을 누르면 그 줄 아래 세부내용, 휴대폰은 지도 핀도 목록에서 펼침',()=>{
+test('2026-12-30 상가 목록·자세한 안내·추천은 정회원만, 버튼을 누르면 목록 맨 아래 세부내용, 휴대폰은 지도 핀도 목록에서 펼침',()=>{
  const js=read('./cgma-store-index.js'),css=read('./cgma-compact-ui.css');
  assert.match(js,/const isMember = s => s\?\.m === 'regular';/);assert.match(js,/filter\(x => isMember\(x\.s\)\)/);assert.match(js,/if \(!isMember\(s\)\) return;/);
  assert.doesNotMatch(js,/MEMBER_TABS|준회원'\]/);
@@ -24,6 +24,7 @@ test('2026-12-30 상가 목록·자세한 안내·추천은 정회원만, 버튼
  for(const use of ['isListedShop(s)&&config.test(s)',"shop.c==='food'&&isListedShop(shop)",'isListedShop(x)&&streetCluster(x)','if(!isListedShop(shop))return null;','listed.map('])assert.ok(map.includes(use),use);
  assert.match(js,/aria-expanded="\$\{x\.i === open\}"/);
  assert.match(js,/class="store-index-detail"/);
+ assert.match(js,/buttons\.push\(detailHtml\(open\)\)/,'세부내용은 목록 맨 아래');
  assert.match(js,/source === 'map_pin'\) setTimeout/);
  assert.match(css,/^body\.cgma-user-page #mapDetail\{display:none!important\}$/m);
  assert.match(css,/\.store-index-detail\{grid-column:1\/-1/);
