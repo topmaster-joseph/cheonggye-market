@@ -147,6 +147,17 @@ export async function onRequestGet({env}){
   }catch(error){console.warn('CGMA notices load failed',error?.message||error);return reply({items:[],degraded:true,reason:'notice_load_failed'},503)}
 }
 
+// Title and opening text of one public notice, for the link preview of /notices/<id>.
+export async function noticePreview(db,id){
+  if(!db||!Number.isSafeInteger(id)||id<1)return null;
+  try{
+    const item=await db.prepare('SELECT id,title,content FROM notices WHERE id=?').bind(id).first();
+    if(!item||hiddenTitles.has(item.title)||(await hiddenNoticeIds(db)).has(id))return null;
+    const text=String(item.content||'').replace(/\s+/g,' ').trim();
+    return {title:String(item.title),description:text.length>110?text.slice(0,110)+'…':text};
+  }catch(error){console.warn('CGMA notice preview skipped',error?.message||error);return null}
+}
+
 export async function onRequestPost({request,env}){
   const admin=await cgmaAdmin(request);if(!admin.allowed)return reply({error:admin.reason},admin.status);
   const db=env.cheonggye_market_notices;if(!db)return reply({error:'notice_store_unavailable'},503);

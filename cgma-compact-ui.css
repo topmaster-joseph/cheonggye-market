@@ -344,3 +344,41 @@ body.cgma-user-page #news .notice-loading,body.cgma-user-page #news .notice-empt
   body.cgma-user-page #market-map .map-center{display:block!important;width:100%!important;border:0!important}
   body.cgma-user-page #market-map #marketMap{width:100%!important;aspect-ratio:auto!important;height:clamp(380px,60vh,600px)!important}
 }
+
+/* 2026-12-30 회장 지시: 첫 화면은 메인 이미지(가로 전체) 아래에 공지사항과 일정표 */
+body.cgma-user-page .cgma-home-stage{grid-template-columns:minmax(0,1fr) minmax(300px,360px);gap:10px}
+body.cgma-user-page .cgma-home-stage>.hero.cgma-photo-hero{grid-column:1/-1;margin:0}
+body.cgma-user-page .cgma-home-notices{min-width:0;box-sizing:border-box;padding:10px 12px;background:#fff;border:1px solid #e0e9e2;border-radius:12px;box-shadow:0 10px 35px rgba(28,61,42,.055)}
+body.cgma-user-page .cgma-home-stage .cgma-home-calendar{padding:10px 12px!important}
+body.cgma-user-page .cgma-home-stage .cgma-home-calendar-head h2{font-size:16px}
+body.cgma-user-page .cgma-home-stage .cgma-home-calendar-head a{font-size:13px}
+body.cgma-user-page .home-notice{padding:8px 0;border-bottom:1px solid #e8eee9;cursor:pointer}
+body.cgma-user-page .home-notice:last-child{border-bottom:0;padding-bottom:0}
+body.cgma-user-page .home-notice-row{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+body.cgma-user-page .home-notice h3{flex:1;min-width:0;margin:0;padding:5px 0 0;font-size:15px;line-height:1.45;font-weight:750;letter-spacing:-.02em}
+body.cgma-user-page .home-notice h3 a{color:#163e32;text-decoration:none}
+body.cgma-user-page .home-notice h3 a:hover{text-decoration:underline}
+body.cgma-user-page .home-notice-meta{margin-top:2px;font-size:12px;color:#5c6d64}
+body.cgma-user-page .home-notice-meta b{color:#c2431f}
+body.cgma-user-page .home-notice-body{display:none;margin:8px 0 2px;padding:10px 12px;border-radius:8px;background:#f5f9f6;font-size:14px;line-height:1.7;color:#33463e;overflow-wrap:anywhere}
+body.cgma-user-page .home-notice.is-open .home-notice-body{display:block}
+body.cgma-user-page .home-notice-body a{color:#0a6a4e}
+body.cgma-user-page .notice-share{flex:none;min-height:34px;padding:4px 13px;border:1px solid #bcd0c5;border-radius:999px;background:#fff;color:#14513e;font:inherit;font-size:13px;font-weight:750;cursor:pointer;white-space:nowrap}
+body.cgma-user-page .notice-share:hover{background:#e8f3ec}
+body.cgma-user-page .notice-share:focus-visible{outline:3px solid #f3ca57;outline-offset:1px}
+body.cgma-user-page .notice-footer>.notice-share{margin-left:auto}
+body.cgma-user-page .notice-footer{display:flex;align-items:center;gap:8px}
+body.cgma-user-page .cgma-home-calendar .cgma-compact-days .cgma-compact-day{height:34px;min-height:34px;font-size:13px}
+body.cgma-user-page .cgma-home-calendar .cgma-compact-month button{width:34px;height:34px;min-width:34px;min-height:34px}
+body.cgma-user-page .cgma-home-calendar .cgma-compact-month strong{font-size:14px}
+body.cgma-user-page .cgma-home-calendar .cgma-compact-legend{font-size:12px;margin-top:6px}
+body.cgma-user-page .cgma-home-calendar .cgma-day-results h3{font-size:14px}
+body.cgma-user-page .cgma-home-calendar .schedule-title-disclosure summary{font-size:14px;padding:7px 8px}
+@media(max-width:720px){
+  body.cgma-user-page .cgma-home-stage{grid-template-columns:minmax(0,1fr);gap:8px}
+  body.cgma-user-page .cgma-home-stage .cgma-home-calendar{width:100%;justify-self:stretch}
+  body.cgma-user-page .cgma-home-calendar .cgma-compact-days .cgma-compact-day{height:40px;min-height:40px;font-size:14px}
+}
+/* 버튼을 한 줄로 놓아, 관리자 버튼(첫 화면 관리)이 더해져도 제목 윗부분이 잘리지 않게 한다. */
+body.cgma-user-page .cgma-home-stage .cgma-banner-copy{flex-flow:row wrap;align-content:flex-end;align-items:center;justify-content:flex-start;box-sizing:border-box}
+body.cgma-user-page .cgma-home-stage .cgma-banner-copy>.cgma-hero-message,body.cgma-user-page .cgma-home-stage .cgma-banner-copy>.cgma-hero-desc{flex:0 0 100%}

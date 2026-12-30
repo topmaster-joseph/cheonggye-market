@@ -1,4 +1,5 @@
 import { aliasTarget, authRedirectTarget, isOperationsAdminPath, proxyAlias } from './_shared/cgma-host-alias.js';
+import { noticePreview } from './api/notices.js';
 const LEGACY_PUBLIC_HOST = 'cgma.ekodi.kr';
 const PUBLIC_HOST = 'cgma.or.kr';
 const PUBLIC_WWW_HOST = 'www.cgma.or.kr';
@@ -17,6 +18,16 @@ class CanonicalHead {
   element(element) {
     element.append(`<link rel="canonical" href="${this.href}">`, { html: true });
   }
+}
+
+class SetText {
+  constructor(text) { this.text = text; }
+  element(element) { element.setInnerContent(this.text); }
+}
+
+class SetContent {
+  constructor(content) { this.content = content; }
+  element(element) { element.setAttribute('content', this.content); }
 }
 
 class RemoveElement {
@@ -83,5 +94,16 @@ export async function onRequest(context) {
     .on('link[rel="canonical"]', new RemoveElement())
     .on('head', new CanonicalHead(canonicalFor(url.pathname)));
   if (shouldEnhanceMerchantDirectory(url.pathname)) rewriter = rewriter.on('head', new MerchantDirectoryHead());
+  // A shared notice link previews that notice, not the generic home title.
+  const noticeId = noticeDeepLink ? Number(url.pathname.match(/^\/notices\/(\d+)\/?$/)?.[1] || 0) : 0;
+  const preview = noticeId ? await noticePreview(context.env.cheonggye_market_notices, noticeId) : null;
+  if (preview) {
+    rewriter = rewriter
+      .on('title', new SetText(`${preview.title} | 청계면상인회`))
+      .on('meta[property="og:title"]', new SetContent(preview.title))
+      .on('meta[property="og:description"]', new SetContent(preview.description))
+      .on('meta[name="description"]', new SetContent(preview.description))
+      .on('meta[property="og:url"]', new SetContent(canonicalFor(url.pathname)));
+  }
   return rewriter.transform(response);
 }
