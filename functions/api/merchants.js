@@ -113,10 +113,17 @@ async function applyFollowup(db){
   await insertStores(db,registryStores20261230);
   await db.prepare('INSERT OR IGNORE INTO cgma_data_migrations(id) VALUES(?)').bind(FOLLOWUP_20261230).run();
 }
+// 2026-12-30 회장 확인: 하마복사·이마트24 목포대점 폐업. 지도에서 숨긴다.
+const CLOSED_20261230='20261230-closed-stores-v1';
+async function applyClosed20261230(db){
+  if(await db.prepare('SELECT id FROM cgma_data_migrations WHERE id=?').bind(CLOSED_20261230).first())return;
+  await db.prepare("UPDATE cgma_merchants SET visible=0,updated_at=CURRENT_TIMESTAMP WHERE (id='cgma-r107' AND name='하마복사') OR (id='cgma-r144' AND name='이마트24 목포대점')").run();
+  await db.prepare('INSERT OR IGNORE INTO cgma_data_migrations(id) VALUES(?)').bind(CLOSED_20261230).run();
+}
 // 같은 대표의 정회원 가게가 있어 상권지도에서만 정회원으로 표기하는 상가(표기할 가게: 근거 가게). 회원 확인 화면은 실제 구분을 보여 준다.
 const MAP_DISPLAY_WITH={'cgma-bbqcg':'cgma-002'};
 const withMapDisplay=rows=>rows.map(row=>MAP_DISPLAY_WITH[row.id]&&rows.some(base=>base.id===MAP_DISPLAY_WITH[row.id]&&base.membership==='regular'&&Number(base.visible)!==0)?{...row,map_membership:'regular'}:row);
-async function ready(db){await ensure(db);await seed(db);await reconcileOfficialMembership(db);await applyClosedStores(db);await applyTheHTax(db);await applySevenBackgate(db);await applyThreeTier(db);await applyFollowup(db)}
+async function ready(db){await ensure(db);await seed(db);await reconcileOfficialMembership(db);await applyClosedStores(db);await applyTheHTax(db);await applySevenBackgate(db);await applyThreeTier(db);await applyFollowup(db);await applyClosed20261230(db)}
 function input(body){
   const membership=membershipValues.has(body?.membership)?body.membership:'none';
   const category=categoryValues.has(body?.category)?body.category:'life';

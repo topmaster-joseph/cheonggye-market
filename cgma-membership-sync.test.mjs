@@ -103,3 +103,12 @@ test('BBQ 무안청계점: 회원은 아니고, 피자마루가 정회원인 동
   const degraded=(await (await onRequestGet({request:new Request('https://x/api/merchants'),env:{}})).json()).items.find(r=>r.id==='cgma-bbqcg');
   assert.deepEqual([degraded.membership,degraded.map_membership],['none','regular']);
 });
+test('2026-12-30 폐업 확인 상가는 이미 올라가 있어도 숨긴다',async()=>{
+  const sql=new DatabaseSync(':memory:'),env={cheonggye_market_notices:d1(sql),CGMA_MEMBERSHIP_FETCH:async()=>{throw new Error('down')}};
+  const names=async()=>(await (await onRequestGet({request:new Request('https://x/api/merchants'),env})).json()).items.map(r=>r.name);
+  const before=await names();
+  sql.exec("DELETE FROM cgma_data_migrations WHERE id='20261230-closed-stores-v1';INSERT INTO cgma_merchants(id,name,membership,visible) VALUES('cgma-r107','하마복사','none',1),('cgma-r144','이마트24 목포대점','none',1)");
+  const after=await names();
+  assert.equal(after.length,before.length);assert.ok(!after.includes('하마복사')&&!after.includes('이마트24 목포대점'));
+  assert.ok(after.includes('이마트24 목포대정보센터')&&after.includes('이마트24 무안영산로드점'));
+});
