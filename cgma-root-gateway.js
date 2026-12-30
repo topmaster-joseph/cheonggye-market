@@ -91,6 +91,8 @@ async function delegatedMotorFestivalResponse(request, env) {
 const EKODI_OWNED_ROUTES = Object.freeze([
   Object.freeze({ prefix: `${PREFIX}/checkin`, route: 'cgma-checkin', label: 'CGMA check-in' }),
   Object.freeze({ prefix: `${PREFIX}/my`, route: 'cgma-my', label: 'CGMA My page' }),
+  // 전자문서 검토·서명 화면(2026-12-30): 본인 확인 로그인을 마치고 돌아오는 주소.
+  Object.freeze({ prefix: `${PREFIX}/sign`, route: 'cgma-edoc-sign', label: 'CGMA e-sign' }),
 ]);
 function ekodiOwnedRoute(pathname) {
   const path = String(pathname || '');
