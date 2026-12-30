@@ -21,8 +21,9 @@ class CanonicalHead {
 }
 
 class SetText {
-  constructor(text) { this.text = text; }
-  element(element) { element.setInnerContent(this.text); }
+  // Never name this field `text`: Workers reads handler.text as a callback and throws.
+  constructor(value) { this.value = value; }
+  element(element) { element.setInnerContent(this.value); }
 }
 
 class SetContent {
