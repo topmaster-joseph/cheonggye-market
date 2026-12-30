@@ -362,6 +362,19 @@ assert.match(await (await import('node:fs/promises')).readFile(new URL('./cgma-r
   console.log('CGMA My page delegation OK');
 }
 
+// 전자문서 검토·서명 화면(/cgma/sign): 로그인하고 돌아오는 주소. cgma-edoc-sign 라우트만 통과, Pages SPA로 가지 않음.
+{
+  const savedFetch = globalThis.fetch; let pagesCalls = 0;
+  globalThis.fetch = async () => { pagesCalls++; return new Response('spa', { status: 200 }); };
+  const reply = route => ({ EKODI_SHARED: { fetch: async () => new Response('x', { status: 200, headers: { 'x-ekodi-route': route } }) } });
+  try {
+    for (const p of ['/cgma/sign/', '/cgma/sign/app.js']) assert.equal((await gateway.fetch(new Request(`https://ekodi.kr${p}`), reply('cgma-edoc-sign'))).status, 200, p);
+    assert.equal((await gateway.fetch(new Request('https://ekodi.kr/cgma/sign/'), reply('cgma-my'))).status, 502);
+    assert.equal(pagesCalls, 0);
+  } finally { globalThis.fetch = savedFetch; }
+  console.log('CGMA e-sign delegation OK');
+}
+
  
 // Accounting notices are handled by the CGMA-owned gateway and delegated
 // through the existing Service Binding, never by Pages SPA fallbacks.
