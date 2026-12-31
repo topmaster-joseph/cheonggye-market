@@ -1,0 +1,22 @@
+name: Site AI Constitution Repair
+
+# EKODI-CONSTITUTION-AI-002: 에코디헌법AI 점검(07:27) 뒤 이 사이트의 고칠 점을 사이트AI가 수리한다.
+# 정해진 안전한 치환만 하며, CI 통과 뒤 병합·배포하고 재점검이 나빠지면 되돌린다.
+# 멈추려면 이 파일을 지우거나 Actions에서 이 워크플로를 끈다.
+on:
+  schedule:
+    - cron: '53 22 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+jobs:
+  repair:
+    uses: topmaster-joseph/ekodi-platform/.github/workflows/constitution-site-repair.yml@main
+    with:
+      site_id: cgma
+      ci_workflow: ci.yml
+      deploy_workflow: cloudflare-pages-deploy.yml
